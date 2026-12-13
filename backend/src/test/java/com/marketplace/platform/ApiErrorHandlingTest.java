@@ -113,6 +113,68 @@ class ApiErrorHandlingTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("CR-003: an unsupported Accept header returns 406 problem+json, not 500")
+    void unsupportedAccept_returns406() {
+        for (String accept : List.of("application/xml", "text/html")) {
+            Response response = http.get("/api/v1/health", Map.of("Accept", accept));
+
+            assertThat(response.status()).as("Accept %s", accept).isEqualTo(406);
+            assertThat(response.contentType()).as("Accept %s", accept)
+                    .startsWith("application/problem+json");
+            JsonNode body = objectMapper.readTree(response.body());
+            assertThat(body.get("code").asText()).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+            assertThat(fieldNames(body.get("errors"))).contains("Accept");
+            assertThat(body.get("instance").asText()).isEqualTo(response.header("X-Correlation-Id"));
+        }
+    }
+
+    @Test
+    @DisplayName("CR-002: an unsupported Content-Type returns 400 problem+json with a body error")
+    void unsupportedContentType_returns400() {
+        Response response = http.post("/api/v1/test/validate", "title=x",
+                Map.of("Content-Type", "text/plain"));
+
+        assertThat(response.status()).isEqualTo(400);
+        assertThat(response.contentType()).startsWith("application/problem+json");
+        JsonNode body = objectMapper.readTree(response.body());
+        assertThat(body.get("code").asText()).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+        assertThat(fieldNames(body.get("errors"))).contains("body");
+    }
+
+    @Test
+    @DisplayName("CR-002: a missing request parameter returns 400 with a field error")
+    void missingParameter_returns400() {
+        Response response = http.get("/api/v1/test/param");
+
+        assertThat(response.status()).isEqualTo(400);
+        JsonNode body = objectMapper.readTree(response.body());
+        assertThat(body.get("code").asText()).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+        assertThat(fieldNames(body.get("errors"))).contains("value");
+    }
+
+    @Test
+    @DisplayName("CR-002: a parameter type mismatch returns 400 with a field error")
+    void typeMismatch_returns400() {
+        Response response = http.get("/api/v1/test/number?value=abc");
+
+        assertThat(response.status()).isEqualTo(400);
+        JsonNode body = objectMapper.readTree(response.body());
+        assertThat(body.get("code").asText()).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+        assertThat(fieldNames(body.get("errors"))).contains("value");
+    }
+
+    @Test
+    @DisplayName("CR-002: a query binding failure returns 400 with a field error")
+    void bindingFailure_returns400() {
+        Response response = http.get("/api/v1/test/bind?quantity=abc");
+
+        assertThat(response.status()).isEqualTo(400);
+        JsonNode body = objectMapper.readTree(response.body());
+        assertThat(body.get("code").asText()).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+        assertThat(fieldNames(body.get("errors"))).contains("quantity");
+    }
+
+    @Test
     @DisplayName("Failure flow: a database outage on an API call returns 503 MARKETPLACE_DEPENDENCY_UNAVAILABLE")
     void dependencyFailure_returns503() {
         Response response = http.get("/api/v1/test/dependency");

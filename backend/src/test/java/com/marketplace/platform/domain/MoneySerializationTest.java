@@ -1,8 +1,10 @@
 package com.marketplace.platform.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.marketplace.platform.infrastructure.jackson.MoneyJacksonModule;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
@@ -25,6 +27,13 @@ class MoneySerializationTest {
 
         assertThat(json).isEqualTo("{\"amountMinor\":1999,\"currency\":\"EUR\"}");
         assertThat(objectMapper.readValue(json, Money.class)).isEqualTo(Money.eur(1999));
+    }
+
+    @Test
+    @DisplayName("RULE-102: a non-EUR money document is rejected as invalid input")
+    void nonEurMoney_isRejected() {
+        assertThatThrownBy(() -> objectMapper.readValue("{\"amountMinor\":100,\"currency\":\"USD\"}", Money.class))
+                .isInstanceOf(JacksonException.class);
     }
 
     @Test

@@ -25,7 +25,7 @@ public class JdbcIdempotencyStore implements IdempotencyStore {
                 """
                 select request_hash, response_status, response_body::text as body
                   from idempotency_key
-                 where user_id = ? and key = ?
+                 where user_id = ? and key = ? and response_status is not null
                 """,
                 (rs, rowNum) -> new StoredResponse(
                         rs.getString("request_hash"),
@@ -37,19 +37,43 @@ public class JdbcIdempotencyStore implements IdempotencyStore {
     }
 
     @Override
-    public void save(UUID userId, String key, String endpoint, StoredResponse response) {
-        jdbcTemplate.update(
+    public boolean reserve(UUID userId, String key, String endpoint, String requestHash) {
+        int inserted = jdbcTemplate.update(
                 """
-                insert into idempotency_key
-                       (user_id, key, endpoint, request_hash, response_status, response_body)
-                values (?, ?, ?, ?, ?, ?::jsonb)
+                insert into idempotency_key (user_id, key, endpoint, request_hash)
+                values (?, ?, ?, ?)
                 on conflict (user_id, key) do nothing
                 """,
                 userId,
                 key,
                 endpoint,
-                response.requestHash(),
+                requestHash);
+        return inserted == 1;
+    }
+
+    @Override
+    public void complete(UUID userId, String key, StoredResponse response) {
+        String body = response.body() == null || response.body().isBlank() ? null : response.body();
+        jdbcTemplate.update(
+                """
+                update idempotency_key
+                   set response_status = ?, response_body = ?::jsonb
+                 where user_id = ? and key = ?
+                """,
                 response.status(),
-                response.body());
+                body,
+                userId,
+                key);
+    }
+
+    @Override
+    public void release(UUID userId, String key) {
+        jdbcTemplate.update(
+                """
+                delete from idempotency_key
+                 where user_id = ? and key = ? and response_status is null
+                """,
+                userId,
+                key);
     }
 }

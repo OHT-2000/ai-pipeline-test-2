@@ -21,6 +21,10 @@ public class MoneyDeserializer extends ValueDeserializer<Money> {
         if (amount == null || !amount.canConvertToLong() || currency == null || currency.asText().isBlank()) {
             return (Money) context.handleUnexpectedToken(Money.class, parser);
         }
-        return new Money(amount.asLong(), Currency.getInstance(currency.asText()));
+        try {
+            return new Money(amount.asLong(), Currency.getInstance(currency.asText()));
+        } catch (IllegalArgumentException ex) {
+            return (Money) context.handleUnexpectedToken(Money.class, parser);
+        }
     }
 }

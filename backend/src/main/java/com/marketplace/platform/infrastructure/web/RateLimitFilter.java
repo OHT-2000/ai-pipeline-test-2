@@ -22,10 +22,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Simple fixed-window rate limiter (RULE-106).
+ * Baseline fixed-window rate limiter (RULE-106).
  *
  * <p>Disabled by default; a feature enables it with {@code marketplace.rate-limit.enabled=true}.
- * The in-memory window is acceptable for the single-instance local POC.
+ * This baseline applies one global per-client limit. Features that own a rate-limited endpoint must
+ * add per-route and per-principal limits rather than relying on the global default. The in-memory
+ * window is acceptable for the single-instance local POC.
  */
 @Component
 @ConditionalOnProperty(prefix = "marketplace.rate-limit", name = "enabled", havingValue = "true")

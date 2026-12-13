@@ -63,8 +63,12 @@ class HealthEndpointDbDownTest {
         Response response = http.get("/api/v1/health");
 
         assertThat(response.status()).isEqualTo(503);
+        assertThat(response.contentType()).startsWith("application/problem+json");
         JsonNode body = objectMapper.readTree(response.body());
-        assertThat(body.get("status").asText()).isEqualTo("DOWN");
+        assertThat(body.get("code").asText()).isEqualTo("MARKETPLACE_DEPENDENCY_UNAVAILABLE");
+        assertThat(body.get("serviceStatus").asText()).isEqualTo("DOWN");
         assertThat(body.get("db").asText()).isEqualTo("DOWN");
+        assertThat(body.get("instance").asText()).isEqualTo(response.header("X-Correlation-Id"));
+        assertThat(body.has("errors")).isTrue();
     }
 }

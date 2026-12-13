@@ -23,6 +23,16 @@ class ModulithVerificationTest {
     }
 
     @Test
+    @DisplayName("AC-161: a dependency on a non-exposed internal type fails verification")
+    void illegalCrossModuleAccess_failsVerification() {
+        ApplicationModules modules = ApplicationModules.of("fixture.illegal", new ImportOption.OnlyIncludeTests());
+
+        assertThatThrownBy(modules::verify)
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("non-exposed");
+    }
+
+    @Test
     @DisplayName("AC-161: an introduced module cycle fails verification")
     void moduleCycle_failsVerification() {
         ApplicationModules modules = ApplicationModules.of("fixture.cycle", new ImportOption.OnlyIncludeTests());

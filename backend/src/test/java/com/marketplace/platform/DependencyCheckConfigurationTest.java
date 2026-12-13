@@ -32,7 +32,16 @@ class DependencyCheckConfigurationTest {
 
         assertThat(dependencyCheck).as("dependency-check-maven plugin").isNotNull();
         assertThat(text(dependencyCheck, "failBuildOnCVSS")).isEqualTo("7");
+        assertThat(text(dependencyCheck, "failOnError")).isEqualTo("true");
         assertThat(text(dependencyCheck, "phase")).isEqualTo("verify");
+        String skipTestScope = text(dependencyCheck, "skipTestScope");
+        assertThat(skipTestScope == null || "false".equals(skipTestScope))
+                .as("test-scope dependencies must be scanned")
+                .isTrue();
+        String skipProvidedScope = text(dependencyCheck, "skipProvidedScope");
+        assertThat(skipProvidedScope == null || "false".equals(skipProvidedScope))
+                .as("provided-scope dependencies must be scanned")
+                .isTrue();
     }
 
     private static String text(Element element, String tagName) {

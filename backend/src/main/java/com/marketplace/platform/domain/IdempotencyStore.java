@@ -12,23 +12,41 @@ import java.util.UUID;
 public interface IdempotencyStore {
 
     /**
-     * Looks up a stored response.
+     * Looks up a completed stored response.
      *
      * @param userId acting user id
      * @param key client supplied idempotency key
-     * @return the stored response when present
+     * @return the stored response when a completed row exists
      */
     Optional<StoredResponse> find(UUID userId, String key);
 
     /**
-     * Stores a response for replay.
+     * Atomically reserves a key before the handler executes.
      *
      * @param userId acting user id
      * @param key client supplied idempotency key
      * @param endpoint request endpoint
-     * @param response response to store
+     * @param requestHash hash of the request body
+     * @return {@code true} when this caller owns the reservation
      */
-    void save(UUID userId, String key, String endpoint, StoredResponse response);
+    boolean reserve(UUID userId, String key, String endpoint, String requestHash);
+
+    /**
+     * Stores the response for a reservation owned by this caller.
+     *
+     * @param userId acting user id
+     * @param key client supplied idempotency key
+     * @param response completed response
+     */
+    void complete(UUID userId, String key, StoredResponse response);
+
+    /**
+     * Deletes an unfinished reservation so a retry can execute.
+     *
+     * @param userId acting user id
+     * @param key client supplied idempotency key
+     */
+    void release(UUID userId, String key);
 
     /**
      * Stored response record.

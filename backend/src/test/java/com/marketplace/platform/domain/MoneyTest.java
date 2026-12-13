@@ -39,13 +39,12 @@ class MoneyTest {
     }
 
     @Test
-    @DisplayName("RULE-102: mixed currencies are rejected")
-    void mixedCurrencies_areRejected() {
-        Money dollars = new Money(100, Currency.getInstance("USD"));
-
-        assertThatIllegalArgumentException().isThrownBy(() -> Money.eur(100).plus(dollars));
-        assertThatIllegalArgumentException().isThrownBy(() -> Money.eur(100).minus(dollars));
-        assertThatIllegalArgumentException().isThrownBy(() -> Money.eur(100).compareTo(dollars));
+    @DisplayName("RULE-102: non-EUR currencies are rejected")
+    void nonEurCurrencies_areRejected() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new Money(100, Currency.getInstance("USD")));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Money.zero(Currency.getInstance("GBP")));
     }
 
     @Test

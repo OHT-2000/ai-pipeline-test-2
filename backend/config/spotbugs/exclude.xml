@@ -5,6 +5,7 @@
     <Or>
       <Class name="com.marketplace.platform.infrastructure.persistence.JdbcDatabaseHealthAdapter"/>
       <Class name="com.marketplace.platform.infrastructure.persistence.JdbcIdempotencyStore"/>
+      <Class name="com.marketplace.platform.infrastructure.web.GlobalExceptionHandler"/>
       <Class name="com.marketplace.platform.infrastructure.web.IdempotencyFilter"/>
       <Class name="com.marketplace.platform.infrastructure.web.PayloadSizeLimitFilter"/>
     </Or>

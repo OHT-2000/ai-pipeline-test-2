@@ -15,6 +15,9 @@ public record Money(long amountMinor, Currency currency) implements Comparable<M
 
     public Money {
         Objects.requireNonNull(currency, "currency");
+        if (!EUR.equals(currency)) {
+            throw new IllegalArgumentException("only EUR is supported");
+        }
         if (amountMinor < 0) {
             throw new IllegalArgumentException("amountMinor must not be negative");
         }

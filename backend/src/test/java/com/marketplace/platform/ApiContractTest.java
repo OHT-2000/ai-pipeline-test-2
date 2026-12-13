@@ -37,6 +37,20 @@ class ApiContractTest extends AbstractIntegrationTest {
     private RequestMappingHandlerMapping handlerMapping;
 
     @Test
+    @DisplayName("AC-007: the health contract row declares auth, success and error statuses")
+    void healthContractRow_declaresAuthSuccessAndErrors() throws Exception {
+        String row = Files.readAllLines(RepositoryPaths.resolve("specifications/contracts/api-v1.md")).stream()
+                .filter(line -> line.matches("^\\|\\s*GET\\s*\\|\\s*`/health`.*$"))
+                .findFirst()
+                .orElseThrow();
+        String[] cells = row.split("\\|");
+
+        assertThat(cells[3]).contains("anonymous");
+        assertThat(cells[4]).contains("200", "503");
+        assertThat(cells[5]).contains("503");
+    }
+
+    @Test
     @DisplayName("AC-007: every implemented route exists in the contract with the declared success status")
     void implementedRoutes_matchContract() throws Exception {
         Set<Route> implemented = implementedRoutes();

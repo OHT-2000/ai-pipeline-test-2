@@ -34,7 +34,7 @@ server:
     include-stacktrace: never
     include-message: never
   tomcat:
-    max-swallow-size: -1
+    max-swallow-size: ${TOMCAT_MAX_SWALLOW_SIZE:2MB}
 
 management:
   endpoints:
@@ -63,6 +63,8 @@ marketplace:
     max-body-bytes: ${HTTP_MAX_BODY_BYTES:10485760}
   idempotency:
     enabled: ${IDEMPOTENCY_ENABLED:false}
+    # Comma-separated Ant patterns that require Idempotency-Key (RULE-105). Empty enforces nothing.
+    paths: ${IDEMPOTENCY_PATHS:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:false}
     requests-per-minute: ${RATE_LIMIT_PER_MINUTE:120}

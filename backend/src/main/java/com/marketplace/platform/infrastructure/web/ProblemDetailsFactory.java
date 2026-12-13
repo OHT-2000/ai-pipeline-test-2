@@ -39,6 +39,9 @@ public class ProblemDetailsFactory {
         problem.setInstance(URI.create(correlationId));
         problem.setProperty("code", error.code().name());
         problem.setProperty("errors", violations(error.violations()));
+        if (!error.meta().isEmpty()) {
+            problem.setProperty("meta", error.meta());
+        }
         return problem;
     }
 
