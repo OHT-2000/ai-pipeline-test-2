@@ -1,6 +1,6 @@
 # ADR-011 — Server-Sent Events for real-time auction updates
 
-- Status: accepted by Product Owner Q-019, 2026-12-13; approved as part of `marketplace-v2-baseline-2`, 2026-12-13 · Date: 2026-12-13
+- Status: accepted by Product Owner Q-019, 2026-12-13; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13 · Date: 2026-12-13
 - Requirements: SRC-2 "Live bids should be handled in real time (events)"; RULE-713; NFR-016
 
 ## Context

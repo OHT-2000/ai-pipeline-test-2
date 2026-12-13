@@ -1,6 +1,6 @@
 # ADR-009 — Post-moderation with immutable audit
 
-- Status: proposed · Date: 2026-12-11
+- Status: accepted decision; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13.
 - Requirements: SRC-1 "RBAC with roles - Admin, moderator, user"; RULE-1001…RULE-1007; Q-004
 
 ## Context

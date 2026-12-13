@@ -1,6 +1,6 @@
 -- Target schema (PostgreSQL 16) — DECLARATIVE ONLY, NOT EXECUTED.
--- Baseline: baseline-1. Status: proposed, not approved.
--- Realized by Flyway migrations V001..V012 (see specifications/database/migrations.md).
+-- Baseline: marketplace-v2-baseline-4. Status: candidate, pending Product Owner approval.
+-- Realized by Flyway migrations V001..V013 (see specifications/database/migrations.md).
 -- Money: amount_minor BIGINT (EUR cents). Time: timestamptz, UTC.
 
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -36,7 +36,8 @@ CREATE TABLE app_user (
     CONSTRAINT chk_user_display_name CHECK (char_length(btrim(display_name)) BETWEEN 1 AND 80),
     CONSTRAINT chk_user_deleted_anonymized CHECK (
         status <> 'DELETED'
-        OR (password_hash IS NULL AND phone_e164 IS NULL AND city IS NULL
+        OR (email LIKE 'deleted+%@invalid' AND display_name = 'Deleted user'
+            AND password_hash IS NULL AND phone_e164 IS NULL AND city IS NULL
             AND contact_sharing_enabled = false AND anonymized_at IS NOT NULL)
     ),
     CONSTRAINT chk_user_active_has_credentials CHECK (
@@ -228,7 +229,10 @@ CREATE TABLE auction (
         reserve_price_minor IS NULL OR reserve_price_minor >= start_price_minor
     ),
     CONSTRAINT chk_auction_buy_now CHECK (
-        buy_now_price_minor IS NULL OR buy_now_price_minor >= start_price_minor + min_increment_minor
+        buy_now_price_minor IS NULL OR (
+            buy_now_price_minor >= start_price_minor + min_increment_minor
+            AND (reserve_price_minor IS NULL OR buy_now_price_minor >= reserve_price_minor)
+        )
     )
 );
 CREATE INDEX idx_auction_close ON auction (status, ends_at) WHERE status IN ('OPEN','SCHEDULED');
@@ -270,7 +274,7 @@ CREATE TRIGGER trg_bid_no_delete BEFORE DELETE ON bid
 -- ------------------------------------------------------ DB-014 marketplace_order
 CREATE TABLE marketplace_order (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    listing_id       uuid NOT NULL UNIQUE REFERENCES listing (id),
+    listing_id       uuid NOT NULL REFERENCES listing (id),
     buyer_id         uuid NOT NULL REFERENCES app_user (id),
     seller_id        uuid NOT NULL REFERENCES app_user (id),
     origin           text NOT NULL CHECK (origin IN ('BUY_NOW','AUCTION_WIN')),
@@ -294,6 +298,8 @@ CREATE TABLE marketplace_order (
     CONSTRAINT chk_order_paid_at CHECK (status NOT IN ('PAID','COMPLETED') OR paid_at IS NOT NULL),
     CONSTRAINT chk_order_completed_at CHECK (status <> 'COMPLETED' OR completed_at IS NOT NULL)
 );
+CREATE UNIQUE INDEX uq_order_active_listing ON marketplace_order (listing_id)
+    WHERE status IN ('AWAITING_PAYMENT','PAID','COMPLETED');
 CREATE INDEX idx_order_buyer ON marketplace_order (buyer_id, created_at DESC);
 CREATE INDEX idx_order_seller ON marketplace_order (seller_id, created_at DESC);
 CREATE INDEX idx_order_expiry ON marketplace_order (payment_due_at) WHERE status = 'AWAITING_PAYMENT';
@@ -349,9 +355,12 @@ CREATE TABLE inquiry_message (
     body       varchar(2000) NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     read_at    timestamptz,
+    deleted_at timestamptz,
+    deleted_by uuid REFERENCES app_user (id),
     CONSTRAINT chk_message_body CHECK (char_length(btrim(body)) BETWEEN 1 AND 2000)
 );
-CREATE INDEX idx_message_thread ON inquiry_message (thread_id, created_at);
+CREATE INDEX idx_message_thread ON inquiry_message (thread_id, created_at) WHERE deleted_at IS NULL;
+CREATE INDEX idx_message_deleted ON inquiry_message (deleted_at) WHERE deleted_at IS NOT NULL;
 
 -- ------------------------------------------------------------------ DB-019 report
 CREATE TABLE report (
@@ -373,13 +382,16 @@ CREATE INDEX idx_report_queue ON report (status, created_at);
 CREATE TABLE moderation_action (
     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     moderator_id uuid NOT NULL REFERENCES app_user (id),
-    target_type  text NOT NULL CHECK (target_type IN ('LISTING','USER','COMMENT')),
+    target_type  text NOT NULL CHECK (target_type IN ('LISTING','USER','COMMENT','REPORT')),
     target_id    uuid NOT NULL,
     action       text NOT NULL CHECK (action IN
-                 ('HIDE_LISTING','RESTORE_LISTING','SUSPEND_USER','UNSUSPEND_USER','DISMISS_REPORT','DELETE_COMMENT')),
+                 ('HIDE_LISTING','RESTORE_LISTING','SUSPEND_USER','UNSUSPEND_USER','DISMISS_REPORT','RESOLVE_REPORT','DELETE_COMMENT')),
     reason_code  text NOT NULL,
     notes        varchar(1000),
-    created_at   timestamptz NOT NULL DEFAULT now()
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT chk_moderation_report_target CHECK (
+        action NOT IN ('DISMISS_REPORT','RESOLVE_REPORT') OR target_type = 'REPORT'
+    )
 );
 CREATE INDEX idx_moderation_target ON moderation_action (target_type, target_id, created_at DESC);
 
@@ -447,10 +459,12 @@ CREATE INDEX idx_rating_listing ON order_rating (listing_id);
 -- ---------------------------------------------------------- DB-029 listing_comment
 CREATE TABLE listing_comment (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    listing_id uuid NOT NULL REFERENCES listing (id) ON DELETE CASCADE,
+    listing_id uuid NOT NULL REFERENCES listing (id),
     author_id  uuid NOT NULL REFERENCES app_user (id),
     body       varchar(1000) NOT NULL CHECK (char_length(btrim(body)) BETWEEN 1 AND 1000),
     created_at timestamptz NOT NULL DEFAULT now(),
+    edited_at  timestamptz,
+    version    integer NOT NULL DEFAULT 0,
     deleted_at timestamptz,
     deleted_by uuid REFERENCES app_user (id)
 );

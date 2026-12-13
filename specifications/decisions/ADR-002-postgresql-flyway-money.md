@@ -1,6 +1,6 @@
 # ADR-002 — PostgreSQL 16, Flyway migrations, integer minor-unit money
 
-- Status: proposed · Date: 2026-12-11
+- Status: accepted decision; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13.
 - Requirements: SRC-1 "PostreSQL for data persistence"; RULE-102, RULE-103, NFR-012
 
 ## Context

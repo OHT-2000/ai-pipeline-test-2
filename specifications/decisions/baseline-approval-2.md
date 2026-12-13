@@ -1,7 +1,7 @@
 # Baseline approval record — `marketplace-v2-baseline-2`
 
 - Status: **APPROVED and FROZEN** — the Product Owner approved `marketplace-v2-baseline-2` on
-  2026-12-13. Runner state is initialised once from this frozen baseline; no feature is implemented yet.
+  2026-12-13. It was superseded by `marketplace-v2-baseline-3` on 2026-12-13 and remains historical.
 - Date prepared: 2026-12-13
 - Previous baseline: `marketplace-v2-baseline-1` was approved and frozen on 2026-12-13. Its runner state is
   archived at `development/reports/state/marketplace-v2-baseline-1-state.json`; no feature was implemented.

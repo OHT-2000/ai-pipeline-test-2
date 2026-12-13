@@ -1,6 +1,6 @@
 # ADR-006 — Auction close and expiry through a DB-claimed in-process scheduler
 
-- Status: proposed · Date: 2026-12-11
+- Status: accepted decision; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13.
 - Requirements: RULE-706, RULE-709, RULE-710, RULE-803, RULE-807
 
 ## Context

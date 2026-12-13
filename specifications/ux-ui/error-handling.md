@@ -1,7 +1,7 @@
 # Error handling and safe copy
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13**
-- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-2 approved and frozen 2026-12-13.
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval**
+- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-4 is a candidate pending Product Owner approval.
 - Owner: UX/UI & Frontend Expert; error contract owned by the Solution Architect and Tech Lead.
 - Source of truth for codes: `specifications/contracts/error-codes.md`. The frontend maps the stable
   `code`; `title` and `detail` are never shown verbatim unless explicitly approved.
@@ -29,7 +29,7 @@
 | `MARKETPLACE_VALIDATION_FAILED` | Use `errors[].message` only when it is a safe, user-facing message; otherwise map by field name | Inline + summary |
 | `MARKETPLACE_WEAK_PASSWORD` | "Use 12–128 characters with at least three of: lower case, upper case, number, symbol." | Password field |
 | `MARKETPLACE_CONSENT_REQUIRED` | "Accept the terms and privacy notice to continue." | Consent checkboxes |
-| `MARKETPLACE_INVALID_PRICE_TERMS` | "Enter a valid price. Fixed price must be between 1.00 € and 1 000 000.00 €; auction terms must satisfy the minimum increment and reserve rules." | Price/auction fields |
+| `MARKETPLACE_INVALID_PRICE_TERMS` | "Enter a valid price. Fixed price must be between 1.00 € and 1 000 000.00 €; auction terms must satisfy the minimum increment, reserve and buy-now rules." | Price/auction fields |
 | `MARKETPLACE_INVALID_AUCTION_WINDOW` | "Choose an end time between 1 hour and 30 days from now." | End date field |
 | `MARKETPLACE_INVALID_FILTER` | "One or more filters are not valid. Clear the filters and try again." | Filter panel |
 | `MARKETPLACE_UNSUPPORTED_IMAGE` | "Use a JPEG, PNG or WebP image between 400×400 and 6000×6000 pixels." | Upload field |
@@ -86,7 +86,7 @@
 | `MARKETPLACE_PAYMENT_WINDOW_CLOSED` | "The payment window has closed. The order can no longer be paid." | Order payment panel |
 | `MARKETPLACE_DUPLICATE_RATING` | "You already rated this order." | Rating form replaced by the submitted score |
 | `MARKETPLACE_RATING_NOT_ALLOWED` | "You can rate this order after you confirm receipt." | Rating form hidden or disabled with explanation |
-| `MARKETPLACE_INVALID_MESSAGE` | "Write between 1 and 1000 characters without HTML." | Comment or message field |
+| `MARKETPLACE_INVALID_MESSAGE` | "Comments must be 1–1000 characters of plain text without HTML." | Comment field |
 | `MARKETPLACE_LISTING_NOT_PUBLISHABLE` | "This listing is not ready to publish. Complete the highlighted items." | Error summary + fields |
 | `MARKETPLACE_METHOD_NOT_ALLOWED` | "That action is not supported here." | Global alert |
 | `MARKETPLACE_INTERNAL_ERROR` | "Something went wrong on our side. Try again. If it continues, share correlation id {instance}." | Global alert |

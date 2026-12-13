@@ -1,7 +1,7 @@
 # REST API contract v1
 
 - Base path: `/api/v1` · Content type: `application/json` · Errors: `application/problem+json`
-- Status: approved as part of `marketplace-v2-baseline-2` (frozen 2026-12-13).
+- Status: candidate as part of `marketplace-v2-baseline-4` (pending Product Owner approval).
 - Conventions: money as `{"amountMinor": <long>, "currency": "EUR"}`; timestamps UTC ISO-8601; ids are
   UUID strings; lists paginated per RULE-603; every response echoes `X-Correlation-Id`.
 - Authentication: `Authorization: Bearer <accessToken>` except endpoints marked *anonymous*.
@@ -51,17 +51,22 @@
 Refresh cookie: `marketplace_refresh`, `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth`,
 `Max-Age=1209600`.
 
-## 4. Role administration (FEAT-004)
+## 4. Role and category administration (FEAT-004)
 
 | Method | Path | Auth | Body / query | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/admin/users` | ADMIN | `?query=&role=&status=&page=&size=` | `200 Page<UserAdminView>` | 401, 403 |
+| GET | `/admin/users` | ADMIN | `?query=&role=&status=&page=&size=` | `200 Page<UserAdminView>` | 400 (`MARKETPLACE_INVALID_FILTER`), 401, 403 |
 | POST | `/admin/users/{userId}/roles` | ADMIN | `{role: "MODERATOR"\|"ADMIN"}` | `200 UserAdminView` (idempotent) | 401, 403, 404, 409 |
 | DELETE | `/admin/users/{userId}/roles/{role}` | ADMIN | — | `200 UserAdminView` | 401, 403, 404, 409 (`MARKETPLACE_LAST_ADMIN`) |
+| GET | `/admin/categories` | ADMIN | — | `200 [CategoryView]` (incl. inactive) | 401, 403 |
+| POST | `/admin/categories` | ADMIN | `{slug,name,sortOrder}` | `201 CategoryView` | 400, 401, 403, 409 |
+| PUT | `/admin/categories/{id}` | ADMIN | `{name,sortOrder,active}` | `200 CategoryView` | 400, 401, 403, 404 |
+| DELETE | `/admin/categories/{id}` | ADMIN | — | `204` (only when unused) | 401, 403, 404, 409 |
 
 `UserAdminView`: `{ id, email, displayName, roles[], status, createdAt, lastLoginAt }`.
 Granting `USER` or `SELLER` returns `400 MARKETPLACE_VALIDATION_FAILED` (implicit/registration-managed
-roles).
+roles). Category administration is owned by FEAT-004 (Q-032); `/admin` overview links are part of the same
+feature.
 
 ## 5. Media uploads (FEAT-005)
 
@@ -79,14 +84,14 @@ server-generated relative path. `contentUrl` is `/api/v1/media/{mediaId}/content
 
 | Method | Path | Auth | Body / query | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/listings` | bearer | `ListingDraftRequest` | `201 ListingManageView` (`DRAFT`) | 400, 401, 403 |
+| POST | `/listings` | bearer + `SELLER` | `ListingDraftRequest` | `201 ListingManageView` (`DRAFT`) | 400, 401, 403 |
 | GET | `/listings/mine` | bearer | `?status=&page=&size=` | `200 Page<ListingManageView>` | 401 |
 | GET | `/listings/{id}/manage` | owner | — | `200 ListingManageView` | 401, 403, 404 |
-| PUT | `/listings/{id}` | owner | `ListingDraftRequest` + `version` | `200 ListingManageView` | 400, 401, 403, 404, 409 |
-| POST | `/listings/{id}/publish` | owner | `{version}` | `200 ListingManageView` (`ACTIVE`) | 400, 401, 403, 404, 409, 422 |
+| PUT | `/listings/{id}` | owner + `SELLER` | `ListingDraftRequest` + `version` | `200 ListingManageView` | 400, 401, 403, 404, 409 |
+| POST | `/listings/{id}/publish` | owner + `SELLER` | `{version}` | `200 ListingManageView` (`ACTIVE`) | 400, 401, 403, 404, 409, 422 |
 | POST | `/listings/{id}/archive` | owner | `{version}` | `200 ListingManageView` (`ARCHIVED`) | 401, 403, 404, 409 |
 | DELETE | `/listings/{id}` | owner | — | `204` (draft without order only) | 401, 403, 404, 409 |
-| POST | `/listings/{id}/images` | owner | `{mediaId, primary?: bool}` | `200 ListingManageView` | 400, 401, 403, 404, 409 |
+| POST | `/listings/{id}/images` | owner + `SELLER` | `{mediaId, primary?: bool}` | `200 ListingManageView` | 400, 401, 403, 404, 409 |
 | DELETE | `/listings/{id}/images/{imageId}` | owner | — | `200 ListingManageView` | 401, 403, 404, 409 |
 
 ```jsonc
@@ -199,12 +204,13 @@ standard authorization and validation errors (RULE-810).
 ## 10. Inquiries (FEAT-009)
 
 Inquiry payloads never contain email or phone; the thread is the private channel when the seller has not
-enabled contact sharing (RULE-902).
+enabled contact sharing (RULE-902). Message bodies are readable only by the two participants; there is no
+admin or moderator message-read endpoint (RULE-905).
 
 | Method | Path | Auth | Body | Success | Errors |
 |---|---|---|---|---|---|
 | POST | `/inquiries` | bearer | `{listingId}` | `200 InquiryView` (existing thread returned, not duplicated) | 400, 401, 403, 404 |
-| GET | `/inquiries` | bearer | `?role=buyer\|seller&page=&size=` | `200 Page<InquirySummary>` | 401 |
+| GET | `/inquiries` | bearer | `?role=buyer\|seller&page=&size=` | `200 Page<InquirySummary>` | 400 (`MARKETPLACE_INVALID_FILTER`), 401 |
 | GET | `/inquiries/{id}` | participant | — | `200 InquiryView` with messages | 401, 403, 404 |
 | POST | `/inquiries/{id}/messages` | participant | `{body}` | `201 MessageView` | 400, 401, 403, 404, 409, 429 |
 | POST | `/inquiries/{id}/close` | seller | `{}` | `200 InquiryView` | 401, 403, 404, 409 |
@@ -220,13 +226,14 @@ enabled contact sharing (RULE-902).
 | POST | `/moderation/listings/{id}/restore` | MODERATOR/ADMIN | `{notes}` | `200 {listingId,status:"ACTIVE"\|"EXPIRED"}` | 401, 403, 404, 409 |
 | POST | `/moderation/users/{id}/suspend` | MODERATOR/ADMIN | `{reasonCode, notes}` | `200 {userId,status:"SUSPENDED"}` | 400, 401, 403, 404, 409 |
 | POST | `/moderation/users/{id}/unsuspend` | MODERATOR/ADMIN | `{notes}` | `200 {userId,status:"ACTIVE"}` | 401, 403, 404, 409 |
-| POST | `/moderation/comments/{id}/delete` | MODERATOR/ADMIN | `{reasonCode, notes}` | `200 {commentId, deletedAt}` (soft delete) | 400, 401, 403, 404, 409 |
 | GET | `/moderation/actions` | MODERATOR/ADMIN | `?targetType=&targetId=&page=&size=` | `200 Page<ModerationActionView>` | 401, 403 |
 
 `reasonCode` enum: `PROHIBITED_ITEM | FRAUD | MISLEADING | OFFENSIVE | SPAM | OTHER`.
-`targetType` enum: `LISTING | USER | COMMENT`; comment deletion records action `DELETE_COMMENT`.
+`targetType` enum: `LISTING | USER | COMMENT | REPORT`. Report resolution records `RESOLVE_REPORT` with
+`targetType = REPORT` and the report id; comment deletion is owned by FEAT-014 §15 and records
+`DELETE_COMMENT` with `targetType = COMMENT`. There is no admin message-read endpoint (RULE-905).
 
-## 12. Banners and categories (FEAT-011)
+## 12. Banners (FEAT-011)
 
 | Method | Path | Auth | Body / query | Success | Errors |
 |---|---|---|---|---|---|
@@ -237,11 +244,7 @@ enabled contact sharing (RULE-902).
 | POST | `/admin/banners` | ADMIN | `BannerRequest` | `201 BannerAdminView` | 400, 401, 403 |
 | PUT | `/admin/banners/{id}` | ADMIN | `BannerRequest` + `version` | `200 BannerAdminView` | 400, 401, 403, 404, 409 |
 | DELETE | `/admin/banners/{id}` | ADMIN | — | `204` (soft delete) | 401, 403, 404 |
-| GET | `/admin/banners/{id}/stats` | ADMIN | `?from=&to=` | `200 [{date,impressions,clicks}]` | 401, 403, 404 |
-| GET | `/admin/categories` | ADMIN | — | `200 [CategoryView]` (incl. inactive) | 401, 403 |
-| POST | `/admin/categories` | ADMIN | `{slug,name,sortOrder}` | `201 CategoryView` | 400, 401, 403, 409 |
-| PUT | `/admin/categories/{id}` | ADMIN | `{name,sortOrder,active}` | `200 CategoryView` | 400, 401, 403, 404 |
-| DELETE | `/admin/categories/{id}` | ADMIN | — | `204` (only when unused) | 401, 403, 404, 409 |
+| GET | `/admin/banners/{id}/stats` | ADMIN | `?from=&to=` | `200 [{date,impressions,clicks}]` | 400 (`MARKETPLACE_INVALID_FILTER`), 401, 403, 404 |
 
 ```jsonc
 // BannerRequest
@@ -276,6 +279,8 @@ Micrometer HTTP metrics `http_server_requests_seconds`.
 | GET | `/me/privacy/exports/{requestId}/download` | bearer (owner) | — | `200 application/zip` (link valid 24 h) | 401, 404, 410 |
 | POST | `/me/privacy/erasure` | bearer | `{}` | `202 {requestId,status:"REQUESTED",graceEndsAt}` | 401, 409 |
 | POST | `/me/privacy/erasure/cancel` | bearer (PENDING_DELETION) | `{}` | `200 {status:"ACTIVE"}` | 401, 404, 409 |
+| GET | `/admin/privacy/requests` | ADMIN | `?type=&status=&page=&size=` | `200 Page<PrivacyRequestAdminView>` | 400, 401, 403 |
+| PATCH | `/admin/privacy/requests/{id}` | ADMIN | `{status:"COMPLETED"\|"CANCELLED"}` | `200 PrivacyRequestAdminView` (audited; never exposes export contents) | 400, 401, 403, 404, 409 |
 
 ## 15. Comments (FEAT-014)
 
@@ -283,17 +288,23 @@ Micrometer HTTP metrics `http_server_requests_seconds`.
 |---|---|---|---|---|---|
 | GET | `/catalog/listings/{id}/comments` | anonymous | `?page=&size=` | `200 Page<CommentView>` (visible comments only) | 404 |
 | POST | `/listings/{id}/comments` | bearer | `{body}` | `201 CommentView` | 400, 401, 403, 404, 409, 429 |
+| PATCH | `/comments/{id}` | bearer (author) | `{body, version}` | `200 CommentView` | 400, 401, 403, 404, 409 |
 | DELETE | `/comments/{id}` | bearer (author) | — | `204` (soft delete) | 401, 403, 404, 409 |
+| POST | `/moderation/comments/{id}/delete` | MODERATOR/ADMIN | `{reasonCode, notes}` | `200 {commentId, deletedAt}` (soft delete) | 400, 401, 403, 404, 409 |
 
 ```jsonc
 // CommentView
 { "id":"uuid", "body":"Is this still available?", "author":{"displayName":"Jane D."},
-  "createdAt":"2026-12-13T09:00:00Z", "canDelete": false }
+  "createdAt":"2026-12-13T09:00:00Z", "editedAt":null, "version":0,
+  "canEdit": false, "canDelete": false }
 ```
 
-Public comments never include email, phone or user ids. `canDelete` is true for the author and for a
-moderator/admin (moderator deletion uses the moderation endpoint and requires a reason). HTML is rejected;
-body length 1–1000 (RULE-1401…RULE-1404).
+Public comments never include email, phone or user ids. `canEdit` is true for the author within 15 minutes;
+`canDelete` is true for the author and for a moderator/admin. Moderator deletion is owned by FEAT-014,
+uses `POST /moderation/comments/{id}/delete`, and requires a reason; it records `DELETE_COMMENT` with
+`targetType = COMMENT`. An edit with a stale `version` returns `409
+MARKETPLACE_VERSION_CONFLICT`; editing a deleted comment returns `409
+MARKETPLACE_INVALID_STATE_TRANSITION`. HTML is rejected; body length 1–1000 (RULE-1401…RULE-1404).
 
 ## 16. Real-time auction events (FEAT-007)
 

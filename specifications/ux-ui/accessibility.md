@@ -1,7 +1,7 @@
 # Accessibility standard
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13**
-- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-2 approved and frozen 2026-12-13.
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval**
+- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-4 is a candidate pending Product Owner approval.
 - Target: **WCAG 2.2 Level AA** for all public and authenticated pages.
 - Owner: UX/UI & Frontend Expert; implementation owned by each UI feature and reviewed by the UX/UI Expert.
 
@@ -65,7 +65,7 @@
 - No content flashes more than three times per second.
 - Auction countdowns provide a static end time; live per-second updates are not announced. Announce at
   60 seconds and at close.
-- Users can pause or stop moving content; no auto-advancing carousels in baseline 1.
+- Users can pause or stop moving content; no auto-advancing carousels in baseline-4.
 - Session and payment-window timeouts are explained before they expire where the API allows; the user can
   re-authenticate without losing unsaved form input where safe.
 

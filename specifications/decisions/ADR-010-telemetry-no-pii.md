@@ -1,6 +1,6 @@
 # ADR-010 — PII-free telemetry: Micrometer/Prometheus plus aggregated business metrics
 
-- Status: proposed · Date: 2026-12-11
+- Status: accepted decision; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13.
 - Requirements: SRC-1 "telemetry metrics" and "EU GDPR"; RULE-1201…RULE-1205; Q-008
 
 ## Context

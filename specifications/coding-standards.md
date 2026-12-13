@@ -1,7 +1,6 @@
 # Engineering standards
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13** (engineering rules unchanged
-  from approved `baseline-1`; design revision adds token-contrast and unmapped-error-code tests)
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval** (baseline-4 revision: migration ownership, dependency gate and token-contrast tests)
 - Author: Tech Lead role pass. Sources: `SRC-1` NFRs ("human readable code", "DRY", "composition over
   deep inheritance", "Result pattern for predictable errors, exceptions for exceptional error"); `SRC-2`
   (Spring Modulith, DTO boundary, code-first ORM, local images, dependency vulnerability checks, Docker).
@@ -72,7 +71,8 @@ specifications/ , development/
   forbidden (NFR-015).
 - Read queries use explicit projections; no entity graphs leaking into API DTOs. A JPA entity is never
   returned from a controller; map to a DTO at the API boundary (SRC-2).
-- Migrations are forward-only, additive, reviewed; each feature adds exactly one `V<nnn>__*.sql`.
+- Migrations are forward-only, additive, reviewed; each schema-changing feature adds exactly one
+  `V<nnn>__*.sql`; a feature with no schema change adds none.
 
 ### 2.6 Validation
 - Bean Validation at the API edge for shape; domain invariants re-checked in the aggregate (never trust

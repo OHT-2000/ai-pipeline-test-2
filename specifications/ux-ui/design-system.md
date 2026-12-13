@@ -1,10 +1,9 @@
 # Design system — Marketplace
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13**
-- Direction: **A — Refined Marketplace**, approved by the Product Owner on 2026-12-13; baseline-2 approval
-  pending.
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval**
+- Direction: **A — Refined Marketplace**, approved by the Product Owner on 2026-12-13; baseline-4 candidate is pending Product Owner approval.
 - The previous `marketplace-v2-baseline-1` design system is historical; this revision is part of the
-  approved, frozen `marketplace-v2-baseline-2`.
+  candidate `marketplace-v2-baseline-4`.
 - Implementation stack: React 18 + TypeScript strict + Vite + Tailwind. Tokens are consumed through
   `tailwind.config.ts` and CSS custom properties. No visual component library is assumed.
 
@@ -106,7 +105,7 @@ State is never conveyed by colour alone. Status badges use icon + text + colour.
 ## 7. Iconography and imagery
 
 - One outline icon set, 20/24 px, 1.5 px stroke, always paired with a label except icon-only buttons with
-  an accessible name. The set is a Tech Lead decision; no icon font.
+  an accessible name. The approved set is Lucide React per ADR-014; no icon font and no external CDN.
 - Listing images: 4:3 cards, 16:9 detail hero, `object-fit: cover`, explicit width/height, neutral
   placeholder with alt text.
 - Banner images: text is part of the image; required `altText` describes campaign and target.
@@ -131,8 +130,8 @@ State is never conveyed by colour alone. Status badges use icon + text + colour.
 
 - Light theme is default. Dark theme follows `prefers-color-scheme` until the user chooses.
 - The choice is stored as a non-sensitive UI preference in `localStorage`.
-- Theme bootstrapping must avoid a flash of the wrong theme; coordinate the inline boot script with the
-  CSP decision.
+- Theme bootstrapping must avoid a flash of the wrong theme. The approved mechanism is an external
+  `frontend/public/theme-init.js` loaded before the app bundle; no inline script (ADR-014).
 - Both themes pass the same contrast checks; images are not inverted.
 - The theme switch is a labelled control with `aria-pressed`.
 
@@ -143,5 +142,5 @@ State is never conveyed by colour alone. Status badges use icon + text + colour.
   contrast check.
 - The frontend foundation should include a token-contrast unit test and an axe smoke test.
 - New shared components are extracted on the second use, not the first.
-- This revision is part of the approved, frozen baseline-2. Implementation starts only when the Product
+- This revision is part of the candidate baseline-4. Implementation starts only when the Product
   Owner requests the next eligible feature.

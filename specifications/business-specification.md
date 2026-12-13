@@ -1,13 +1,12 @@
 # Business specification — Marketplace platform
 
-- Baseline: `marketplace-v2-baseline-2` (specification package revision r2, 2026-12-13: Direction A
-  `Refined Marketplace` design revision; business content unchanged from approved `baseline-1`)
-- Status: **APPROVED and FROZEN 2026-12-13**. `marketplace-v2-baseline-1` remains the historical previous
-  baseline; baseline-2 is the implementation contract. See
-  `specifications/decisions/baseline-approval-2.md`. Business content is carried forward from the previously
-  approved `baseline-1` package; the v2 UX layer and plan schema require fresh approval.
-- Historical basis: `baseline-1` (approved and frozen 2026-12-11) remains available on branch
-  `v1.1-implementation` for audit.
+- Baseline: `marketplace-v2-baseline-4` (specification package revision r5, 2026-12-13: remediation of
+  order lifecycle, privacy, moderation, comments, ratings, dependency ownership, and traceability).
+- Status: **CANDIDATE — pending Product Owner approval**. `marketplace-v2-baseline-3` is the previously
+  approved and frozen baseline; baseline-4 is the remediation candidate. See
+  `specifications/decisions/remediation-decisions-2026-12-13.md`.
+- Business content includes the SRC-2 v2 scope (ratings, comments, multiple images, contact-sharing
+  consent) plus the Product Owner decisions Q-001…Q-033. Older baselines remain historical audit records.
 - Source references: `SRC-1` — `specifications/source/marketplace-requirements-v1.md` (historical brief);
   `SRC-2` — `specifications/source/marketplace-requirements-v2-draft.md` (current v2 brief, takes precedence
   where the two differ)
@@ -29,7 +28,7 @@ personal data handling is documented and enforceable under GDPR.
 
 ## 2. Scope
 
-### 2.1 In scope (MVP, baseline 1)
+### 2.1 In scope (MVP, baseline-4)
 
 | Area | Included |
 |---|---|
@@ -50,7 +49,7 @@ personal data handling is documented and enforceable under GDPR.
 | Frontend | Responsive React TS single-page application for visitors, buyers, sellers, moderators, admins; light and dark mode; WCAG 2.2 AA |
 | Security | Dependency vulnerability checks, DTO-only API surface, secure session cookies, rate limiting |
 
-### 2.2 Explicit exclusions (baseline 1)
+### 2.2 Explicit exclusions (baseline-4)
 
 - Real payment processing, card storage, payouts to bank accounts, refunds to a payment instrument (EXC-01).
 - Shipping, delivery tracking, addresses, tax/VAT calculation, invoices (EXC-02).
@@ -126,7 +125,7 @@ sellers' listings (RULE-506).
 1. User downloads a copy of their data (JSON export).
 2. User requests account erasure; account enters a 30-day grace period and can cancel.
 3. After grace, a job anonymizes personal data while retaining pseudonymized financial records for the
-   statutory period (RULE-1303, pending Q-005).
+   statutory period confirmed by Q-005 (RULE-1303).
 
 ### WF-7 Rate a completed purchase (buyer)
 1. Buyer opens an order in `COMPLETED` state.
@@ -148,14 +147,15 @@ sellers' listings (RULE-506).
 Functional requirement IDs are owned per feature (`FR-1xx` platform, `FR-3xx` identity, `FR-4xx` RBAC,
 `FR-5xx` listings, `FR-6xx` catalog, `FR-7xx` auctions, `FR-8xx` orders and ratings, `FR-9xx` inquiries,
 `FR-10xx` moderation, `FR-11xx` banners, `FR-12xx` telemetry, `FR-13xx` privacy, `FR-14xx` comments).
-Detailed statements live in the feature files; the source-to-requirement traceability is in §8.
+Detailed statements live in the feature files; the source-to-requirement traceability is in §8, and
+`specifications/traceability.md` maps every acceptance criterion to its primary FR/RULE/NFR and TEST.
 
 ## 6. Non-functional requirements
 
 | ID | Requirement | Measure / verification |
 |---|---|---|
 | NFR-001 | GDPR-compliant personal data handling: lawful basis, consent records, data-subject rights, minimization, retention, encryption in transit, pseudonymization on erasure | Privacy feature acceptance tests; data inventory in `database.md` §7 |
-| NFR-002 | Performance: read APIs p95 ≤ 300 ms at 50 000 listings; catalog search p95 ≤ 500 ms; write APIs p95 ≤ 500 ms; first contentful paint of catalog ≤ 2.5 s on a 4G profile | **Approved as a non-gated design target (POC, 2026-12-11).** No performance check is part of `marketplace-v2-baseline-2`; no acceptance criterion claims compliance. A `perf` gate is a future change request |
+| NFR-002 | Performance: read APIs p95 ≤ 300 ms at 50 000 listings; catalog search p95 ≤ 500 ms; write APIs p95 ≤ 500 ms; first contentful paint of catalog ≤ 2.5 s on a 4G profile | **Approved as a non-gated design target (POC, 2026-12-11).** No performance check is part of `marketplace-v2-baseline-4`; no acceptance criterion claims compliance. A `perf` gate is a future change request |
 | NFR-003 | Human-readable code: intention-revealing names, small units, no comment restating code | Code review checklist in `coding-standards.md`; enforced by review |
 | NFR-004 | DRY: shared behaviour in one place, no copy-paste logic across modules | Review checklist; duplicate-code static check |
 | NFR-005 | Composition over deep inheritance: interfaces + delegation; interface-based dependency injection with an explicit lifetime (singleton for stateless adapters, per-request for request-scoped collaborators); no entity or controller inheritance hierarchies | ArchUnit rule: no class deeper than 2 levels below `Object` in domain packages; constructor injection review; scope declared on each bean |
@@ -175,28 +175,29 @@ Detailed statements live in the feature files; the source-to-requirement traceab
 
 ## 7. Assumptions and decisions
 
-Product Owner decisions Q-001…Q-009 are recorded in `specifications/decisions/open-questions.md` and are
-reflected throughout this package (revision r1). Remaining proposed defaults that approval confirms are
-listed in `specifications/decisions/assumptions.md` (A-01 … A-18). The package is **not yet approved**;
-`specifications/decisions/baseline-approval.md` is the approval record.
+Product Owner decisions Q-001…Q-033 are recorded in `specifications/decisions/open-questions.md`; the
+2026-12-13 remediation decisions are in `specifications/decisions/remediation-decisions-2026-12-13.md`.
+The approved assumptions are listed in `specifications/decisions/assumptions.md` (A-01 … A-18). The package
+is a **candidate for approval**; `specifications/decisions/baseline-approval-3.md` records the previous
+approved baseline, and no approval record exists yet for baseline-4.
 
 ## 8. Source coverage and traceability
 
 | Source item (`SRC-1`) | Requirements | Features |
 |---|---|---|
-| "place their products on sale" | FR-501…FR-510, RULE-501…RULE-509 | FEAT-005 |
+| "place their products on sale" | FR-501…FR-513, RULE-501…RULE-513 | FEAT-005 |
 | "picture upload" | FR-506…FR-509, RULE-510…RULE-512 | FEAT-005 |
 | "product description" | FR-501, RULE-501 | FEAT-005, FEAT-006 |
 | "product price" | FR-502, RULE-502, RULE-601 | FEAT-005, FEAT-006 |
 | "contact details" | FR-901…FR-905, RULE-902, RULE-906, FR-307 (profile + sharing consent) | FEAT-009, FEAT-006, FEAT-003 |
-| "telemetry metrics" | FR-1201…FR-1206, RULE-1201…RULE-1205 | FEAT-012 |
-| "login, logout, authentication and authorization" | FR-301…FR-311, FR-401…FR-405 | FEAT-003, FEAT-004 |
-| "buyer can be anonymous or logged in" | FR-601…FR-607, RULE-602 | FEAT-006 (see Q-002) |
-| "bidding system for products" | FR-701…FR-712, RULE-701…RULE-710 | FEAT-007 |
-| "basic marketing web banner module" | FR-1101…FR-1106 | FEAT-011 |
-| "RBAC … each user can be both the buyer and a seller" | FR-401…FR-406, RULE-401…RULE-405 | FEAT-004 |
-| "mimics the monetary transactions (no payment API)" | FR-801…FR-810, RULE-801…RULE-809 | FEAT-008 |
-| "personal data security in accordance of EU GDPR" | FR-1301…FR-1310, NFR-001 | FEAT-013 |
+| "telemetry metrics" | FR-1201…FR-1207, RULE-1201…RULE-1205 | FEAT-012 |
+| "login, logout, authentication and authorization" | FR-301…FR-313, FR-401…FR-407 | FEAT-003, FEAT-004 |
+| "buyer can be anonymous or logged in" | FR-601…FR-604, FR-606…FR-607, RULE-602 | FEAT-006 (see Q-002) |
+| "bidding system for products" | FR-701…FR-714, RULE-701…RULE-713 | FEAT-007 |
+| "basic marketing web banner module" | FR-1101…FR-1107, RULE-1101…RULE-1107 | FEAT-011 |
+| "RBAC … each user can be both the buyer and a seller" | FR-401…FR-407, RULE-401…RULE-405 | FEAT-004 |
+| "mimics the monetary transactions (no payment API)" | FR-801…FR-813, RULE-801…RULE-811 | FEAT-008 |
+| "personal data security in accordance of EU GDPR" | FR-1301…FR-1312, NFR-001, AC-162/AC-193…AC-195 | FEAT-013 |
 | "performance" | NFR-002 | All (thresholds), FEAT-006, FEAT-007 |
 | "human readable code", "DRY", "composition over deep inheritance", "interface based dependency injection with defined lifetime scopes", "Result pattern" | NFR-003…NFR-006 | All; `coding-standards.md` §2.3–2.4 |
 | "modern JAVA / React TS / PostgreSQL" | ADR-001, ADR-002, ADR-008 | FEAT-001, FEAT-002 |
@@ -205,21 +206,21 @@ listed in `specifications/decisions/assumptions.md` (A-01 … A-18). The package
 
 | Source item (`SRC-2`) | Requirements | Features |
 |---|---|---|
-| "user registration, login and log out using secure session cookies" | FR-301…FR-311, RULE-305, ADR-004, A-17 | FEAT-003 |
-| "EU GDPR and personal data protections standards" | FR-1301…FR-1311, NFR-001 | FEAT-013 |
-| "Product should have multiple images, title, description, price, rating"; "thumbnails, opened full size only on click" | FR-505, FR-601…FR-609, FR-811/FR-812, RULE-510, RULE-810/811, AC-068 | FEAT-005, FEAT-006, FEAT-008 |
-| "Auction … bids of all users, show user aliases not e-mail" | FR-605, FR-701…FR-712, RULE-605, RULE-709 | FEAT-006, FEAT-007 |
-| "seller contact data visible, direct messaging … or if the seller approves phone/email" | FR-307/FR-312, FR-901…FR-907, RULE-902/906 | FEAT-003, FEAT-006, FEAT-009 |
+| "user registration, login and log out using secure session cookies" | FR-301…FR-313, RULE-305, ADR-004, A-17 | FEAT-003 |
+| "EU GDPR and personal data protections standards" | FR-1301…FR-1312, NFR-001, AC-162/AC-193…AC-195 | FEAT-013 |
+| "Product should have multiple images, title, description, price, rating"; "thumbnails, opened full size only on click" | FR-505, FR-601…FR-604, FR-606…FR-609, FR-811/FR-812, RULE-510, RULE-810/811, AC-068/AC-152 | FEAT-005, FEAT-006, FEAT-008 |
+| "Auction … bids of all users, show user aliases not e-mail" | FR-714, FR-701…FR-713, RULE-605, RULE-709 | FEAT-007 |
+| "seller contact data visible, direct messaging … or if the seller approves phone/email" | FR-307/FR-312, FR-901…FR-908, RULE-902/906 | FEAT-003, FEAT-006, FEAT-009 |
 | "Search products by category, name (title), date posted, price range" | FR-602/FR-603, RULE-604 | FEAT-006 |
-| "RBAC with admin, moderator, seller roles" / "to be a seller user has to be registered" | FR-401…FR-406, RULE-401/402, AC-018 | FEAT-003, FEAT-004, FEAT-005 |
+| "RBAC with admin, moderator, seller roles" / "to be a seller user has to be registered" | FR-401…FR-407, RULE-401/402/513, AC-029/AC-030 | FEAT-003, FEAT-004, FEAT-005 |
 | "Telemetry and logging (personal and sensitive data should not be logged)" | FR-1201…FR-1207, RULE-1201…RULE-1205 | FEAT-012 |
 | "Marketing module allowing banners … date range or total clicks" | FR-1101…FR-1107, RULE-1103/1105/1107 | FEAT-011 |
 | "Frontend responsive, modern … good UX practices" / "Errors should be user friendly" | NFR-009, NFR-018, UX artifacts | FEAT-002…FEAT-014 |
 | "Don't implement email integration" / "Don't implement SEPA API integration" | EXC-01, EXC-04 | FEAT-008, FEAT-013 |
-| "Moderators should be able to ban users and delete comments" | FR-1001…FR-1007, FR-1401…FR-1408 | FEAT-010, FEAT-014 |
-| "Admins appoint moderators and have full access (can't change products)" | FR-401…FR-406, RULE-402/506 | FEAT-004, FEAT-005 |
-| "Auctions have a time limit and a ticker on the frontend" | FR-503, FR-605, FR-713 | FEAT-005, FEAT-006, FEAT-007 |
-| "Live bids should be handled in real time (events)" | FR-713, NFR-016, ADR-012 | FEAT-007 |
+| "Moderators should be able to ban users and delete comments" | FR-1001…FR-1009, FR-1401…FR-1409 | FEAT-010, FEAT-014 |
+| "Admins appoint moderators and have full access (can't change products)" | FR-401…FR-407, RULE-402/506 | FEAT-004, FEAT-005 |
+| "Auctions have a time limit and a ticker on the frontend" | FR-503, FR-714, FR-713 | FEAT-005, FEAT-007 |
+| "Live bids should be handled in real time (events)" | FR-713, NFR-016, ADR-011 | FEAT-007 |
 | "light and dark mode" | NFR-018, design tokens | FEAT-002…FEAT-014 |
 | "Result pattern, predictable errors and validations" | NFR-006, RULE-104 | All |
 | "GlobalExceptionHandler and RateLimiting" | RULE-101/106, ADR-003 | FEAT-001 |

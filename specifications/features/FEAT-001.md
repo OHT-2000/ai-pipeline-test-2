@@ -1,10 +1,10 @@
 # FEAT-001 — Platform foundation, error model and persistence baseline
 
-- Baseline / revision: `marketplace-v2-baseline-2` / r2
-- Specification status: **ready** (content complete including v2 UX; baseline-2 approved and frozen 2026-12-13)
+- Baseline / revision: `marketplace-v2-baseline-4` / r5
+- Specification status: **ready** (content complete including v2 UX; baseline-4 candidate pending Product Owner approval)
 - Business owner / source references: SRC-1 (tech stack, Result pattern, NFRs); PM
 - Depends on (FEAT IDs): none
-- Requirement / RULE / NFR IDs: FR-101…FR-108, RULE-101…RULE-106, NFR-003…NFR-008, NFR-010, NFR-012, ADR-001…ADR-003, DB-021, DB-026, DB-027
+- Requirement / RULE / NFR IDs: FR-101…FR-109, RULE-101…RULE-106, NFR-003…NFR-008, NFR-010, NFR-011 (deferred), NFR-012, NFR-014, NFR-015, ADR-001…ADR-003, DB-021, DB-026, DB-027
 
 ## 1. Business objective and boundaries (BA)
 Every other feature needs one consistent way to build, run, fail and persist. This feature delivers the
@@ -12,11 +12,12 @@ engineering baseline so that later slices add business behaviour without re-deci
 representation, configuration or database evolution.
 
 In scope: Maven project, Spring Boot application skeleton, Result/error model, RFC 7807 rendering,
-correlation ids, Flyway baseline migration, PostgreSQL connection, object-storage client configuration,
+correlation ids, Flyway baseline migration, PostgreSQL connection, local media storage adapter configuration,
 health endpoints, local compose stack, test harness (Testcontainers), static analysis and coverage gates.
 
-Exclusions: no business endpoints, no authentication, no UI, no production deployment, no monitoring
-backend. Domain modules are created as empty packages.
+Exclusions: no business endpoints, no authentication, no UI, no production deployment, no production
+monitoring backend. Local Prometheus and Grafana compose services are included by FR-108. Domain modules
+are created as empty packages.
 
 ## 2. Functional requirements and workflows (BA)
 - **FR-101** The build produces one executable jar and one container image from a clean checkout.
@@ -33,6 +34,8 @@ backend. Domain modules are created as empty packages.
   migration fails.
 - **FR-108** The repository provides `infra/docker-compose.yml` starting PostgreSQL, backend,
   frontend-proxy, Prometheus and Grafana so a developer can run the whole stack locally.
+- **FR-109** The build verifies Spring Modulith module boundaries and fails on cycles or illegal
+  cross-module access.
 
 Normal flow (developer): clone → `docker compose up` → application migrates → `/api/v1/health` returns UP.
 Failure flow: database unreachable → health returns 503 with `MARKETPLACE_DEPENDENCY_UNAVAILABLE` on API
@@ -60,10 +63,23 @@ catalogue in this feature); oversized body → 413 `MARKETPLACE_PAYLOAD_TOO_LARG
   version and a second application run applies none.
 - **AC-006** All timestamps in responses are UTC ISO-8601 with `Z`; all money values are `amountMinor` +
   `currency`, verified by serialization tests for `Money` and `Instant`.
-- **AC-007** A contract test compares the implemented request mappings with `contracts/api-v1.md` and fails
-  when an endpoint is missing from either side.
+- **AC-007** A contract test compares every request mapping exposed by the FEAT-001 application with
+  `contracts/api-v1.md` and fails when an implemented route is absent from the contract or when the
+  contract entry for that route differs. Later features extend the test with their own routes.
 - **AC-008** An unhandled runtime exception returns `500 MARKETPLACE_INTERNAL_ERROR`, includes the
   correlation id in `instance`, and logs the stack trace server-side only.
+- **AC-019** The backend OWASP dependency-check runs in the build and fails on a dependency with CVSS ≥ 7.
+  No high or critical finding is waived without a recorded Product Owner decision. The frontend audit gate
+  is verified by the FEAT-002 dependency-audit criterion.
+- **AC-161** Spring Modulith verification fails when a module cycle or an illegal cross-module dependency
+  is introduced, and passes on the empty module baseline.
+- **AC-198** `docker compose up` starts PostgreSQL, backend, frontend proxy, Prometheus and Grafana, and
+  `/api/v1/health` through the proxy returns `200` with `status=UP` (FR-108).
+- **AC-199** A request carrying a valid UUID `X-Correlation-Id` echoes it unchanged; a missing or invalid
+  value generates a UUID; every log line for the request carries the same id (FR-104).
+- **AC-200** Outside the `local` profile, startup fails with a non-zero exit when a required secret is
+  absent; the local defaults are documented and allow startup (FR-106).
+- **AC-201** A clean build produces one executable jar and one container image (FR-101).
 
 ## 5. Architecture and interface contracts (Architect)
 Components: `platform` (Result, DomainError, advice, correlation filter, clock, idempotency filter,
@@ -76,9 +92,10 @@ and problem details).
 
 ## 6. Persistence and migration (Database Expert)
 `V001__platform_foundation.sql`: `citext`, `pgcrypto`, `reject_mutation()`, `audit_log` (DB-021),
-`idempotency_key` (DB-026), `scheduled_job_run` (DB-027). All additive; no data backfill.
-Indexes: audit target/actor/created, idempotency age, job run name/date. Recovery: forward-only; a failed
-migration stops startup.
+`idempotency_key` (DB-026), `scheduled_job_run` (DB-027). `audit_log.actor_id` and
+`idempotency_key.user_id` are created without foreign keys in V001; V002 adds those foreign keys after
+`app_user` exists. All additive; no data backfill. Indexes: audit target/actor/created, idempotency age,
+job run name/date. Recovery: forward-only; a failed migration stops startup.
 
 ## 7. Implementation design (Tech Lead)
 Proposed paths: `backend/pom.xml`, `backend/src/main/java/com/marketplace/platform/**`,
@@ -102,21 +119,28 @@ Discretion: exact package-private helper classes, log encoder choice, actuator e
 | TEST-106 | AC-006 | serialize Money/Instant | `amountMinor`, `Z` suffix |
 | TEST-107 | AC-007 | compare routes to contract | no missing endpoint |
 | TEST-108 | AC-008 | forced exception | 500 + correlation id, stack only in logs |
+| TEST-109 | AC-019 | inject high/CVSS dependency | backend dependency check fails |
+| TEST-110 | AC-161 | introduce module cycle/illegal import | Spring Modulith verification fails |
+| TEST-111 | AC-198 | compose up, health through proxy | five services up, 200 UP |
+| TEST-112 | AC-199 | valid/missing/invalid correlation id | echo/generate, same id in logs |
+| TEST-113 | AC-200 | start without required secret outside local | non-zero exit |
+| TEST-114 | AC-201 | clean package and image build | jar and image produced |
 Checks: `backend-tests` = `mvn -B -f backend/pom.xml test -Dgroups=feature-001`;
 `backend-static` = `mvn -B -f backend/pom.xml verify -DskipTests`;
+`backend-deps` = `mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7`;
 `compose-config` = `docker compose -f infra/docker-compose.yml config --quiet`.
 Prerequisites: JDK 21, Maven 3.9, Docker daemon (Testcontainers). **Not available in this Cloud sandbox
 (Q-009); checks are executable in the intended CI/dev image.**
 
 ## 9. Definition of done
-AC-001…AC-008 verified by automated tests; the three checks pass; no blocker/major review findings; the
-migration applies from empty; no specification or plan edits.
+Quality gate: backend build, tests, static analysis and domain/application coverage follow NFR-007;
+AC-001…AC-008, AC-019, AC-161 and AC-198…AC-201 verified by automated tests; the checks pass; no blocker/major
+review findings; the migration applies from empty; no specification or plan edits.
 
 ## 10. Open questions and review status (PM)
 No blocking question. Environment prerequisite recorded as Q-009. **Q-014 answered 2026-12-13**:
 compose includes Prometheus and Grafana with the overview dashboard and 15-day raw metric retention
-(ADR-013). Review: same-session QA pass, see
-`development/reports/SPEC-REVIEW.md` (not independent).
+(ADR-013). Review: same-session QA pass; no independent specification-review report exists.
 
 ## 11. UX/UI specification (UX expert)
 

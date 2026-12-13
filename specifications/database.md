@@ -1,7 +1,6 @@
 # Persistence design — PostgreSQL 16
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13** (schema unchanged from
-  approved `baseline-1`; design revision only)
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval** (revision r5: active-order policy, comment/rating integrity, inquiry redaction and privacy migration order)
 - Author: Database Expert role pass. Inputs: `domain-model.md`, `business-rules.md`, `architecture.md`.
 - Target DDL: `specifications/database/schema.sql` (declarative target, **not executed**).
 - Migration order: `specifications/database/migrations.md`.
@@ -40,15 +39,15 @@
 | DB-009 | `listing_image` | FEAT-005 | Ordered images | one primary per listing, `(listing_id, position)` unique |
 | DB-010 | `media_upload` | FEAT-005 | Staged local files | `storage_path UNIQUE` (relative), status check, owner |
 | DB-011 | `listing_revision` | FEAT-005 | Edit audit snapshot | `(listing_id, revision_no)` unique |
-| DB-012 | `auction` | FEAT-007 | Auction terms and state | price checks, `ends_at > starts_at` |
+| DB-012 | `auction` | FEAT-007 | Auction terms and state | price checks incl. buy-now ≥ reserve, `ends_at > starts_at` |
 | DB-013 | `bid` | FEAT-007 | Bids | `(listing_id, amount_minor)` unique, immutable amount |
-| DB-014 | `marketplace_order` | FEAT-008 | Orders | `listing_id UNIQUE`, `buyer_id <> seller_id`, `total = item + fee` |
+| DB-014 | `marketplace_order` | FEAT-008 | Orders | partial unique active order per listing, `buyer_id <> seller_id`, `total = item + fee` |
 | DB-015 | `payment` | FEAT-008 | Simulated captures | one `CAPTURED` per order (partial unique) |
 | DB-016 | `ledger_entry` | FEAT-008 | Append-only money movement | `(order_id, account, direction)` unique, immutable |
 | DB-017 | `inquiry_thread` | FEAT-009 | Buyer–seller threads | `(listing_id, buyer_id)` unique |
-| DB-018 | `inquiry_message` | FEAT-009 | Messages | body length check |
+| DB-018 | `inquiry_message` | FEAT-009 | Messages | body length check, soft-delete columns, body retained on erasure, partial thread index |
 | DB-019 | `report` | FEAT-010 | Abuse reports | one OPEN per `(listing_id, reporter_id)` |
-| DB-020 | `moderation_action` | FEAT-010/014 | Moderation decisions | immutable, target/action checks incl. `DELETE_COMMENT` |
+| DB-020 | `moderation_action` | FEAT-010/014 | Moderation decisions | immutable, target/action checks incl. `DELETE_COMMENT` and `RESOLVE_REPORT` with `REPORT` target |
 | DB-021 | `audit_log` | FEAT-010/012 | Immutable privileged-action log | append-only trigger, target/actor indexes |
 | DB-022 | `banner` | FEAT-011 | Promotional banners | window check, https target, slot check, optional `max_clicks` |
 | DB-023 | `banner_daily_stat` | FEAT-011 | Daily impressions/clicks | PK `(banner_id, stat_date)` |
@@ -57,25 +56,25 @@
 | DB-026 | `idempotency_key` | FEAT-001 | Replay protection | PK `(user_id, key)` |
 | DB-027 | `scheduled_job_run` | FEAT-012 | Job observability | job name + started_at index |
 | DB-028 | `order_rating` | FEAT-008 | One 1–5 star rating per completed order | `order_id UNIQUE`, stars 1–5, immutable |
-| DB-029 | `listing_comment` | FEAT-014 | Public listing comments | body length check, soft delete, listing/author indexes |
+| DB-029 | `listing_comment` | FEAT-014 | Public listing comments | body length check, `edited_at`/`version`, soft delete, listing/author indexes |
 
 Relationship summary: `app_user 1—N listing` (seller), `listing 1—N listing_image`,
-`listing 1—1 auction`, `auction 1—N bid`, `listing 1—0..1 marketplace_order`,
-`order 1—N payment|ledger_entry`, `order 1—0..1 order_rating`, `listing 1—N inquiry_thread`,
-`thread 1—N inquiry_message`, `listing 1—N report`, `listing 1—N listing_comment`,
-`banner 1—N banner_daily_stat`.
+`listing 1—1 auction`, `auction 1—N bid`, `listing 1—N marketplace_order` (at most one active order;
+cancelled/expired orders remain historical), `order 1—N payment|ledger_entry`, `order 1—0..1 order_rating`,
+`listing 1—N inquiry_thread`, `thread 1—N inquiry_message`, `listing 1—N report`,
+`listing 1—N listing_comment`, `banner 1—N banner_daily_stat`.
 
 ## 3. Business invariants and where they are enforced
 
 | Invariant | DB enforcement | Application enforcement |
 |---|---|---|
-| INV-01 one order per listing | `UNIQUE (listing_id)` on `marketplace_order` | transaction + `MARKETPLACE_ALREADY_SOLD` |
+| INV-01 one active order per listing | partial unique index on `marketplace_order (listing_id)` for `AWAITING_PAYMENT`, `PAID`, `COMPLETED` | transaction + `MARKETPLACE_ALREADY_SOLD`; cancelled/expired orders release the listing for resale |
 | INV-02 one winner per auction | `auction.current_high_bid_id` FK + guarded status update | close transaction with row lock |
 | INV-03 money conserved per order | unique `(order_id, account, direction)`; no sum constraint possible | ledger writer + reconciliation query in tests |
 | INV-04 hidden listing accepts no trade | none (stateful) | `SELECT … FOR UPDATE` on listing/auction, status check |
 | INV-05 no self-transaction | `CHECK (buyer_id <> seller_id)` on order | bid/buy-now ownership check |
 | INV-06 no PII in telemetry | none (shape) | PII deny-list test, serializers |
-| INV-07 erasure keeps no PII | `CHECK (status <> 'DELETED' OR password_hash IS NULL AND phone_e164 IS NULL AND city IS NULL)` | anonymization job |
+| INV-07 erasure keeps no PII | `CHECK (status <> 'DELETED' OR (email LIKE 'deleted+%@invalid' AND display_name = 'Deleted user' AND password_hash IS NULL AND phone_e164 IS NULL AND city IS NULL AND contact_sharing_enabled = false AND anonymized_at IS NOT NULL))` | anonymization job |
 | INV-08 privileged actions immutable | immutability triggers | no update/delete paths in code |
 | INV-10 one rating per completed order | `UNIQUE (order_id)` on `order_rating`; stars check | `COMPLETED` order check + `MARKETPLACE_DUPLICATE_RATING` |
 | INV-11 seller role required to sell | `CHECK role IN ('SELLER','MODERATOR','ADMIN')`; `SELLER` row on registration | capability check in listing use cases |
@@ -120,7 +119,8 @@ Relationship summary: `app_user 1—N listing` (seller), `listing 1—N listing_
 - **Order expiry**: guarded transition `AWAITING_PAYMENT → EXPIRED`; idempotent under retry.
 - **Rating**: read the order with `FOR UPDATE`, require `COMPLETED` and buyer = actor, insert one
   `order_rating`; the unique `order_id` constraint maps a duplicate to `MARKETPLACE_DUPLICATE_RATING`.
-- **Comment**: validate listing state, insert `listing_comment`; soft delete updates `deleted_at` and
+- **Comment**: validate listing state, insert `listing_comment`; edit updates `body`, increments `version` and
+  sets `edited_at` under a `WHERE version = :expected` guard; soft delete updates `deleted_at` and
   `deleted_by`, and for moderator deletion writes the moderation action and audit row in the same
   transaction. Public queries filter `deleted_at IS NULL`.
 - **Media**: stream the upload to a temporary file, validate, move atomically under `MEDIA_ROOT`, then
@@ -128,27 +128,27 @@ Relationship summary: `app_user 1—N listing` (seller), `listing 1—N listing_
 - **SSE publication**: domain events are published after commit; event delivery is best-effort and never
   part of the business transaction (ADR-011).
 - **Erasure**: anonymization in batches inside one transaction per user; orders are retained with the
-  pseudonymous user id; comment author links are pseudonymized or comments soft-deleted.
+  pseudonymous user id; comment author links are pseudonymized and comments soft-deleted; inquiry messages
+  are soft-deleted without mutating their bodies (Q-030).
 - Isolation level `READ COMMITTED` with explicit locks; no `SERIALIZABLE` requirement identified.
 
 ## 6. Migration plan (forward-only)
 
 | Version | Feature | Content | Safety |
 |---|---|---|---|
-| `V001` | FEAT-001 | extensions, `idempotency_key`, `scheduled_job_run`, `audit_log` | additive |
-| `V002` | FEAT-003 | `app_user`, `refresh_token`, `consent_record`, `password_reset_token`, `login_attempt` | additive |
-| `V003` | FEAT-004 | `user_role` incl. `SELLER` check | additive |
+| `V001` | FEAT-001 | extensions, `idempotency_key`, `scheduled_job_run`, `audit_log` without actor/user foreign keys | additive |
+| `V002` | FEAT-003 | `app_user`, `user_role`, `refresh_token`, `consent_record`, `password_reset_token`, `login_attempt`; adds deferred `audit_log.actor_id` and `idempotency_key.user_id` foreign keys | additive |
+| `V003` | FEAT-004 | access-control indexes on `user_role` | additive |
 | `V004` | FEAT-005 | `category` (+ seed), `listing`, `media_upload` with `storage_path`, `listing_image`, `listing_revision` | additive |
 | `V005` | FEAT-006 | `listing.search_vector` + GIN index + catalog indexes (incl. `published_at` for date filters) | additive, generated column rewrite on empty/small table |
-| `V006` | FEAT-007 | `auction`, `bid`, `auction.current_high_bid_id` FK | additive |
-| `V007` | FEAT-008 | `marketplace_order`, `payment`, `ledger_entry` | additive |
-| `V008` | FEAT-009 | `inquiry_thread`, `inquiry_message` | additive |
-| `V009` | FEAT-010/014 | `report`, `moderation_action` incl. `DELETE_COMMENT`, immutability triggers | additive |
+| `V006` | FEAT-008 | `marketplace_order`, `payment`, `ledger_entry`, `order_rating`; partial unique active order per listing; immutable rating/ledger triggers | additive |
+| `V007` | FEAT-007 | `auction`, `bid`, `auction.current_high_bid_id` FK, bid immutability triggers, unique active bid | additive |
+| `V008` | FEAT-009 | `inquiry_thread`, `inquiry_message` with soft-delete columns | additive |
+| `V009` | FEAT-010 | `report`, `moderation_action` incl. `DELETE_COMMENT`, immutability triggers | additive |
 | `V010` | FEAT-011 | `banner` incl. `max_clicks`, `banner_daily_stat` | additive |
-| `V011` | FEAT-012 | `metric_daily`, job/audit indexes | additive |
-| `V012` | FEAT-013 | `privacy_request`, anonymization support index, retention indexes | additive |
-| `V013` | FEAT-008 | `order_rating` with unique order, stars check, immutable trigger | additive |
-| `V014` | FEAT-014 | `listing_comment` with body check, soft-delete columns, listing/author indexes | additive |
+| `V011` | FEAT-014 | `listing_comment` with body check, edit/version and soft-delete columns, listing/author indexes | additive |
+| `V012` | FEAT-012 | `metric_daily`, job/audit indexes | additive |
+| `V013` | FEAT-013 | `privacy_request`, anonymization support index, retention indexes; prerequisites V002, V004, V006, V008, V009, V011, V012 | additive |
 
 Rules: no destructive statement without an ADR and explicit approval; a column removal is preceded by a
 release that stops writing it; backfills run in bounded batches with a validation query; each migration
@@ -159,7 +159,7 @@ target volume (proposed, unmeasured).
 
 | Data | Classification | Retention | Mechanism |
 |---|---|---|---|
-| `app_user.email`, `phone_e164`, `city`, `display_name`, `password_hash`, `contact_sharing_enabled` | personal / secret | until erasure + 30-day grace | anonymized in place (RULE-1303); sharing flag reset |
+| `app_user.email`, `phone_e164`, `city`, `display_name`, `password_hash`, `contact_sharing_enabled` | personal / secret | until erasure + 30-day grace | email replaced with non-routable placeholder, display name set to `Deleted user`, other fields cleared, sharing flag reset (RULE-1303) |
 | `consent_record` (incl. `CONTACT_SHARING`) | personal evidence | 6 years after withdrawal (Q-005) | retained, pseudonymized user link |
 | `refresh_token`, `password_reset_token` | secret | 30 days after expiry | delete job |
 | `login_attempt` | personal (hashed email/IP) | 90 days | delete job |
@@ -168,8 +168,8 @@ target volume (proposed, unmeasured).
 | `bid` | personal (bidder link) | 6 years (financial relevance) | pseudonymized user link |
 | `marketplace_order`, `payment`, `ledger_entry` | personal + financial | 6 years (Q-005) | pseudonymized user link, never deleted |
 | `order_rating` | personal (buyer link) | while listing exists; buyer link pseudonymized on erasure | aggregate retained, buyer link pseudonymized |
-| `inquiry_message` | personal | until erasure | body replaced with `[deleted]` on erasure |
-| `listing_comment` | personal | 24 months or until listing deletion/erasure | soft delete; author display name pseudonymized |
+| `inquiry_message` | personal | until erasure | soft-deleted on erasure; body retained but never returned (Q-030) |
+| `listing_comment` | personal | minimum 24 months or until erasure | soft delete only; author display name pseudonymized; no automated hard delete in baseline-4 (Q-029) |
 | `report` | personal | 24 months | pseudonymize reporter on erasure |
 | `audit_log`, `moderation_action` | personal (actor) | 24 months | retained, actor id pseudonymized |
 | `metric_daily`, `banner_daily_stat` | aggregate, non-personal | 24 months | delete job |
@@ -178,18 +178,18 @@ target volume (proposed, unmeasured).
 
 ## 8. Backup, recovery and operations
 
-- Daily `pg_dump` (custom format) plus a `media-data` volume archive, 30-day retention; restore drill is a
-  release gate (NFR-011). RPO 24 h, RTO 4 h (proposed).
-- Point-in-time recovery is not configured in baseline 1 (single instance); documented as a limitation.
+- Daily `pg_dump` (custom format) plus a `media-data` volume archive and a documented restore drill are
+  runbook guidance only. NFR-011 is deferred/out of POC scope; no restore drill is a release gate.
+  RPO 24 h and RTO 4 h remain non-gated design targets.
+- Point-in-time recovery is not configured in baseline-4 (single instance); documented as a limitation.
 - Migrations are applied at startup by Flyway with a schema-history table; a failed migration stops the
   application and requires manual forward repair, never automatic rollback of applied versions.
 - Reindex/vacuum defaults; the FTS index is rebuilt by `REINDEX` if corrupted.
 
-## 9. Open data questions
+## 9. Resolved data decisions
 
-- Q-003 (payment semantics) determines whether `payment` needs failure/refund states.
-- Q-005 (retention) determines the 6-year/24-month figures above and whether `consent_record` retention is
-  justified.
-- Q-006 is resolved: contact sharing is account-level (`app_user.contact_sharing_enabled`), so no email or
-  phone column is needed on `listing`; the public projection joins the seller account. Per-listing control
-  (Q-015) would add a nullable `listing.share_contact_override` later, additively.
+- Q-003 answered: simulated capture, no refunds or failure states; `payment` keeps only `CAPTURED`/`FAILED`.
+- Q-005 answered: 6-year financial retention, 90-day logs, 24-month audit; retention values above are
+  confirmed policy.
+- Q-006/Q-015 answered: contact sharing is account-level (`app_user.contact_sharing_enabled`); no email or
+  phone column is needed on `listing`. Per-listing control would add a nullable override later, additively.

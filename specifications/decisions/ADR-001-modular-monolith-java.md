@@ -1,7 +1,7 @@
 # ADR-001 — Java 21 / Spring Boot modular monolith with Spring Modulith and Maven
 
-- Status: proposed (pending Product Owner/architecture approval)
-- Date: 2026-12-13 · Deciders: Solution Architect, Tech Lead (proposed)
+- Status: accepted decision; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13.
+- Date: 2026-12-13 · Deciders: Solution Architect, Tech Lead
 - Requirements: SRC-2 "Modular monolith design with SpringModulith"; SRC-1 "modern JAVA for backend";
   NFR-003…NFR-006, NFR-010, NFR-014
 

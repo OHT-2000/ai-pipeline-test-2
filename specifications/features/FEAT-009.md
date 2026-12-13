@@ -1,22 +1,22 @@
 # FEAT-009 — Buyer–seller inquiry threads
 
-- Baseline / revision: `marketplace-v2-baseline-2` / r2
+- Baseline / revision: `marketplace-v2-baseline-4` / r5
 - Specification status: **ready** (Q-006 answered 2026-12-11: seller email/phone visible only with the
   seller's explicit contact-sharing consent; threads remain the private channel)
 - Business owner / source references: SRC-1 "contact details", "personal data security in accordance of EU
-  GDPR guidelines"
-- Depends on (FEAT IDs): FEAT-003, FEAT-005, FEAT-002
-- Requirement / RULE / NFR IDs: FR-901…FR-907, RULE-901…RULE-905, RULE-902, RULE-906, NFR-001, NFR-013,
+  GDPR guidelines"; SRC-2 private inquiries; Q-006, Q-030
+- Depends on (FEAT IDs): FEAT-003, FEAT-005, FEAT-002, FEAT-006
+- Requirement / RULE / NFR IDs: FR-901…FR-908, RULE-901…RULE-905, RULE-902, RULE-906, NFR-001, NFR-013,
   DB-017, DB-018
 
 ## 1. Business objective and boundaries (BA)
 Buyers need to ask sellers questions (condition, dimensions, collection) without either party publishing
-personal contact data. Threads keep conversations inside the platform, protect privacy and give moderators
-evidence when something goes wrong.
+personal contact data. Threads keep conversations inside the platform and protect participant privacy;
+message bodies are visible only to the buyer and seller.
 
-Actors: buyer (opens thread, sends messages), seller (answers, closes thread), admin (audited
-investigation read only). In scope: open-or-get thread, message list, send message, close thread, read
-receipt timestamps, rate limiting, contact-detail gating on orders (consumed from FEAT-008).
+Actors: buyer (opens thread, sends messages), seller (answers, closes thread); no admin message-read
+endpoint exists in baseline-4. In scope: open-or-get thread, message list, send message, close thread,
+read receipt timestamps, rate limiting, contact-detail gating on orders (consumed from FEAT-008).
 Exclusions: attachments, push/email notifications (EXC-04), message editing or deletion, group threads,
 real-time sockets, translation.
 
@@ -31,6 +31,8 @@ real-time sockets, translation.
 - **FR-906** A thread can be opened whether or not the seller enabled contact sharing; when sharing is
   enabled the listing already exposes email and phone (RULE-902 case 1) and the thread remains an
   alternative channel.
+- **FR-908** Sending messages is rate limited per RULE-106; exceeding the limit returns `429
+  MARKETPLACE_RATE_LIMITED` with `Retry-After` and stores nothing.
 - **FR-907** No inquiry request or response contains an email address or phone number, even when the seller
   enabled contact sharing (RULE-902).
 
@@ -45,7 +47,8 @@ contact-sharing consent).
 Edge cases: opening a thread on a sold listing is allowed while the listing is reachable; opening on a
 suspended listing returns `404`; a message containing `<script>` is rejected rather than sanitised;
 whitespace-only message is rejected; the seller replying first is allowed; an erased user's messages are
-replaced by `[deleted]` (FEAT-013); a thread with no messages still appears in the seller's list; a seller
+soft-deleted without mutating the stored body, so their content is no longer returned (FEAT-013);
+a thread with no messages still appears in the seller's list; a seller
 who enables sharing after a thread started does not retroactively add contact details to existing
 messages, but the listing detail shows them immediately; a seller who disables sharing keeps existing
 threads readable but their contact details disappear from the listing.
@@ -71,18 +74,29 @@ threads readable but their contact details disappear from the listing.
 
 - **AC-107** The inquiry list and thread render at 1280x800 and 360x800 with participant names, message history, timestamps, a plain-text composer with a character counter, and a close action for the seller; a closed thread is read-only with an explanation; no email or phone is rendered; there is no horizontal overflow; axe reports no serious or critical violations.
 - **AC-108** A 400 MARKETPLACE_INVALID_MESSAGE, 409 MARKETPLACE_THREAD_CLOSED or 404 not-participant response shows the mapped safe message, preserves the typed message for a retry, focuses the composer or alert, and does not reveal whether the thread exists; a successful send appends the message and announces it politely.
+- **AC-188** A participant exceeding the message rate limit receives `429 MARKETPLACE_RATE_LIMITED` with
+  `Retry-After`; no message row is created (FR-908).
+- **AC-164** A participant lists their own threads newest-first with pagination and opens the thread
+  detail; a non-participant receives `404`; an anonymous caller receives `401`.
+- **AC-219** An `ADMIN` or `MODERATOR` who is not a participant receives `404` from every inquiry read and
+  write endpoint; no admin-only message-read route exists, and moderation history responses contain no
+  message bodies (FR-903, RULE-905).
+- **AC-220** `GET /inquiries?role=buyer` returns only threads where the caller is the buyer and
+  `role=seller` only threads where the caller is the seller; an invalid role returns `400
+  MARKETPLACE_INVALID_FILTER`; results are ordered by last activity with pagination (FR-902).
 
 ## 5. Architecture and interface contracts (Architect)
 Components: `communication.api` (`InquiryController`), `communication.application` (`OpenInquiry`,
 `ListInquiries`, `GetInquiry`, `SendMessage`, `CloseInquiry`), `communication.domain` (`Inquiry`, `Message`),
 `communication.infrastructure` (repositories). Contracts: `contracts/api-v1.md` §10. Trust boundary:
 participant-only access enforced by relationship check, not by id knowledge. Failure behaviour: message
-write and thread activity update in one transaction. RULE-905 (admin read is audited).
+write and thread activity update in one transaction. RULE-905 (no admin message-read endpoint).
 
 ## 6. Persistence and migration (Database Expert)
 `V008__inquiries.sql`: `inquiry_thread` (DB-017, unique `(listing_id, buyer_id)`, party check),
-`inquiry_message` (DB-018, body length check). Indexes for buyer/seller thread lists ordered by
-`last_message_at` and for message history. No backfill. Retention: messages removed on erasure.
+`inquiry_message` (DB-018, body length check, `deleted_at`/`deleted_by` soft-delete columns). Indexes for
+buyer/seller thread lists ordered by `last_message_at` and for message history. No backfill. Retention:
+erasure sets the soft-delete fields; the stored body is retained and never returned.
 
 ## 7. Implementation design (Tech Lead)
 Proposed paths: `backend/src/main/java/com/marketplace/communication/**`,
@@ -103,13 +117,27 @@ Discretion: read-receipt marking policy, pagination of long threads, polling int
 | TEST-905 | AC-104 | message after close | 409, history readable |
 | TEST-906 | AC-105 | serialized responses with sharing on and off | no email/phone fields |
 | TEST-907 | AC-106 | thread on sharing-on and sharing-off listing | thread opens; contact only on listing detail |
-Checks: `backend-tests` = `mvn -B -f backend/pom.xml test -Dgroups=feature-009`;
-`frontend-tests` = `npm --prefix frontend run test -- --run src/features/inquiries`.
+| TEST-908 | AC-107 | inquiry thread at 1280x800 and 360x800 | chronology, composer, closed state, axe clean |
+| TEST-909 | AC-108 | 403/404/409/429 and composer errors | mapped messages, preserved draft, focus alert |
+| TEST-910 | AC-164 | list threads, foreign/anonymous read | own threads newest-first; 404; 401 |
+| TEST-911 | AC-188 | exceed message rate limit | 429 with Retry-After; no message row |
+| TEST-912 | AC-219 | ADMIN/MODERATOR non-participant reads/writes; inspect routes/history | 404; no admin read route; no message bodies |
+| TEST-913 | AC-220 | list as buyer/seller; invalid role | role-scoped results; 400; newest-first |
+Checks: `frontend-lint` = `npm --prefix frontend run lint`;
+`backend-tests` = `mvn -B -f backend/pom.xml test -Dgroups=feature-009`;
+`frontend-tests` = `npm --prefix frontend run test -- --run src/features/inquiries`;
+`frontend-typecheck` = `npm --prefix frontend run typecheck`;
+`frontend-build` = `npm --prefix frontend run build`;
+`frontend-browser` = `npm --prefix frontend run test:e2e`;
+`frontend-deps` = `npm --prefix frontend audit --audit-level=high`;
+`backend-deps` = `mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7`;
+`backend-static` = `mvn -B -f backend/pom.xml verify -DskipTests`;
+`backend-regression` = `mvn -B -f backend/pom.xml test -Dgroups=regression`.
 Prerequisites: JDK 21, Maven, Docker, Node 20+.
 
 ## 9. Definition of done
-AC-100…AC-108 verified; checks pass; no blocker/major findings; no contact details in any inquiry response;
-no spec/plan edits.
+AC-100…AC-108, AC-164, AC-188, AC-219 and AC-220 verified; checks pass; no blocker/major findings; no
+contact details or message bodies exposed to admins; no spec/plan edits.
 
 ## 10. Open questions and review status (PM)
 **Q-006 answered 2026-12-11** (different from the recommendation): seller email and phone **are** shown
@@ -122,6 +150,7 @@ gains a privacy setting that is audited. Review: same-session QA pass, not indep
 
 - **UI impact:** `ui_required = true`.
 - **UX acceptance IDs:** AC-107, AC-108.
+- **Canonical references:** `specifications/ux-ui/design-system.md`, `design-tokens.json`, `component-library.md`, `interaction-patterns.md`, `form-standards.md`, `error-handling.md`, `accessibility.md`, `responsive-design.md`, `navigation.md`.
 - **Screens/routes:** `/inquiries`, `/inquiries/:id`; "Ask the seller" entry from listing detail.
 - **Layout and copy:** list with buyer/seller tabs and last-activity time; thread with participant display names, chronological messages, timestamp per message, composer "Write a message", counter, "Send", seller-only "Close conversation"; closed state "This conversation is closed. You can still read it."
 - **Components and tokens:** `Tabs`, `MessageBubble`, `Textarea`, `Button`, `Alert`, `EmptyState`, `Skeleton`, `Badge`.
