@@ -1,0 +1,167 @@
+{
+  "meta": {
+    "baseline": "marketplace-v2-baseline-2",
+    "status": "approved",
+    "version": "1.1.0",
+    "revision": "r2",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "direction": "A - Refined Marketplace",
+    "approval": "Approved and frozen as marketplace-v2-baseline-2 on 2026-12-13"
+  },
+  "color": {
+    "light": {
+      "background": "#F7F7F5",
+      "surface": "#FFFFFF",
+      "surface-raised": "#FFFFFF",
+      "surface-muted": "#F0F1EF",
+      "surface-sunken": "#ECEEEA",
+      "text": "#171A1C",
+      "text-muted": "#5B6368",
+      "border": "#D7DBD9",
+      "border-control": "#7A858A",
+      "primary": "#0F766E",
+      "primary-hover": "#115E59",
+      "on-primary": "#FFFFFF",
+      "success": "#166534",
+      "success-surface": "#DCFCE7",
+      "warning": "#92400E",
+      "warning-surface": "#FEF3C7",
+      "danger": "#B91C1C",
+      "danger-surface": "#FEE2E2",
+      "info": "#1D4ED8",
+      "info-surface": "#DBEAFE",
+      "rating": "#B45309",
+      "rating-empty": "#8A9499",
+      "focus": "#0F766E",
+      "overlay": "rgba(23, 26, 28, 0.48)"
+    },
+    "dark": {
+      "background": "#101416",
+      "surface": "#181D20",
+      "surface-raised": "#1E2428",
+      "surface-muted": "#22282C",
+      "surface-sunken": "#0B0F11",
+      "text": "#F3F5F4",
+      "text-muted": "#A8B2B7",
+      "border": "#333B40",
+      "border-control": "#6B7280",
+      "primary": "#2DD4BF",
+      "primary-hover": "#5EEAD4",
+      "on-primary": "#06201D",
+      "success": "#4ADE80",
+      "success-surface": "#14351F",
+      "warning": "#FBBF24",
+      "warning-surface": "#3A2A08",
+      "danger": "#F87171",
+      "danger-surface": "#3B1212",
+      "info": "#93C5FD",
+      "info-surface": "#12264A",
+      "rating": "#FCD34D",
+      "rating-empty": "#6B7280",
+      "focus": "#5EEAD4",
+      "overlay": "rgba(0, 0, 0, 0.62)"
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace"
+    },
+    "fontSize": {
+      "xs": "0.75rem",
+      "sm": "0.875rem",
+      "base": "1rem",
+      "lg": "1.125rem",
+      "xl": "1.25rem",
+      "2xl": "1.5rem",
+      "3xl": "1.875rem",
+      "4xl": "2.25rem"
+    },
+    "lineHeight": {
+      "tight": "1.25",
+      "normal": "1.5",
+      "relaxed": "1.6"
+    },
+    "fontWeight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "numeric": {
+      "tabular": "tabular-nums"
+    }
+  },
+  "spacing": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "6": "24px",
+    "8": "32px",
+    "12": "48px",
+    "16": "64px"
+  },
+  "radius": {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px",
+    "pill": "999px"
+  },
+  "shadow": {
+    "raised": "0 1px 2px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.08)"
+  },
+  "breakpoint": {
+    "mobile": "360px",
+    "tablet": "768px",
+    "desktop": "1024px",
+    "wide": "1280px"
+  },
+  "container": {
+    "maxWidth": "1280px",
+    "gutterMobile": "16px",
+    "gutterDesktop": "24px"
+  },
+  "control": {
+    "height": "44px",
+    "heightCompact": "36px",
+    "focusRingWidth": "2px",
+    "focusRingOffset": "2px",
+    "focusRingStyle": "solid",
+    "touchTarget": "44px",
+    "touchTargetMinimum": "24px"
+  },
+  "density": {
+    "comfortable": {
+      "rowHeight": "44px",
+      "bodySize": "16px"
+    },
+    "compact": {
+      "rowHeight": "36px",
+      "bodySize": "14px"
+    },
+    "dense": {
+      "rowHeight": "32px",
+      "bodySize": "14px"
+    }
+  },
+  "content": {
+    "proseMeasure": "72ch",
+    "descriptionMeasure": "68ch"
+  },
+  "motion": {
+    "fast": "120ms",
+    "normal": "200ms",
+    "dialog": "240ms",
+    "easing": "cubic-bezier(0.2, 0, 0, 1)"
+  },
+  "zIndex": {
+    "header": 20,
+    "drawer": 40,
+    "dialog": 50,
+    "toast": 60
+  }
+}

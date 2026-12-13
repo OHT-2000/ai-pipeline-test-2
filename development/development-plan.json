@@ -1,20 +1,953 @@
 {
   "schema_version": 2,
-  "project": "REPLACE WITH PROJECT NAME",
-  "baseline_id": "draft-1",
+  "project": "Marketplace v2 - auctions, fixed price, RBAC, moderation, telemetry and GDPR (development POC)",
+  "baseline_id": "marketplace-v2-baseline-2",
   "features": [
     {
       "id": "FEAT-001",
-      "name": "Placeholder \u2014 replace with real scope",
+      "name": "Platform foundation, error model and persistence baseline",
       "specification": "specifications/features/FEAT-001.md",
-      "spec_status": "blocked",
-      "blocker_reason": "Template has not been populated or approved.",
+      "spec_status": "ready",
       "priority": 1,
       "depends_on": [],
-      "acceptance_ids": [],
-      "checks": [],
+      "acceptance_ids": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-001"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "compose-config",
+          "argv": [
+            "docker",
+            "compose",
+            "-f",
+            "infra/docker-compose.yml",
+            "config",
+            "--quiet"
+          ]
+        }
+      ],
       "ui_required": false,
       "ux_acceptance_ids": []
+    },
+    {
+      "id": "FEAT-002",
+      "name": "Frontend application shell, design system and API client",
+      "specification": "specifications/features/FEAT-002.md",
+      "spec_status": "ready",
+      "priority": 2,
+      "depends_on": [],
+      "acceptance_ids": [
+        "AC-010",
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017"
+      ],
+      "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/app"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-015",
+        "AC-016",
+        "AC-017"
+      ]
+    },
+    {
+      "id": "FEAT-003",
+      "name": "Identity: registration, login, logout, session security and contact-sharing consent",
+      "specification": "specifications/features/FEAT-003.md",
+      "spec_status": "ready",
+      "priority": 3,
+      "depends_on": [
+        "FEAT-001",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-020",
+        "AC-021",
+        "AC-022",
+        "AC-023",
+        "AC-024",
+        "AC-025",
+        "AC-026",
+        "AC-027",
+        "AC-028",
+        "AC-036",
+        "AC-037",
+        "AC-029"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-003"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/auth"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-028",
+        "AC-036",
+        "AC-037"
+      ]
+    },
+    {
+      "id": "FEAT-004",
+      "name": "RBAC, roles and user administration",
+      "specification": "specifications/features/FEAT-004.md",
+      "spec_status": "ready",
+      "priority": 4,
+      "depends_on": [
+        "FEAT-003",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-030",
+        "AC-031",
+        "AC-032",
+        "AC-033",
+        "AC-034",
+        "AC-035",
+        "AC-038",
+        "AC-039"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-004"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/admin-users"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-038",
+        "AC-039"
+      ]
+    },
+    {
+      "id": "FEAT-005",
+      "name": "Listing authoring, media and publication",
+      "specification": "specifications/features/FEAT-005.md",
+      "spec_status": "ready",
+      "priority": 5,
+      "depends_on": [
+        "FEAT-003",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-040",
+        "AC-041",
+        "AC-042",
+        "AC-043",
+        "AC-044",
+        "AC-045",
+        "AC-046",
+        "AC-047",
+        "AC-048",
+        "AC-049",
+        "AC-050",
+        "AC-051",
+        "AC-052"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-005"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/listings"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-049",
+        "AC-050"
+      ]
+    },
+    {
+      "id": "FEAT-006",
+      "name": "Public catalog, search and listing detail (anonymous)",
+      "specification": "specifications/features/FEAT-006.md",
+      "spec_status": "ready",
+      "priority": 6,
+      "depends_on": [
+        "FEAT-005",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-060",
+        "AC-061",
+        "AC-062",
+        "AC-063",
+        "AC-064",
+        "AC-065",
+        "AC-066",
+        "AC-067",
+        "AC-068",
+        "AC-069",
+        "AC-152"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-006"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/catalog"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-068",
+        "AC-069",
+        "AC-152"
+      ]
+    },
+    {
+      "id": "FEAT-007",
+      "name": "Auction bidding engine and automatic close",
+      "specification": "specifications/features/FEAT-007.md",
+      "spec_status": "ready",
+      "priority": 7,
+      "depends_on": [
+        "FEAT-005",
+        "FEAT-006",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-070",
+        "AC-071",
+        "AC-072",
+        "AC-073",
+        "AC-074",
+        "AC-075",
+        "AC-076",
+        "AC-077",
+        "AC-078",
+        "AC-079",
+        "AC-080",
+        "AC-081",
+        "AC-082",
+        "AC-083"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-007"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/bidding"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-081",
+        "AC-082",
+        "AC-083"
+      ]
+    },
+    {
+      "id": "FEAT-008",
+      "name": "Orders and simulated payment",
+      "specification": "specifications/features/FEAT-008.md",
+      "spec_status": "ready",
+      "priority": 8,
+      "depends_on": [
+        "FEAT-005",
+        "FEAT-007",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-090",
+        "AC-091",
+        "AC-092",
+        "AC-093",
+        "AC-094",
+        "AC-095",
+        "AC-096",
+        "AC-097",
+        "AC-098",
+        "AC-088",
+        "AC-099",
+        "AC-150",
+        "AC-151",
+        "AC-153"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-008"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/orders"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-088",
+        "AC-099",
+        "AC-153"
+      ]
+    },
+    {
+      "id": "FEAT-009",
+      "name": "Buyer-seller inquiry threads and contact channel",
+      "specification": "specifications/features/FEAT-009.md",
+      "spec_status": "ready",
+      "priority": 9,
+      "depends_on": [
+        "FEAT-003",
+        "FEAT-005",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-100",
+        "AC-101",
+        "AC-102",
+        "AC-103",
+        "AC-104",
+        "AC-105",
+        "AC-106",
+        "AC-107",
+        "AC-108"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-009"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/inquiries"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-107",
+        "AC-108"
+      ]
+    },
+    {
+      "id": "FEAT-010",
+      "name": "Moderation: reports, takedown, suspension and audit",
+      "specification": "specifications/features/FEAT-010.md",
+      "spec_status": "ready",
+      "priority": 10,
+      "depends_on": [
+        "FEAT-004",
+        "FEAT-005",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-110",
+        "AC-111",
+        "AC-112",
+        "AC-113",
+        "AC-114",
+        "AC-115",
+        "AC-116",
+        "AC-117",
+        "AC-118"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-010"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/moderation"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-117",
+        "AC-118"
+      ]
+    },
+    {
+      "id": "FEAT-011",
+      "name": "Marketing banner module",
+      "specification": "specifications/features/FEAT-011.md",
+      "spec_status": "ready",
+      "priority": 11,
+      "depends_on": [
+        "FEAT-004",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-120",
+        "AC-121",
+        "AC-122",
+        "AC-123",
+        "AC-124",
+        "AC-125",
+        "AC-126",
+        "AC-127",
+        "AC-128"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-011"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/banners"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-126",
+        "AC-127"
+      ]
+    },
+    {
+      "id": "FEAT-012",
+      "name": "Telemetry, metrics and audit observability",
+      "specification": "specifications/features/FEAT-012.md",
+      "spec_status": "ready",
+      "priority": 12,
+      "depends_on": [
+        "FEAT-001",
+        "FEAT-004",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-130",
+        "AC-131",
+        "AC-132",
+        "AC-133",
+        "AC-134",
+        "AC-135",
+        "AC-136",
+        "AC-137",
+        "AC-138"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-012"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/admin-metrics"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-136",
+        "AC-137"
+      ]
+    },
+    {
+      "id": "FEAT-013",
+      "name": "GDPR privacy lifecycle: consent, export, erasure and retention",
+      "specification": "specifications/features/FEAT-013.md",
+      "spec_status": "ready",
+      "priority": 13,
+      "depends_on": [
+        "FEAT-003",
+        "FEAT-008",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-140",
+        "AC-141",
+        "AC-142",
+        "AC-143",
+        "AC-144",
+        "AC-145",
+        "AC-146",
+        "AC-147",
+        "AC-148",
+        "AC-149",
+        "AC-139"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-013"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/privacy"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-148",
+        "AC-149"
+      ]
+    },
+    {
+      "id": "FEAT-014",
+      "name": "Listing comments",
+      "specification": "specifications/features/FEAT-014.md",
+      "spec_status": "ready",
+      "priority": 14,
+      "depends_on": [
+        "FEAT-003",
+        "FEAT-005",
+        "FEAT-010",
+        "FEAT-002"
+      ],
+      "acceptance_ids": [
+        "AC-154",
+        "AC-155",
+        "AC-156",
+        "AC-157",
+        "AC-158",
+        "AC-159",
+        "AC-160"
+      ],
+      "checks": [
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-014"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/comments"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-160"
+      ]
     }
   ]
 }
