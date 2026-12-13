@@ -10,3 +10,21 @@ Use approved plan and a clean authorized working branch. Read `pipeline/native-d
 
 ## UX_AUDIT / CODE_AUDIT
 Read relevant skill, inspect existing app/code and record observed issues in `development/reports/ux-audit/` or `development/reports/code-audit/`. UX must launch real app and inspect actual rendered screenshots; partial if unavailable. Code review cross-feature drift, debt, security, regressions. Read-only audit; propose remediation features and obtain PO approval for a new baseline before editing specs or application. Preserve functioning backend unless a verified need requires approved changes.
+
+## Project state
+
+- Active baseline: `marketplace-v2-baseline-2` (design revision r2), **APPROVED and FROZEN 2026-12-13**;
+  runner state initialised once; no feature implemented.
+- Previous baseline: `marketplace-v2-baseline-1` approved and frozen 2026-12-13; runner state archived at
+  `development/reports/state/marketplace-v2-baseline-1-state.json`.
+- Direction A (`Refined Marketplace`) approved by the Product Owner 2026-12-13 and folded into baseline-2.
+- 14 features (`FEAT-001`…`FEAT-014`), all `ready`; 142 acceptance criteria; 46 plan checks; ADR-001…ADR-013.
+- Structural validation: `python pipeline/runner/pipeline.py validate` passes. Semantic approval is not
+  verified by the runner.
+- Do not edit `specifications/`, this file or `development/development-plan.json`; the runner fingerprints
+  them and any edit stops execution until state is reconciled.
+- Start only the next eligible feature when the Product Owner asks. Do not implement a feature merely
+  because the baseline exists.
+- Environment: no JDK/Maven/Docker/Playwright in the Cloud sandbox; Java, Compose and browser checks must
+  run in the intended local development environment.
+- Provenance: specialist stages are same-session role passes, not independent agents or reviews.
