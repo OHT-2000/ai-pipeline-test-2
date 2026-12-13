@@ -126,7 +126,8 @@
             "test",
             "--",
             "--run",
-            "src/app"
+            "src/app",
+            "src/components"
           ]
         },
         {
@@ -235,7 +236,8 @@
             "test",
             "--",
             "--run",
-            "src/features/auth"
+            "src/features/auth",
+            "src/features/account"
           ]
         },
         {
@@ -376,7 +378,9 @@
             "test",
             "--",
             "--run",
-            "src/features/admin-users"
+            "src/features/admin-users",
+            "src/features/admin-categories",
+            "src/features/admin-overview"
           ]
         },
         {

@@ -1,6 +1,6 @@
 # Open questions and decisions
 
-Baseline `marketplace-v2-baseline-4`, revision r5 (candidate, pending Product Owner approval; 2026-12-13).
+Baseline `marketplace-v2-baseline-4`, revision r5 (approved and frozen 2026-12-13).
 Owner of business decisions: Product Owner.
 Status legend: `open` (no answer), `answered` (decision recorded), `deferred` (explicitly postponed).
 
@@ -73,7 +73,7 @@ answered by the Product Owner on 2026-12-13. No SRC-2 question remains proposed.
 | Q-030 | How are inquiry messages erased? | Soft-delete without mutating the body; content is no longer returned. | FEAT-009, FEAT-013 | answered 2026-12-13 |
 | Q-031 | Can ratings be deleted or moderated away? | No. Ratings are immutable; the average uses all ratings. | FEAT-008 | answered 2026-12-13 |
 | Q-032 | Who owns the remaining admin surfaces? | Category admin and `/admin` overview → FEAT-004; report form → FEAT-010; `/admin/privacy` → FEAT-013; moderation audit → FEAT-010; system audit → FEAT-012. | FEAT-004/010/012/013 | answered 2026-12-13 |
-| Q-033 | How is traceability and missing coverage remediated? | Add AC→FR/RULE links (delivered as the 186-row matrix in `specifications/traceability.md`), split broad ACs into deterministic assertions, and add the missing negative-path ACs. | all features | answered 2026-12-13 |
+| Q-033 | How is traceability and missing coverage remediated? | Add AC→FR/RULE links (delivered as the 214-row matrix in `specifications/traceability.md`), split broad ACs into deterministic assertions, and add the missing negative-path ACs. | all features | answered 2026-12-13 |
 
 ## Resolution log
 
@@ -85,6 +85,7 @@ answered by the Product Owner on 2026-12-13. No SRC-2 question remains proposed.
 
 ## Remaining conditions
 
-No blocking question remains. `marketplace-v2-baseline-4` is a candidate pending Product Owner approval;
-it carries forward assumptions A-01…A-18 and the v2 UX design system and UI classification. The previous
-`marketplace-v2-baseline-3` remains the historical approved baseline.
+No blocking question remains. `marketplace-v2-baseline-4` revision r5 is approved and frozen for
+development within its reviewed scope; it carries forward assumptions A-01…A-18 and the v2 UX design
+system and UI classification. The previous `marketplace-v2-baseline-3` remains the historical approved
+baseline. Development starts only when the Product Owner requests the next eligible feature.
