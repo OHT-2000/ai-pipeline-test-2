@@ -64,6 +64,7 @@ export function Header({ sticky = false }: { sticky?: boolean }) {
             type="button"
             aria-label="Open menu"
             aria-expanded={drawerOpen}
+            aria-controls="mobile-menu"
             onClick={() => setDrawerOpen(true)}
             className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-sm text-text hover:bg-surface-muted tablet:hidden"
           >
@@ -72,8 +73,10 @@ export function Header({ sticky = false }: { sticky?: boolean }) {
         </div>
       </div>
 
-      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="Menu">
-        <PrimaryNav variant="drawer" />
+      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="Menu" contentId="mobile-menu">
+        <nav aria-label="Primary mobile">
+          <PrimaryNav variant="drawer" />
+        </nav>
         <div className="mt-2 flex flex-col gap-2 border-t border-border pt-4">
           {isAuthenticated ? (
             <>

@@ -77,6 +77,7 @@ export default {
       },
       maxWidth: {
         container: '1280px',
+        prose: '72ch',
       },
       minHeight: {
         control: '44px',

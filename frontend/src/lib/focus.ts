@@ -19,7 +19,8 @@ export function focusMainHeading(): void {
 }
 
 export function pageTitle(heading: string | null | undefined): string {
-  return heading && heading.trim().length > 0 ? `${heading.trim()} — Marketplace` : 'Marketplace';
+  const text = heading?.trim();
+  return text && text !== 'Marketplace' ? `${text} — Marketplace` : 'Marketplace';
 }
 
 /**

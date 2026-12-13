@@ -71,9 +71,12 @@ describe('mobile navigation drawer (AC-016, AC-166)', () => {
     renderApp(['/']);
 
     const menuButton = screen.getByRole('button', { name: 'Open menu' });
+    expect(menuButton).toHaveAttribute('aria-controls', 'mobile-menu');
     await user.click(menuButton);
 
     const drawer = await screen.findByRole('dialog', { name: 'Menu' });
+    expect(drawer).toHaveAttribute('id', 'mobile-menu');
+    expect(within(drawer).getByRole('navigation', { name: 'Primary mobile' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Browse' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Register' })).toBeInTheDocument();

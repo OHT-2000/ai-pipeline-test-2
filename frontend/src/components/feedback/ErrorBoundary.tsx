@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // The safe fallback and correlation id are rendered; internals stay out of the UI.
+    console.error('[ui] render error', { correlationId: this.state.correlationId });
   }
 
   render(): ReactNode {

@@ -113,7 +113,14 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   }
 
   async function execute<T>(path: string, requestOptions: RequestOptions): Promise<T> {
-    const url = path.startsWith('http') ? path : `${baseUrl}${path}`;
+    if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(path) || /^[a-z][a-z0-9+.-]*:/i.test(path)) {
+      throw new ApiError({
+        code: 'MARKETPLACE_VALIDATION_FAILED',
+        status: 0,
+        message: 'The API client only accepts same-origin relative paths.',
+      });
+    }
+    const url = `${baseUrl}${path}`;
     const headers: Record<string, string> = {
       Accept: 'application/json, application/problem+json',
       'X-Correlation-Id': generateCorrelationId(),
@@ -162,7 +169,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         throw await parseProblem(retry);
       }
       response = retry;
-    } else if (response.status === 401) {
+    } else if (response.status === 401 && !requestOptions.skipAuth) {
       handleUnauthenticated();
       throw await parseProblem(response);
     }

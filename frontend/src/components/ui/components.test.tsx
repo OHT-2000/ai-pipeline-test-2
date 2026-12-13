@@ -48,6 +48,7 @@ describe('FormField', () => {
     );
     const input = screen.getByLabelText(/email/i);
     expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('aria-required', 'true');
     expect(input).toHaveAttribute('aria-describedby', 'email-help email-error');
     expect(screen.getByText('Use your account email.')).toHaveAttribute('id', 'email-help');
     expect(screen.getByText('Enter a valid email.')).toHaveAttribute('id', 'email-error');

@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const attemptDir = path.resolve(
   process.cwd(),
-  '../development/reports/FEAT-002/native-attempt-0001',
+  process.env.PIPELINE_ATTEMPT_DIR ?? '../development/reports/FEAT-002/native-attempt-0003',
 );
 const screenshotDir = path.join(attemptDir, 'screenshots');
 mkdirSync(screenshotDir, { recursive: true });

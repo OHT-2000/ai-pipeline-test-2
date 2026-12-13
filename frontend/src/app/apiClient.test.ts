@@ -68,6 +68,33 @@ describe('api client headers and mapping (AC-012, AC-014)', () => {
     expect(apiError.violations).toEqual([{ field: 'amount', message: 'Too low' }]);
   });
 
+  it('does not redirect or clear state for a skipAuth 401', async () => {
+    const onUnauthenticated = vi.fn();
+    const fetchImpl = vi.fn(async () =>
+      problemResponse(401, { code: 'MARKETPLACE_INVALID_CREDENTIALS', status: 401 }),
+    );
+    const client = createApiClient({ fetchImpl, onUnauthenticated });
+
+    const error = (await client
+      .post('/auth/login', { email: 'a@example.test', password: 'wrong' }, { skipAuth: true })
+      .catch((reason: unknown) => reason)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe('MARKETPLACE_INVALID_CREDENTIALS');
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects absolute URLs before attaching a bearer token', async () => {
+    const fetchImpl = vi.fn();
+    const client = createApiClient({ fetchImpl, getAccessToken: () => 'secret-token' });
+
+    await expect(client.get('https://evil.example/steal')).rejects.toMatchObject({
+      code: 'MARKETPLACE_VALIDATION_FAILED',
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('returns undefined for a 204 response', async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
     const client = createApiClient({ fetchImpl });

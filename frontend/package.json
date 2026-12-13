@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest",
-    "test:e2e": "VITE_OUT_DIR=dist-e2e vite build --mode e2e && playwright test",
+    "test:e2e": "VITE_OUT_DIR=dist-e2e vite build --mode e2e && node scripts/e2e.mjs",
     "test:e2e:install": "playwright install chromium"
   },
   "dependencies": {

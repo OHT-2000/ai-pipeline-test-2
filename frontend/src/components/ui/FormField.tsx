@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { AlertCircle } from 'lucide-react';
 
 export interface FormFieldProps {
@@ -25,6 +25,16 @@ export function FormField({
   optional = false,
   children,
 }: FormFieldProps) {
+  const control = required
+    ? Children.map(children, (child) =>
+        isValidElement(child)
+          ? cloneElement(child as ReactElement<{ 'aria-required'?: boolean }>, {
+              'aria-required': true,
+            })
+          : child,
+      )
+    : children;
+
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-text">
@@ -37,7 +47,7 @@ export function FormField({
           {help}
         </p>
       ) : null}
-      {children}
+      {control}
       {error ? (
         <p id={`${id}-error`} className="flex items-center gap-1 text-sm font-medium text-danger">
           <AlertCircle aria-hidden="true" className="h-4 w-4" />

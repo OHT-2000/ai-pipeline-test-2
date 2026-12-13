@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
 import { AppLink } from '../ui/AppLink';
 import { Button } from '../ui/Button';
@@ -12,12 +12,13 @@ function correlationId(): string {
 
 export function RouteErrorPage() {
   const error = useRouteError();
-  const id = correlationId();
+  const [id] = useState(correlationId);
 
   useEffect(() => {
     document.title = 'Something went wrong — Marketplace';
     document.getElementById('route-error-heading')?.focus();
-  }, []);
+    console.error('[ui] route render error', { correlationId: id });
+  }, [id]);
 
   const status = isRouteErrorResponse(error) ? error.status : null;
 

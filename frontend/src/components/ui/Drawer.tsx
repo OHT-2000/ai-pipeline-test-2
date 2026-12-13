@@ -8,9 +8,10 @@ export interface DrawerProps {
   title: string;
   children: ReactNode;
   closeLabel?: string;
+  contentId?: string;
 }
 
-export function Drawer({ open, onOpenChange, title, children, closeLabel = 'Close menu' }: DrawerProps) {
+export function Drawer({ open, onOpenChange, title, children, closeLabel = 'Close menu', contentId }: DrawerProps) {
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   return (
@@ -18,6 +19,7 @@ export function Drawer({ open, onOpenChange, title, children, closeLabel = 'Clos
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-drawer bg-overlay" />
         <RadixDialog.Content
+          id={contentId}
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
             restoreFocusRef.current =

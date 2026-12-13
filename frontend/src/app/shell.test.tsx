@@ -46,6 +46,7 @@ describe('application shell (AC-016)', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 1, name: 'Marketplace' })).toHaveFocus(),
     );
+    expect(document.title).toBe('Marketplace');
 
     await user.click(screen.getByRole('link', { name: 'Browse the catalog' }));
 
