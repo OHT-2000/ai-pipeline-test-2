@@ -1,0 +1,222 @@
+import { authStore } from './authStore';
+import { reportDependencyFailure } from './dependencyStatus';
+import { ApiError, problemToApiError, type ProblemDocument } from './errors';
+
+export interface ApiClientOptions {
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+  getAccessToken?: () => string | null;
+  refreshAccessToken?: () => Promise<string | null>;
+  onUnauthenticated?: () => void;
+  generateCorrelationId?: () => string;
+}
+
+export interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  skipAuth?: boolean;
+  retryOnUnauthorized?: boolean;
+}
+
+export interface ApiClient {
+  request<T>(path: string, options?: RequestOptions): Promise<T>;
+  get<T>(path: string, options?: Omit<RequestOptions, 'method' | 'body'>): Promise<T>;
+  post<T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'method' | 'body'>): Promise<T>;
+  reset(): void;
+}
+
+const DEFAULT_BASE_URL = '/api/v1';
+
+function defaultCorrelationId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `web-${crypto.randomUUID()}`;
+  }
+  return `web-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function currentReturnTo(): string {
+  if (typeof window === 'undefined') {
+    return '/';
+  }
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+export function createApiClient(options: ApiClientOptions = {}): ApiClient {
+  const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
+  const fetchImpl: typeof fetch =
+    options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
+  const getAccessToken = options.getAccessToken ?? (() => authStore.getAccessToken());
+  const generateCorrelationId = options.generateCorrelationId ?? defaultCorrelationId;
+
+  let refreshPromise: Promise<string | null> | null = null;
+  let refreshFailed = false;
+  let unauthenticatedReported = false;
+
+  const defaultOnUnauthenticated = () => {
+    authStore.clear();
+    if (typeof window !== 'undefined') {
+      const returnTo = currentReturnTo();
+      const query = returnTo.startsWith('/') ? `?returnTo=${encodeURIComponent(returnTo)}` : '';
+      window.location.assign(`/login${query}`);
+    }
+  };
+
+  const onUnauthenticated = options.onUnauthenticated ?? defaultOnUnauthenticated;
+
+  function handleUnauthenticated(): void {
+    if (unauthenticatedReported) {
+      return;
+    }
+    unauthenticatedReported = true;
+    refreshFailed = true;
+    onUnauthenticated();
+  }
+
+  async function refreshOnce(): Promise<string | null> {
+    if (refreshFailed || !options.refreshAccessToken) {
+      return null;
+    }
+    if (!refreshPromise) {
+      refreshPromise = options
+        .refreshAccessToken()
+        .then((token) => {
+          if (!token) {
+            refreshFailed = true;
+          }
+          return token;
+        })
+        .catch(() => {
+          refreshFailed = true;
+          return null;
+        })
+        .finally(() => {
+          refreshPromise = null;
+        });
+    }
+    return refreshPromise;
+  }
+
+  async function parseProblem(response: Response): Promise<ApiError> {
+    const correlationId = response.headers.get('X-Correlation-Id') ?? undefined;
+    const contentType = response.headers.get('Content-Type') ?? '';
+    if (contentType.includes('json')) {
+      try {
+        const problem = (await response.json()) as ProblemDocument;
+        return problemToApiError(problem, response.status, correlationId);
+      } catch {
+        return new ApiError({ code: 'UNKNOWN', status: response.status, correlationId });
+      }
+    }
+    return new ApiError({ code: 'UNKNOWN', status: response.status, correlationId });
+  }
+
+  async function execute<T>(path: string, requestOptions: RequestOptions): Promise<T> {
+    const url = path.startsWith('http') ? path : `${baseUrl}${path}`;
+    const headers: Record<string, string> = {
+      Accept: 'application/json, application/problem+json',
+      'X-Correlation-Id': generateCorrelationId(),
+      ...requestOptions.headers,
+    };
+    const token = getAccessToken();
+    if (token && !requestOptions.skipAuth) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const init: RequestInit = {
+      method: requestOptions.method ?? 'GET',
+      headers,
+      signal: requestOptions.signal,
+    };
+    if (requestOptions.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(requestOptions.body);
+    }
+
+    let response: Response;
+    try {
+      response = await fetchImpl(url, init);
+    } catch (error) {
+      if ((requestOptions.method ?? 'GET') === 'GET') {
+        reportDependencyFailure(() => execute<T>(path, requestOptions));
+      }
+      throw new ApiError({
+        code: 'MARKETPLACE_DEPENDENCY_UNAVAILABLE',
+        status: 0,
+        message: 'The service is temporarily unavailable. Your changes were not saved.',
+        correlationId: headers['X-Correlation-Id'],
+        meta: { cause: error instanceof Error ? error.message : 'network error' },
+      });
+    }
+
+    if (response.status === 401 && !requestOptions.skipAuth && requestOptions.retryOnUnauthorized !== false) {
+      const refreshed = await refreshOnce();
+      if (!refreshed) {
+        handleUnauthenticated();
+        throw await parseProblem(response);
+      }
+      headers.Authorization = `Bearer ${refreshed}`;
+      const retry = await fetchImpl(url, { ...init, headers });
+      if (retry.status === 401) {
+        handleUnauthenticated();
+        throw await parseProblem(retry);
+      }
+      response = retry;
+    } else if (response.status === 401) {
+      handleUnauthenticated();
+      throw await parseProblem(response);
+    }
+
+    if (!response.ok) {
+      if (response.status === 503 && (requestOptions.method ?? 'GET') === 'GET') {
+        reportDependencyFailure(() => execute<T>(path, requestOptions));
+      }
+      throw await parseProblem(response);
+    }
+
+    unauthenticatedReported = false;
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    const contentType = response.headers.get('Content-Type') ?? '';
+    if (contentType.includes('json')) {
+      return (await response.json()) as T;
+    }
+    return undefined as T;
+  }
+
+  return {
+    request: execute,
+    get<T>(path: string, requestOptions: Omit<RequestOptions, 'method' | 'body'> = {}) {
+      return execute<T>(path, { ...requestOptions, method: 'GET' });
+    },
+    post<T>(
+      path: string,
+      body?: unknown,
+      requestOptions: Omit<RequestOptions, 'method' | 'body'> = {},
+    ) {
+      return execute<T>(path, { ...requestOptions, method: 'POST', body });
+    },
+    reset() {
+      refreshFailed = false;
+      unauthenticatedReported = false;
+      refreshPromise = null;
+    },
+  };
+}
+
+export const apiClient = createApiClient({
+  refreshAccessToken: async () => {
+    try {
+      const result = await apiClient.post<{ accessToken: string }>('/auth/refresh', undefined, {
+        skipAuth: true,
+        retryOnUnauthorized: false,
+      });
+      const token = result?.accessToken ?? null;
+      authStore.setAccessToken(token);
+      return token;
+    } catch {
+      return null;
+    }
+  },
+});

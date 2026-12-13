@@ -1,0 +1,80 @@
+@import './styles/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-base text-text;
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-semibold text-text;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    @apply text-primary underline underline-offset-2;
+  }
+
+  a:hover {
+    color: var(--color-primary-hover);
+  }
+}
+
+@layer components {
+  .control {
+    @apply inline-flex min-h-control min-w-control items-center justify-center gap-2 rounded-sm border border-border-control px-4 py-2 text-sm font-medium;
+  }
+
+  .focus-ring {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+
+  .focus-ring:focus-visible {
+    outline-color: var(--color-focus);
+  }
+
+  .skip-link {
+    @apply absolute left-4 top-2 z-toast -translate-y-24 rounded-sm bg-primary px-4 py-2 font-medium text-on-primary no-underline transition-transform duration-fast;
+  }
+
+  .skip-link:focus-visible {
+    @apply translate-y-0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
