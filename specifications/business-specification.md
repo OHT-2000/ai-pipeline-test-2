@@ -16,7 +16,8 @@ FUNCTIONAL
 
 * user registration, login and log out using secure session cookies and modern security standards
 * EU GDPR and personal data protections standards
-* Product should have an image, title, description, price, rating
+* Product should have multiple images a title, description, price, rating
+* Images should be presented as thumbnails, opened full size only on click 
 * Auction should have a visible product and the bids of all users, show user aliases not their e-mail or other private information
 * Product on sale should have the seller contact data visible, direct messaging via the app or if the seller approves phone number or email
 * Search products by category, name (title), date posted, price range
@@ -52,6 +53,11 @@ NON-FUNCTINAL
 * Use DTO object, the database model should never be sent to the frontend
 * Images stored on the drive with the path in the database
 * Docker for deployment
+* The code should be human readable and implement DRY-
+* Prefer composition over deep inheritance 
+* Prefer interface based dependency injection with defined lifetime scopes 
+
+
 
 
 
