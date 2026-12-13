@@ -5,21 +5,86 @@
   "baseline_sha256": "feddc173361873163346e1d99f742c2d4fe7270aec4b10a8559db62dc4b57cbd",
   "branch": "feat-001-platform-foundation",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-13T17:09:54.845819+00:00",
+  "updated_at": "2026-12-13T20:50:18.340246+00:00",
   "features": {
     "FEAT-001": {
-      "status": "running",
-      "attempts": 1,
+      "status": "done",
+      "attempts": 2,
       "history": [
         {
           "event": "started",
           "at": "2026-12-13T17:09:54.845819+00:00",
           "attempt": 1,
           "branch": "feat-001-platform-foundation"
+        },
+        {
+          "event": "candidate_repaired",
+          "at": "2026-12-13T20:40:03.237737+00:00",
+          "attempt": 2,
+          "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
+          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
+          "checks": {
+            "backend-tests": 0,
+            "backend-static": 0,
+            "backend-deps": 0,
+            "compose-config": 0
+          }
+        },
+        {
+          "event": "reviews_passed",
+          "at": "2026-12-13T20:50:18.340246+00:00",
+          "attempt": 2,
+          "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
+          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
+          "code_reviewer": "pass",
+          "qa_reviewer": "pass"
         }
       ],
-      "attempt_dir": "development/reports/FEAT-001/native-attempt-0001",
-      "started_at": "2026-12-13T17:09:54.845819+00:00"
+      "attempt_dir": "development/reports/FEAT-001/native-attempt-0002",
+      "started_at": "2026-12-13T17:09:54.845819+00:00",
+      "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
+      "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
+      "completed_at": "2026-12-13T20:50:18.340246+00:00",
+      "checks": {
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-tests.log"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-static.log"
+        },
+        "backend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-deps.log"
+        },
+        "compose-config": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-001/native-attempt-0002/checks/compose-config.log"
+        }
+      },
+      "reviews": {
+        "code-reviewer": {
+          "conversation_id": "3fe1116e-8669-481e-b0b3-cc7a9c819fdb",
+          "verdict": "pass",
+          "report": "development/reports/FEAT-001/native-attempt-0002/code-reviewer.json",
+          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276"
+        },
+        "qa-reviewer": {
+          "conversation_id": "72c222ae-e9a1-44dd-a5d4-81cd392b99ee",
+          "verdict": "pass",
+          "report": "development/reports/FEAT-001/native-attempt-0002/reviewer.json",
+          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276"
+        }
+      },
+      "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-001 development/reports/FEAT-001/native-attempt-0002 7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276 -> exit 0",
+      "residual_risks": [
+        "406 response uses MARKETPLACE_VALIDATION_FAILED (catalogued HTTP 400) with HTTP 406 because the frozen error catalogue has no 406 code.",
+        "Idempotency replay compares body hash but not the stored endpoint; same key/body on a different configured path can replay the first response.",
+        "Idempotency reservations left by a crash are not expired and can block retries until manual cleanup.",
+        "Testcontainers 2.0.5 test adapter uses a test-scope shim with the third-party FQCN com.github.dockerjava.zerodep.ZerodepDockerHttpClient.",
+        "Checkstyle/PMD remain focused subsets rather than full Google/best-practices rule sets."
+      ]
     }
   }
 }
