@@ -21,17 +21,18 @@ Read relevant skill, inspect existing app/code and record observed issues in `de
   14 ADRs (`ADR-001`…`ADR-014`) and 13 forward-only migrations `V001`…`V013`.
 - Product Owner decisions Q-001…Q-033 are recorded in `specifications/decisions/open-questions.md`.
   Key change: contact details are public only with the seller's explicit consent (RULE-906).
-- Status: **baseline-4 / r5 candidate is awaiting Product Owner approval**
-  (`specifications/decisions/baseline-approval-4.md`). The previous baseline
-  `marketplace-v2-baseline-3` remains the approved/frozen historical reference
-  (`specifications/decisions/baseline-approval-3.md`). Do not start development against the candidate.
-  All 14 features are `ready`; none implemented.
+- Status: **baseline-4 / r5 is approved and frozen for development** on 2026-12-13, limited to its
+  reviewed scope and explicitly ready features (`specifications/decisions/baseline-approval-4.md`). The
+  previous baseline `marketplace-v2-baseline-3` remains the approved/frozen historical reference
+  (`specifications/decisions/baseline-approval-3.md`). Development starts only when the Product Owner
+  requests the next eligible feature. All 14 features are `ready`; none implemented.
 - Deployment target: local development POC started with `docker compose up` (Q-009); no production scope.
 - Environment: Node 24 / npm 12 and Docker 29 are available; JDK 21 and Maven are absent, so backend and
   compose checks cannot run in this sandbox.
 - Structural validation: `python pipeline/runner/pipeline.py validate` passes; semantic approval is not
   verified by the runner. AC-level traceability is in `specifications/traceability.md` (214 rows).
 - `development/development-state.json` still fingerprints baseline-3 and must not be edited by hand.
-  Re-initialize it only after baseline-4 approval; until then runner execution is blocked by design.
+  Re-initialize it only when development is explicitly requested; until then runner execution is blocked
+  by design.
 - Provenance: all specialist stages so far are same-session role passes, not independent agents
   (`development/reports/handoffs.md`).
