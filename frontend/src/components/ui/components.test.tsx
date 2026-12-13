@@ -120,17 +120,22 @@ describe('ConfirmDialog', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it('runs the confirm action and disables both buttons while busy', async () => {
+  it('runs the confirm action', async () => {
     const user = userEvent.setup();
-    const { rerender } = renderWithProviders(<Harness />);
+    renderWithProviders(<Harness />);
     await user.click(screen.getByRole('button', { name: 'Archive listing' }));
     const confirm = await screen.findByRole('button', { name: 'Archive listing' });
     await user.click(confirm);
     await waitFor(() =>
       expect(screen.getByTestId('confirm-count')).toHaveTextContent('1'),
     );
+  });
 
-    rerender(<Harness busy />);
+  it('disables the confirm control while busy', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Harness busy />);
+    await user.click(screen.getByRole('button', { name: 'Archive listing' }));
+    expect(await screen.findByRole('button', { name: 'Archive listing' })).toBeDisabled();
   });
 });
 

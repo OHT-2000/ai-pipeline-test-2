@@ -20,6 +20,11 @@
     outline-offset: 2px;
   }
 
+  #main h1:focus {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
   ::selection {
     background: var(--color-primary);
     color: var(--color-on-primary);

@@ -25,7 +25,7 @@ export default defineConfig({
     command:
       'VITE_OUT_DIR=dist-e2e npm run preview -- --port 4173 --strictPort --host 127.0.0.1 --bypass-lock',
     url: 'http://127.0.0.1:4173',
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });
