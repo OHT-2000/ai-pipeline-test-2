@@ -35,7 +35,10 @@ describe('header actions by role (AC-013, AC-016)', () => {
     expect(screen.queryByRole('link', { name: 'Register' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Account menu' }));
-    expect(await screen.findByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
+    const logout = await screen.findByRole('menuitem', { name: 'Log out' });
+    expect(logout).toBeInTheDocument();
+    expect(logout).toHaveClass('focus-ring');
+    expect(logout).not.toHaveClass('outline-none');
     expect(screen.getByRole('menuitem', { name: 'Account' })).toBeInTheDocument();
   });
 
@@ -76,6 +79,7 @@ describe('mobile navigation drawer (AC-016, AC-166)', () => {
 
     const drawer = await screen.findByRole('dialog', { name: 'Menu' });
     expect(drawer).toHaveAttribute('id', 'mobile-menu');
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
     expect(within(drawer).getByRole('navigation', { name: 'Primary mobile' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Browse' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Log in' })).toBeInTheDocument();

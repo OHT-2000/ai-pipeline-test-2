@@ -20,6 +20,7 @@ export function Drawer({ open, onOpenChange, title, children, closeLabel = 'Clos
         <RadixDialog.Overlay className="fixed inset-0 z-drawer bg-overlay" />
         <RadixDialog.Content
           id={contentId}
+          aria-modal="true"
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
             restoreFocusRef.current =

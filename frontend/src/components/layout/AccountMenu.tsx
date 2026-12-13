@@ -30,7 +30,7 @@ export function AccountMenu() {
           <DropdownMenu.Item asChild>
             <AppLink
               to="/account"
-              className="flex min-h-control items-center gap-2 rounded-sm px-3 text-sm text-text no-underline outline-none data-[highlighted]:bg-surface-muted"
+              className="focus-ring flex min-h-control items-center gap-2 rounded-sm px-3 text-sm text-text no-underline data-[highlighted]:bg-surface-sunken data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus"
             >
               <UserRound aria-hidden="true" className="h-4 w-4" />
               Account
@@ -39,7 +39,7 @@ export function AccountMenu() {
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Item
             onSelect={() => signOut()}
-            className="flex min-h-control cursor-pointer items-center gap-2 rounded-sm px-3 text-sm text-text outline-none data-[highlighted]:bg-surface-muted"
+            className="focus-ring flex min-h-control cursor-pointer items-center gap-2 rounded-sm px-3 text-sm text-text data-[highlighted]:bg-surface-sunken data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus"
           >
             <LogOut aria-hidden="true" className="h-4 w-4" />
             Log out

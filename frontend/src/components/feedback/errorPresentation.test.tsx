@@ -98,7 +98,7 @@ describe('dependency failure banner (AC-017)', () => {
       http.get('/api/v1/probe', () =>
         failing
           ? HttpResponse.json(
-              { code: 'MARKETPLACE_DEPENDENCY_UNAVAILABLE', status: 503 },
+              { code: 'MARKETPLACE_DEPENDENCY_UNAVAILABLE', status: 503, instance: 'corr-503' },
               { status: 503, headers: { 'Content-Type': 'application/problem+json' } },
             )
           : HttpResponse.json({ ok: true }),
@@ -123,6 +123,7 @@ describe('dependency failure banner (AC-017)', () => {
     expect(
       await screen.findByText(/the service is temporarily unavailable\. your changes were not saved\./i),
     ).toBeInTheDocument();
+    expect(screen.getByText(/correlation id: corr-503/i)).toBeInTheDocument();
 
     failing = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));

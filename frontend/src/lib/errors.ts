@@ -135,7 +135,7 @@ export function formatMoneyMinor(amountMinor: number): string {
 }
 
 export function messageForCode(code: string, status?: number): string {
-  if (code in ERROR_MESSAGES) {
+  if (Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, code)) {
     return ERROR_MESSAGES[code as ErrorCode];
   }
   if (typeof status === 'number' && status >= 500) {
@@ -166,7 +166,7 @@ function violationsFrom(errors: ProblemDocument['errors']): FieldViolation[] {
 }
 
 function messageForProblem(problem: ProblemDocument, status: number): string {
-  const code = problem.code ?? '';
+  const code = typeof problem.code === 'string' ? problem.code : '';
   const meta = problem.meta ?? {};
   if (code === 'MARKETPLACE_BID_TOO_LOW') {
     const minimum = meta.minimumAcceptableAmountMinor;
@@ -188,12 +188,13 @@ export function problemToApiError(
   status: number,
   correlationId?: string,
 ): ApiError {
+  const code = typeof problem.code === 'string' && problem.code.length > 0 ? problem.code : 'UNKNOWN';
   return new ApiError({
-    code: problem.code ?? 'UNKNOWN',
+    code,
     status,
-    message: messageForProblem(problem, status),
+    message: messageForProblem({ ...problem, code }, status),
     violations: violationsFrom(problem.errors),
-    correlationId: problem.instance ?? correlationId,
+    correlationId: typeof problem.instance === 'string' ? problem.instance : correlationId,
     meta: problem.meta,
   });
 }

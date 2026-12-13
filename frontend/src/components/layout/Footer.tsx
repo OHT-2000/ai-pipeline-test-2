@@ -17,7 +17,7 @@ export function Footer() {
           <ul className="flex list-none flex-col gap-2 p-0 tablet:flex-row tablet:flex-wrap tablet:gap-6">
             {FOOTER_LINKS.map((link) => (
               <li key={link.to}>
-                <AppLink to={link.to} className="text-sm">
+                <AppLink to={link.to} className="inline-flex min-h-control items-center text-sm">
                   {link.label}
                 </AppLink>
               </li>

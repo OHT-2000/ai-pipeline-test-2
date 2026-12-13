@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { authStore } from './authStore';
 import { hasRole as roleSatisfies, normalizeRoles, type Role } from './roles';
@@ -72,7 +72,7 @@ export function AuthProvider({
   const location = useLocation();
   const { showToast } = useToast();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     authStore.setAccessToken(session?.accessToken ?? null);
   }, [session]);
 

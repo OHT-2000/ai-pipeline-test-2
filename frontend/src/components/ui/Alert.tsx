@@ -13,10 +13,10 @@ export interface AlertProps {
 }
 
 const VARIANT_CLASSES: Record<AlertVariant, string> = {
-  info: 'border-info/40 bg-info-surface text-text',
-  success: 'border-success/40 bg-success-surface text-text',
-  warning: 'border-warning/40 bg-warning-surface text-text',
-  danger: 'border-danger/40 bg-danger-surface text-text',
+  info: 'border-info bg-info-surface text-text',
+  success: 'border-success bg-success-surface text-text',
+  warning: 'border-warning bg-warning-surface text-text',
+  danger: 'border-danger bg-danger-surface text-text',
 };
 
 const ICONS = {

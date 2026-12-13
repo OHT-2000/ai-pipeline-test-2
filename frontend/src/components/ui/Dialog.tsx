@@ -39,6 +39,7 @@ export function Dialog({
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-dialog bg-overlay" />
         <RadixDialog.Content
+          aria-modal="true"
           onOpenAutoFocus={(event) => {
             restoreFocusRef.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;

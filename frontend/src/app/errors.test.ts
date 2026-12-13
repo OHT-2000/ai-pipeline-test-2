@@ -34,6 +34,8 @@ describe('error catalogue (AC-012)', () => {
   it('uses a generic fallback for unknown codes', () => {
     expect(messageForCode('MARKETPLACE_SOMETHING_NEW', 400)).toBe(GENERIC_ERROR_MESSAGE);
     expect(messageForCode('MARKETPLACE_SOMETHING_NEW', 500)).toBe(GENERIC_ERROR_MESSAGE);
+    expect(messageForCode('toString', 400)).toBe(GENERIC_ERROR_MESSAGE);
+    expect(messageForCode('__proto__', 400)).toBe(GENERIC_ERROR_MESSAGE);
   });
 
   it('keeps copy free of raw enums, SQL, class names, stack traces and internal ids', () => {
@@ -96,6 +98,17 @@ describe('problem+json mapping (AC-012)', () => {
     );
     expect(error.message).not.toContain('SQLState');
     expect(error.message).toBe(ERROR_MESSAGES.MARKETPLACE_INTERNAL_ERROR);
+  });
+
+  it('normalizes a malformed code and instance instead of trusting them', () => {
+    const error = problemToApiError(
+      { code: 42 as unknown as string, instance: 7 as unknown as string, status: 400 },
+      400,
+      'corr-safe',
+    );
+    expect(error.code).toBe('UNKNOWN');
+    expect(error.correlationId).toBe('corr-safe');
+    expect(error.message).toBe(GENERIC_ERROR_MESSAGE);
   });
 
   it('sanitizes validation violations and drops malformed entries', () => {

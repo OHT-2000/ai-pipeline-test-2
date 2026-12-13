@@ -1,10 +1,12 @@
 export interface DependencyFailure {
   retry?: () => Promise<unknown>;
+  correlationId?: string;
 }
 
 export interface DependencyState {
   visible: boolean;
   retrying: boolean;
+  correlationId?: string;
 }
 
 type Listener = (state: DependencyState) => void;
@@ -18,9 +20,12 @@ function emit(next: DependencyState): void {
   listeners.forEach((listener) => listener(state));
 }
 
-export function reportDependencyFailure(retry?: () => Promise<unknown>): void {
-  failure = { retry };
-  emit({ visible: true, retrying: false });
+export function reportDependencyFailure(
+  retry?: () => Promise<unknown>,
+  correlationId?: string,
+): void {
+  failure = { retry, correlationId };
+  emit({ visible: true, retrying: false, correlationId });
 }
 
 export function clearDependencyFailure(): void {
@@ -43,11 +48,11 @@ export async function retryDependency(): Promise<void> {
     clearDependencyFailure();
     return;
   }
-  emit({ visible: true, retrying: true });
+  emit({ visible: true, retrying: true, correlationId: failure.correlationId });
   try {
     await failure.retry();
     clearDependencyFailure();
   } catch {
-    emit({ visible: true, retrying: false });
+    emit({ visible: true, retrying: false, correlationId: failure.correlationId });
   }
 }

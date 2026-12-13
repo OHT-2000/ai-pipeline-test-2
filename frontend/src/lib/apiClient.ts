@@ -140,21 +140,32 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       init.body = JSON.stringify(requestOptions.body);
     }
 
-    let response: Response;
-    try {
-      response = await fetchImpl(url, init);
-    } catch (error) {
-      if ((requestOptions.method ?? 'GET') === 'GET') {
-        reportDependencyFailure(() => execute<T>(path, requestOptions));
+    const isRead = (requestOptions.method ?? 'GET') === 'GET';
+    const dependencyMessage = isRead
+      ? 'The service is temporarily unavailable. Your changes were not saved.'
+      : 'The result of this request is unknown. Reload before trying again.';
+
+    async function fetchOnce(): Promise<Response> {
+      try {
+        return await fetchImpl(url, init);
+      } catch (error) {
+        if (isRead) {
+          reportDependencyFailure(
+            () => execute<T>(path, requestOptions),
+            headers['X-Correlation-Id'],
+          );
+        }
+        throw new ApiError({
+          code: 'MARKETPLACE_DEPENDENCY_UNAVAILABLE',
+          status: 0,
+          message: dependencyMessage,
+          correlationId: headers['X-Correlation-Id'],
+          meta: { cause: error instanceof Error ? error.message : 'network error' },
+        });
       }
-      throw new ApiError({
-        code: 'MARKETPLACE_DEPENDENCY_UNAVAILABLE',
-        status: 0,
-        message: 'The service is temporarily unavailable. Your changes were not saved.',
-        correlationId: headers['X-Correlation-Id'],
-        meta: { cause: error instanceof Error ? error.message : 'network error' },
-      });
     }
+
+    let response = await fetchOnce();
 
     if (response.status === 401 && !requestOptions.skipAuth && requestOptions.retryOnUnauthorized !== false) {
       const refreshed = await refreshOnce();
@@ -163,7 +174,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         throw await parseProblem(response);
       }
       headers.Authorization = `Bearer ${refreshed}`;
-      const retry = await fetchImpl(url, { ...init, headers });
+      const retry = await fetchOnce();
       if (retry.status === 401) {
         handleUnauthenticated();
         throw await parseProblem(retry);
@@ -175,10 +186,14 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     }
 
     if (!response.ok) {
-      if (response.status === 503 && (requestOptions.method ?? 'GET') === 'GET') {
-        reportDependencyFailure(() => execute<T>(path, requestOptions));
+      const error = await parseProblem(response);
+      if (response.status === 503 && isRead) {
+        reportDependencyFailure(
+          () => execute<T>(path, requestOptions),
+          error.correlationId ?? headers['X-Correlation-Id'],
+        );
       }
-      throw await parseProblem(response);
+      throw error;
     }
 
     unauthenticatedReported = false;

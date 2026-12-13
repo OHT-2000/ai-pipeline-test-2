@@ -15,7 +15,7 @@ export function ErrorDetail({ error, onRetry, retryLabel = 'Try again' }: ErrorD
   return (
     <div
       role="alert"
-      className="flex flex-col gap-2 rounded-md border border-danger/40 bg-danger-surface p-4 text-text"
+      className="flex flex-col gap-2 rounded-md border border-danger bg-danger-surface p-4 text-text"
     >
       <p className="text-sm font-semibold">{error.message}</p>
       <p className="font-mono text-xs text-text-muted">

@@ -177,6 +177,39 @@ describe('single-flight refresh (AC-014)', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it('maps a transport failure on the retried request', async () => {
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return problemResponse(401, { code: 'MARKETPLACE_UNAUTHENTICATED', status: 401 });
+      }
+      throw new TypeError('network down');
+    });
+    const client = createApiClient({
+      fetchImpl,
+      getAccessToken: () => 'expired',
+      refreshAccessToken: async () => 'refreshed',
+    });
+
+    await expect(client.get('/a')).rejects.toMatchObject({
+      code: 'MARKETPLACE_DEPENDENCY_UNAVAILABLE',
+      status: 0,
+    });
+    expect(getDependencyState().visible).toBe(true);
+  });
+
+  it('uses the unknown-result copy when a write transport fails', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError('network down');
+    });
+    const client = createApiClient({ fetchImpl });
+
+    const error = (await client.post('/listings', {}).catch((reason: unknown) => reason)) as ApiError;
+    expect(error.message).toContain('result of this request is unknown');
+    expect(getDependencyState().visible).toBe(false);
+  });
+
   it('does not refresh or redirect for a 403', async () => {
     const refreshAccessToken = vi.fn(async () => 'refreshed');
     const onUnauthenticated = vi.fn();

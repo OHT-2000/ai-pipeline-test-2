@@ -29,6 +29,11 @@ export function DependencyBanner() {
         }
       >
         The service is temporarily unavailable. Your changes were not saved.
+        {state.correlationId ? (
+          <span className="mt-2 block font-mono text-xs text-text-muted">
+            Correlation id: {state.correlationId}
+          </span>
+        ) : null}
       </Alert>
     </div>
   );
