@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!-- Framework-injected, thread-safe singletons; holding the reference is intentional. -->
+  <Match>
+    <Or>
+      <Class name="com.marketplace.platform.infrastructure.persistence.JdbcDatabaseHealthAdapter"/>
+      <Class name="com.marketplace.platform.infrastructure.persistence.JdbcIdempotencyStore"/>
+      <Class name="com.marketplace.platform.infrastructure.web.IdempotencyFilter"/>
+      <Class name="com.marketplace.platform.infrastructure.web.PayloadSizeLimitFilter"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+</FindBugsFilter>

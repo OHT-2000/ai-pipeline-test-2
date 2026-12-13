@@ -1,0 +1,62 @@
+{
+  "title": "Marketplace overview",
+  "uid": "marketplace-overview",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "HTTP request rate",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
+      "targets": [{"expr": "sum(rate(http_server_requests_seconds_count[5m]))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP error rate",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
+      "targets": [{"expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP latency p95",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Login failures and lockouts",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [{"expr": "sum(rate(marketplace_login_failures_total[5m]))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Auction close job runs and failures",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [{"expr": "sum(rate(marketplace_job_runs_total[5m]))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Active SSE connections",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 16},
+      "targets": [{"expr": "marketplace_sse_connections_active"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Database connection pool usage",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 16},
+      "targets": [{"expr": "hikaricp_connections_active"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Media volume usage",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 16},
+      "targets": [{"expr": "disk_usage_bytes{path=\"/data/media\"}"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Order and payment failures",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+      "targets": [{"expr": "sum(rate(marketplace_order_failures_total[5m]))"}]
+    }
+  ]
+}

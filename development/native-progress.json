@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "mode": "native",
+  "baseline_id": "marketplace-v2-baseline-4",
+  "baseline_sha256": "feddc173361873163346e1d99f742c2d4fe7270aec4b10a8559db62dc4b57cbd",
+  "branch": "feat-001-platform-foundation",
+  "created_at": "2026-12-13T17:09:11.573857+00:00",
+  "updated_at": "2026-12-13T17:09:54.845819+00:00",
+  "features": {
+    "FEAT-001": {
+      "status": "running",
+      "attempts": 1,
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-13T17:09:54.845819+00:00",
+          "attempt": 1,
+          "branch": "feat-001-platform-foundation"
+        }
+      ],
+      "attempt_dir": "development/reports/FEAT-001/native-attempt-0001",
+      "started_at": "2026-12-13T17:09:54.845819+00:00"
+    }
+  }
+}
