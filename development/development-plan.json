@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Marketplace v2 - auctions, fixed price, RBAC, moderation, telemetry and GDPR (development POC)",
-  "baseline_id": "marketplace-v2-baseline-2",
+  "baseline_id": "marketplace-v2-baseline-4",
   "features": [
     {
       "id": "FEAT-001",
@@ -18,7 +18,13 @@
         "AC-005",
         "AC-006",
         "AC-007",
-        "AC-008"
+        "AC-008",
+        "AC-019",
+        "AC-161",
+        "AC-198",
+        "AC-199",
+        "AC-200",
+        "AC-201"
       ],
       "checks": [
         {
@@ -53,6 +59,17 @@
             "config",
             "--quiet"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
         }
       ],
       "ui_required": false,
@@ -73,7 +90,10 @@
         "AC-014",
         "AC-015",
         "AC-016",
-        "AC-017"
+        "AC-017",
+        "AC-166",
+        "AC-167",
+        "AC-202"
       ],
       "checks": [
         {
@@ -108,6 +128,36 @@
             "--run",
             "src/app"
           ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
@@ -117,7 +167,10 @@
         "AC-013",
         "AC-015",
         "AC-016",
-        "AC-017"
+        "AC-017",
+        "AC-166",
+        "AC-167",
+        "AC-202"
       ]
     },
     {
@@ -142,9 +195,25 @@
         "AC-028",
         "AC-036",
         "AC-037",
-        "AC-029"
+        "AC-029",
+        "AC-168",
+        "AC-169",
+        "AC-170",
+        "AC-171",
+        "AC-205",
+        "AC-206"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -178,11 +247,73 @@
             "run",
             "typecheck"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
       "ux_acceptance_ids": [
-        "AC-028",
         "AC-036",
         "AC-037"
       ]
@@ -205,9 +336,25 @@
         "AC-034",
         "AC-035",
         "AC-038",
-        "AC-039"
+        "AC-039",
+        "AC-173",
+        "AC-174",
+        "AC-175",
+        "AC-176",
+        "AC-207",
+        "AC-208"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -241,12 +388,76 @@
             "run",
             "typecheck"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
       "ux_acceptance_ids": [
         "AC-038",
-        "AC-039"
+        "AC-039",
+        "AC-175"
       ]
     },
     {
@@ -272,9 +483,29 @@
         "AC-049",
         "AC-050",
         "AC-051",
-        "AC-052"
+        "AC-052",
+        "AC-165",
+        "AC-177",
+        "AC-178",
+        "AC-179",
+        "AC-203",
+        "AC-209",
+        "AC-210",
+        "AC-211",
+        "AC-212",
+        "AC-213"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -308,6 +539,69 @@
             "run",
             "typecheck"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
@@ -332,14 +626,24 @@
         "AC-062",
         "AC-063",
         "AC-064",
-        "AC-065",
         "AC-066",
         "AC-067",
         "AC-068",
         "AC-069",
-        "AC-152"
+        "AC-214",
+        "AC-215"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -373,65 +677,27 @@
             "run",
             "typecheck"
           ]
-        }
-      ],
-      "ui_required": true,
-      "ux_acceptance_ids": [
-        "AC-068",
-        "AC-069",
-        "AC-152"
-      ]
-    },
-    {
-      "id": "FEAT-007",
-      "name": "Auction bidding engine and automatic close",
-      "specification": "specifications/features/FEAT-007.md",
-      "spec_status": "ready",
-      "priority": 7,
-      "depends_on": [
-        "FEAT-005",
-        "FEAT-006",
-        "FEAT-002"
-      ],
-      "acceptance_ids": [
-        "AC-070",
-        "AC-071",
-        "AC-072",
-        "AC-073",
-        "AC-074",
-        "AC-075",
-        "AC-076",
-        "AC-077",
-        "AC-078",
-        "AC-079",
-        "AC-080",
-        "AC-081",
-        "AC-082",
-        "AC-083"
-      ],
-      "checks": [
+        },
         {
-          "id": "backend-tests",
+          "id": "backend-deps",
           "argv": [
             "mvn",
             "-B",
             "-f",
             "backend/pom.xml",
-            "test",
-            "-Dgroups=feature-007"
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
           ]
         },
         {
-          "id": "frontend-tests",
+          "id": "backend-static",
           "argv": [
-            "npm",
-            "--prefix",
-            "frontend",
-            "run",
-            "test",
-            "--",
-            "--run",
-            "src/features/bidding"
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
           ]
         },
         {
@@ -446,21 +712,41 @@
           ]
         },
         {
-          "id": "frontend-typecheck",
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
           "argv": [
             "npm",
             "--prefix",
             "frontend",
             "run",
-            "typecheck"
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
           ]
         }
       ],
       "ui_required": true,
       "ux_acceptance_ids": [
-        "AC-081",
-        "AC-082",
-        "AC-083"
+        "AC-067",
+        "AC-068",
+        "AC-069"
       ]
     },
     {
@@ -468,10 +754,10 @@
       "name": "Orders and simulated payment",
       "specification": "specifications/features/FEAT-008.md",
       "spec_status": "ready",
-      "priority": 8,
+      "priority": 7,
       "depends_on": [
         "FEAT-005",
-        "FEAT-007",
+        "FEAT-006",
         "FEAT-002"
       ],
       "acceptance_ids": [
@@ -488,9 +774,25 @@
         "AC-099",
         "AC-150",
         "AC-151",
-        "AC-153"
+        "AC-153",
+        "AC-152",
+        "AC-184",
+        "AC-185",
+        "AC-186",
+        "AC-187",
+        "AC-218"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -535,13 +837,218 @@
             "run",
             "typecheck"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
       "ux_acceptance_ids": [
         "AC-088",
         "AC-099",
+        "AC-152",
         "AC-153"
+      ]
+    },
+    {
+      "id": "FEAT-007",
+      "name": "Auction bidding engine and automatic close",
+      "specification": "specifications/features/FEAT-007.md",
+      "spec_status": "ready",
+      "priority": 8,
+      "depends_on": [
+        "FEAT-005",
+        "FEAT-006",
+        "FEAT-002",
+        "FEAT-008"
+      ],
+      "acceptance_ids": [
+        "AC-070",
+        "AC-071",
+        "AC-072",
+        "AC-073",
+        "AC-074",
+        "AC-075",
+        "AC-076",
+        "AC-077",
+        "AC-078",
+        "AC-079",
+        "AC-080",
+        "AC-081",
+        "AC-082",
+        "AC-083",
+        "AC-065",
+        "AC-180",
+        "AC-181",
+        "AC-182",
+        "AC-183",
+        "AC-216",
+        "AC-217"
+      ],
+      "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-007"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/bidding"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-065",
+        "AC-081",
+        "AC-082",
+        "AC-083"
       ]
     },
     {
@@ -553,7 +1060,8 @@
       "depends_on": [
         "FEAT-003",
         "FEAT-005",
-        "FEAT-002"
+        "FEAT-002",
+        "FEAT-006"
       ],
       "acceptance_ids": [
         "AC-100",
@@ -564,9 +1072,23 @@
         "AC-105",
         "AC-106",
         "AC-107",
-        "AC-108"
+        "AC-108",
+        "AC-164",
+        "AC-188",
+        "AC-219",
+        "AC-220"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -600,6 +1122,69 @@
             "run",
             "typecheck"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
@@ -617,7 +1202,10 @@
       "depends_on": [
         "FEAT-004",
         "FEAT-005",
-        "FEAT-002"
+        "FEAT-002",
+        "FEAT-006",
+        "FEAT-007",
+        "FEAT-008"
       ],
       "acceptance_ids": [
         "AC-110",
@@ -628,9 +1216,25 @@
         "AC-115",
         "AC-116",
         "AC-117",
-        "AC-118"
+        "AC-118",
+        "AC-163",
+        "AC-189",
+        "AC-190",
+        "AC-204",
+        "AC-221",
+        "AC-222"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -664,12 +1268,77 @@
             "run",
             "typecheck"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
       "ux_acceptance_ids": [
         "AC-117",
-        "AC-118"
+        "AC-118",
+        "AC-189",
+        "AC-190"
       ]
     },
     {
@@ -680,7 +1349,8 @@
       "priority": 11,
       "depends_on": [
         "FEAT-004",
-        "FEAT-002"
+        "FEAT-002",
+        "FEAT-006"
       ],
       "acceptance_ids": [
         "AC-120",
@@ -691,9 +1361,21 @@
         "AC-125",
         "AC-126",
         "AC-127",
-        "AC-128"
+        "AC-128",
+        "AC-223",
+        "AC-224"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -727,125 +1409,27 @@
             "run",
             "typecheck"
           ]
-        }
-      ],
-      "ui_required": true,
-      "ux_acceptance_ids": [
-        "AC-126",
-        "AC-127"
-      ]
-    },
-    {
-      "id": "FEAT-012",
-      "name": "Telemetry, metrics and audit observability",
-      "specification": "specifications/features/FEAT-012.md",
-      "spec_status": "ready",
-      "priority": 12,
-      "depends_on": [
-        "FEAT-001",
-        "FEAT-004",
-        "FEAT-002"
-      ],
-      "acceptance_ids": [
-        "AC-130",
-        "AC-131",
-        "AC-132",
-        "AC-133",
-        "AC-134",
-        "AC-135",
-        "AC-136",
-        "AC-137",
-        "AC-138"
-      ],
-      "checks": [
+        },
         {
-          "id": "backend-tests",
+          "id": "backend-deps",
           "argv": [
             "mvn",
             "-B",
             "-f",
             "backend/pom.xml",
-            "test",
-            "-Dgroups=feature-012"
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
           ]
         },
         {
-          "id": "frontend-tests",
-          "argv": [
-            "npm",
-            "--prefix",
-            "frontend",
-            "run",
-            "test",
-            "--",
-            "--run",
-            "src/features/admin-metrics"
-          ]
-        },
-        {
-          "id": "frontend-typecheck",
-          "argv": [
-            "npm",
-            "--prefix",
-            "frontend",
-            "run",
-            "typecheck"
-          ]
-        }
-      ],
-      "ui_required": true,
-      "ux_acceptance_ids": [
-        "AC-136",
-        "AC-137"
-      ]
-    },
-    {
-      "id": "FEAT-013",
-      "name": "GDPR privacy lifecycle: consent, export, erasure and retention",
-      "specification": "specifications/features/FEAT-013.md",
-      "spec_status": "ready",
-      "priority": 13,
-      "depends_on": [
-        "FEAT-003",
-        "FEAT-008",
-        "FEAT-002"
-      ],
-      "acceptance_ids": [
-        "AC-140",
-        "AC-141",
-        "AC-142",
-        "AC-143",
-        "AC-144",
-        "AC-145",
-        "AC-146",
-        "AC-147",
-        "AC-148",
-        "AC-149",
-        "AC-139"
-      ],
-      "checks": [
-        {
-          "id": "backend-tests",
+          "id": "backend-static",
           "argv": [
             "mvn",
             "-B",
             "-f",
             "backend/pom.xml",
-            "test",
-            "-Dgroups=feature-013"
-          ]
-        },
-        {
-          "id": "frontend-tests",
-          "argv": [
-            "npm",
-            "--prefix",
-            "frontend",
-            "run",
-            "test",
-            "--",
-            "--run",
-            "src/features/privacy"
+            "verify",
+            "-DskipTests"
           ]
         },
         {
@@ -860,20 +1444,40 @@
           ]
         },
         {
-          "id": "frontend-typecheck",
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
           "argv": [
             "npm",
             "--prefix",
             "frontend",
             "run",
-            "typecheck"
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
           ]
         }
       ],
       "ui_required": true,
       "ux_acceptance_ids": [
-        "AC-148",
-        "AC-149"
+        "AC-126",
+        "AC-127"
       ]
     },
     {
@@ -881,12 +1485,13 @@
       "name": "Listing comments",
       "specification": "specifications/features/FEAT-014.md",
       "spec_status": "ready",
-      "priority": 14,
+      "priority": 12,
       "depends_on": [
         "FEAT-003",
         "FEAT-005",
         "FEAT-010",
-        "FEAT-002"
+        "FEAT-002",
+        "FEAT-006"
       ],
       "acceptance_ids": [
         "AC-154",
@@ -895,9 +1500,23 @@
         "AC-157",
         "AC-158",
         "AC-159",
-        "AC-160"
+        "AC-160",
+        "AC-196",
+        "AC-197",
+        "AC-231",
+        "AC-232"
       ],
       "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
         {
           "id": "backend-tests",
           "argv": [
@@ -942,11 +1561,375 @@
             "run",
             "typecheck"
           ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
         }
       ],
       "ui_required": true,
       "ux_acceptance_ids": [
-        "AC-160"
+        "AC-160",
+        "AC-196",
+        "AC-197"
+      ]
+    },
+    {
+      "id": "FEAT-012",
+      "name": "Telemetry, metrics and audit observability",
+      "specification": "specifications/features/FEAT-012.md",
+      "spec_status": "ready",
+      "priority": 13,
+      "depends_on": [
+        "FEAT-001",
+        "FEAT-004",
+        "FEAT-002",
+        "FEAT-014",
+        "FEAT-008",
+        "FEAT-003",
+        "FEAT-005",
+        "FEAT-007",
+        "FEAT-010",
+        "FEAT-011"
+      ],
+      "acceptance_ids": [
+        "AC-130",
+        "AC-131",
+        "AC-132",
+        "AC-133",
+        "AC-134",
+        "AC-135",
+        "AC-136",
+        "AC-137",
+        "AC-138",
+        "AC-191",
+        "AC-192",
+        "AC-225"
+      ],
+      "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
+        {
+          "id": "observability-config",
+          "argv": [
+            "bash",
+            "-lc",
+            "docker compose -f infra/docker-compose.yml config --quiet && test -f infra/grafana/provisioning/dashboards/marketplace-overview.json && grep -Eq 'retention[=: ]+15d' infra/prometheus/prometheus.yml"
+          ]
+        },
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-012"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/admin-metrics"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-136",
+        "AC-137"
+      ]
+    },
+    {
+      "id": "FEAT-013",
+      "name": "GDPR privacy lifecycle: consent, export, erasure and retention",
+      "specification": "specifications/features/FEAT-013.md",
+      "spec_status": "ready",
+      "priority": 14,
+      "depends_on": [
+        "FEAT-003",
+        "FEAT-008",
+        "FEAT-002",
+        "FEAT-014",
+        "FEAT-009",
+        "FEAT-005",
+        "FEAT-007",
+        "FEAT-010",
+        "FEAT-012"
+      ],
+      "acceptance_ids": [
+        "AC-140",
+        "AC-141",
+        "AC-142",
+        "AC-143",
+        "AC-144",
+        "AC-145",
+        "AC-146",
+        "AC-147",
+        "AC-148",
+        "AC-149",
+        "AC-139",
+        "AC-162",
+        "AC-193",
+        "AC-194",
+        "AC-195",
+        "AC-226",
+        "AC-227",
+        "AC-228",
+        "AC-229",
+        "AC-230"
+      ],
+      "checks": [
+        {
+          "id": "frontend-lint",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "lint"
+          ]
+        },
+        {
+          "id": "backend-tests",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=feature-013"
+          ]
+        },
+        {
+          "id": "frontend-tests",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test",
+            "--",
+            "--run",
+            "src/features/privacy"
+          ]
+        },
+        {
+          "id": "backend-regression",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "test",
+            "-Dgroups=regression"
+          ]
+        },
+        {
+          "id": "frontend-typecheck",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "typecheck"
+          ]
+        },
+        {
+          "id": "backend-deps",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "org.owasp:dependency-check-maven:check",
+            "-DfailBuildOnCVSS=7"
+          ]
+        },
+        {
+          "id": "backend-static",
+          "argv": [
+            "mvn",
+            "-B",
+            "-f",
+            "backend/pom.xml",
+            "verify",
+            "-DskipTests"
+          ]
+        },
+        {
+          "id": "frontend-deps",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "audit",
+            "--audit-level=high"
+          ]
+        },
+        {
+          "id": "frontend-build",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "build"
+          ]
+        },
+        {
+          "id": "frontend-browser",
+          "argv": [
+            "npm",
+            "--prefix",
+            "frontend",
+            "run",
+            "test:e2e"
+          ]
+        }
+      ],
+      "ui_required": true,
+      "ux_acceptance_ids": [
+        "AC-148",
+        "AC-149",
+        "AC-195"
       ]
     }
   ]

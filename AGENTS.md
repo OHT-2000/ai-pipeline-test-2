@@ -13,18 +13,25 @@ Read relevant skill, inspect existing app/code and record observed issues in `de
 
 ## Project state
 
-- Active baseline: `marketplace-v2-baseline-2` (design revision r2), **APPROVED and FROZEN 2026-12-13**;
-  runner state initialised once; no feature implemented.
-- Previous baseline: `marketplace-v2-baseline-1` approved and frozen 2026-12-13; runner state archived at
-  `development/reports/state/marketplace-v2-baseline-1-state.json`.
-- Direction A (`Refined Marketplace`) approved by the Product Owner 2026-12-13 and folded into baseline-2.
-- 14 features (`FEAT-001`…`FEAT-014`), all `ready`; 142 acceptance criteria; 46 plan checks; ADR-001…ADR-013.
-- Structural validation: `python pipeline/runner/pipeline.py validate` passes. Semantic approval is not
-  verified by the runner.
-- Do not edit `specifications/`, this file or `development/development-plan.json`; the runner fingerprints
-  them and any edit stops execution until state is reconciled.
-- Start only the next eligible feature when the Product Owner asks. Do not implement a feature merely
-  because the baseline exists.
-- Environment: no JDK/Maven/Docker/Playwright in the Cloud sandbox; Java, Compose and browser checks must
-  run in the intended local development environment.
-- Provenance: specialist stages are same-session role passes, not independent agents or reviews.
+- Source brief: `specifications/source/marketplace-requirements-v1.md` (SRC-1, unmodified); current v2
+  brief `specifications/source/marketplace-requirements-v2-draft.md` (SRC-2, takes precedence).
+- Specification package: `marketplace-v2-baseline-4` revision r5 candidate, 14 features
+  `FEAT-001`…`FEAT-014`, all `ready`, 214 acceptance criteria (43 UX), 216 TEST mappings, 131 plan checks
+  across 12 check IDs, 101 business rules, 139 functional requirements, 18 non-functional requirements,
+  14 ADRs (`ADR-001`…`ADR-014`) and 13 forward-only migrations `V001`…`V013`.
+- Product Owner decisions Q-001…Q-033 are recorded in `specifications/decisions/open-questions.md`.
+  Key change: contact details are public only with the seller's explicit consent (RULE-906).
+- Status: **baseline-4 / r5 candidate is awaiting Product Owner approval**
+  (`specifications/decisions/baseline-approval-4.md`). The previous baseline
+  `marketplace-v2-baseline-3` remains the approved/frozen historical reference
+  (`specifications/decisions/baseline-approval-3.md`). Do not start development against the candidate.
+  All 14 features are `ready`; none implemented.
+- Deployment target: local development POC started with `docker compose up` (Q-009); no production scope.
+- Environment: Node 24 / npm 12 and Docker 29 are available; JDK 21 and Maven are absent, so backend and
+  compose checks cannot run in this sandbox.
+- Structural validation: `python pipeline/runner/pipeline.py validate` passes; semantic approval is not
+  verified by the runner. AC-level traceability is in `specifications/traceability.md` (214 rows).
+- `development/development-state.json` still fingerprints baseline-3 and must not be edited by hand.
+  Re-initialize it only after baseline-4 approval; until then runner execution is blocked by design.
+- Provenance: all specialist stages so far are same-session role passes, not independent agents
+  (`development/reports/handoffs.md`).

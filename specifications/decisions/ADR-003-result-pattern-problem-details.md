@@ -1,6 +1,6 @@
 # ADR-003 — Result pattern for business failures, RFC 7807 on the wire
 
-- Status: proposed · Date: 2026-12-11
+- Status: accepted decision; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13.
 - Requirements: SRC-1 "Result pattern for predictable errors, exceptions for exceptional error";
   RULE-101, RULE-104, NFR-006
 

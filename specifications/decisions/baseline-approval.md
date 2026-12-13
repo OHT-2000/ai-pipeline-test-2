@@ -12,8 +12,9 @@
   only when the Product Owner asks for the next eligible feature.
 - Historical basis: `baseline-1` was approved and frozen on 2026-12-11 and remains available on branch
   `v1.1-implementation`. It is not the baseline for this repository.
-- Superseded by `marketplace-v2-baseline-2`, approved 2026-12-13; this record remains the historical
-  baseline-1 approval.
+- Superseded by `marketplace-v2-baseline-2`, then `marketplace-v2-baseline-3` (both approved
+  2026-12-13), and now by the `marketplace-v2-baseline-4` candidate pending approval; this record remains
+  the historical baseline-1 approval.
 
 ## What this package contains
 

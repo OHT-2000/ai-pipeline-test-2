@@ -1,13 +1,12 @@
 # Architecture baseline
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13** (Direction A design revision:
-  additive design tokens, missing shared components, control-boundary contrast and responsive action-bar
-  rules; architecture content unchanged from approved `baseline-1`)
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval** (baseline-4 revision: feature ownership, migration order, API authorization, NFR gating and Direction A
+  design integration)
 - Author: Solution Architect role pass. Inputs: `business-specification.md`, `business-rules.md`,
   `domain-model.md`, `SRC-1`, `SRC-2`.
-- Decisions: `decisions/ADR-001.md` … `ADR-013.md`. Contracts: `contracts/api-v1.md`,
+- Decisions: `decisions/ADR-001-*.md` … `ADR-014-*.md`. Contracts: `contracts/api-v1.md`,
   `contracts/error-codes.md`.
-- All repository paths below are **proposed** (greenfield); nothing in `backend/` or `frontend/` exists yet.
+- All repository paths below are **planned** (greenfield); nothing in `backend/` or `frontend/` exists yet.
 
 ## 1. System shape
 
@@ -134,8 +133,9 @@ public record DomainError(String code, String message, HttpStatus status, List<F
   `MARKETPLACE_VERSION_CONFLICT`.
 - Ratings: `UNIQUE (order_id)` on `order_rating`; the insert is guarded by a `COMPLETED` order read in the
   same transaction. Duplicate insert maps to `MARKETPLACE_DUPLICATE_RATING`.
-- Comments: insert validates the listing state; soft delete updates `deleted_at`/`deleted_by` and writes
-  the moderation action and audit row in one transaction. Public queries always filter `deleted_at IS NULL`.
+- Comments: insert validates the listing state; author edit updates `body`, increments `version` and sets
+  `edited_at` under a version guard; soft delete updates `deleted_at`/`deleted_by` and writes the
+  moderation action and audit row in one transaction. Public queries always filter `deleted_at IS NULL`.
 - SSE: events are published after the transaction commits (`@TransactionalEventListener(AFTER_COMMIT)`);
   a failed event publication never rolls back the bid or close transaction (RULE-713).
 
@@ -188,7 +188,7 @@ contact details.
 | Oversized or malformed upload | Rejected before storage write; no orphan files |
 | SSE connection lost | Client falls back to polling; the REST snapshot is authoritative |
 
-No retry loops against external services exist in baseline 1 because no external payment provider is
+No retry loops against external services exist in baseline-4 because no external payment provider is
 integrated.
 
 ## 6. Performance and capacity assumptions
@@ -196,9 +196,10 @@ integrated.
 - Target workload: 50 000 listings, 500 000 bids, 100 000 orders; 50 req/s peak reads, 10 req/s peak
   writes (proposed, not measured).
 - Catalog reads served by indexed queries and a `tsvector` GIN index; listing detail cached per request
-  only (no application cache in baseline 1).
+  only (no application cache in baseline-4).
 - Pagination bounded at 100 rows; no unbounded list endpoints.
-- NFR-002 thresholds are acceptance targets for the `perf` test tag, not measured results.
+- NFR-002 thresholds are non-gated design targets for the POC. No `perf` check is part of baseline-4;
+  no acceptance criterion claims compliance.
 
 ## 7. Feature architecture constraints
 
@@ -207,23 +208,23 @@ integrated.
 | FEAT-001 | `platform`, `infrastructure`, build, compose | error codes, health | Result, problem+json, Flyway, Spring Modulith verification, dependency checks, Testcontainers base, media volume |
 | FEAT-002 | frontend shell + design system | `api-v1.md` §Public, §Auth | UI foundation, tokens, routing, API client, light/dark, error mapping |
 | FEAT-003 | `identity` | `/auth/*`, `/me` | refresh rotation, lockout, consent, `SELLER` grant at registration |
-| FEAT-004 | `access` | `/admin/users/*` | role cache invalidation on grant/revoke; `SELLER` is not admin-managed |
+| FEAT-004 | `access` | `/admin/users/*`, `/admin/categories`, `/admin` | role cache invalidation on grant/revoke; category administration; admin overview; `SELLER` is not admin-managed |
 | FEAT-005 | `selling` + local media adapter | `/listings`, `/media/*` | multipart local upload, publish prerequisites |
-| FEAT-006 | `catalog` (read model) | `/catalog/*` | anonymous read, date-posted filter, rating aggregate, comments preview |
+| FEAT-006 | `catalog` (base read model) | `/catalog/*` | anonymous read, date-posted filter, base listing detail; auction/rating/comment panels added by later features |
 | FEAT-007 | `trading` (auction, bid) + scheduler + SSE | `/listings/{id}/bids`, `/catalog/listings/{id}/events` | row lock, unique amount, real-time events with polling fallback |
 | FEAT-008 | `trading` (order, payment, ledger, rating) | `/orders/*` | idempotent capture, ledger balance, one rating per completed order |
 | FEAT-009 | `communication` | `/inquiries/*` | participant-only access, no contact details |
 | FEAT-010 | `trust` | `/reports`, `/moderation/*` | immutable audit, conflict-of-interest, comment deletion action |
 | FEAT-011 | `marketing` | `/admin/banners`, `/banners` | slot resolution, date window, click cap, daily counters, local images |
 | FEAT-012 | `insight`, actuator, logging | `/admin/metrics`, `/actuator/prometheus` | PII deny-list, dashboard, audit query |
-| FEAT-013 | `privacy` + scheduler | `/me/privacy/*` | export artifact, anonymization, retention, comments/ratings handling |
-| FEAT-014 | `community` + `trust` | `/listings/{id}/comments`, `/moderation/comments/*` | public comments, author delete, moderator soft delete with audit |
+| FEAT-013 | `privacy` + scheduler | `/me/privacy/*`, `/admin/privacy/requests` | export artifact, anonymization, retention, comments/ratings handling, admin metadata list |
+| FEAT-014 | `community` + `trust` | `/listings/{id}/comments`, `/moderation/comments/*` | public comments, author edit/delete, moderator soft delete with audit |
 
 ## 8. Deployment
 
 - **Deployment target is a local development POC** (Q-009): the code is pulled into a developer machine and
   started with `docker compose up`. There is no production environment, no HA, no managed TLS termination
-  and no backup schedule in baseline 1; NFR-011 is deferred accordingly.
+  and no backup schedule in baseline-4; NFR-011 is deferred accordingly.
 - `infra/docker-compose.yml`: `postgres`, `backend`, `frontend` (Nginx), `prometheus`, `grafana`, and
   named `media-data`, `prometheus-data` and `grafana-data` volumes; the media volume is mounted into the
   backend at `/data/media`.
@@ -235,7 +236,8 @@ integrated.
   Grafana provides one simple Marketplace overview dashboard. No alerting, log aggregation or hosted APM.
   Aggregated business metrics remain in `metric_daily` for 24 months (ADR-013).
 - Startup order: Flyway migration → readiness. No destructive migration on startup without review.
-- Backups: daily `pg_dump` plus a media-volume archive (NFR-011); restore drill documented in the runbook
+- Backups: daily `pg_dump` plus a media-volume archive are runbook guidance only; NFR-011 is deferred and
+  no restore drill is a release gate
   delivered with FEAT-001.
 - Dependency security: backend OWASP dependency-check and frontend `npm audit` run as plan checks; a
   high/critical finding fails the build (NFR-014, ADR-012).

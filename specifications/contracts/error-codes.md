@@ -6,7 +6,7 @@ Adding a code requires updating this file and the frontend error map (checked by
 | Code | HTTP | Meaning | Typical trigger |
 |---|---|---|---|
 | `MARKETPLACE_VALIDATION_FAILED` | 400 | Request body or parameter invalid; `errors[]` lists fields | Bean Validation failure |
-| `MARKETPLACE_INVALID_FILTER` | 400 | Catalog filter value not allowed, or `postedFrom` later than `postedTo` | Unknown sort/category/price range/date range |
+| `MARKETPLACE_INVALID_FILTER` | 400 | Filter value not allowed, or `postedFrom` later than `postedTo` | Unknown sort/category/price range/date range; unknown admin user role/status filter |
 | `MARKETPLACE_INVALID_PRICE_TERMS` | 400 | Price values violate RULE-502 | Negative or out-of-range amount |
 | `MARKETPLACE_INVALID_AUCTION_WINDOW` | 400 | Auction window violates RULE-503 | End time > 30 days |
 | `MARKETPLACE_WEAK_PASSWORD` | 400 | Password policy violated (RULE-302) | 8-character password |
@@ -14,6 +14,7 @@ Adding a code requires updating this file and the frontend error map (checked by
 | `MARKETPLACE_UNSUPPORTED_IMAGE` | 400 | Content type or dimensions rejected (RULE-510) | SVG upload |
 | `MARKETPLACE_IMAGE_LIMIT_EXCEEDED` | 400 | More than 8 images attached to one listing (RULE-510) | Ninth image |
 | `MARKETPLACE_INVALID_MESSAGE` | 400 | Message or comment empty, too long or contains HTML | `<script>` in body |
+| `MARKETPLACE_INVALID_ROLE` | 400 | Role cannot be granted or revoked through the admin API (FR-407) | Granting `SELLER` |
 | `MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED` | 400 | Mandatory `Idempotency-Key` absent (RULE-105) | Bid without header |
 | `MARKETPLACE_UNAUTHENTICATED` | 401 | No or invalid access token | Expired JWT |
 | `MARKETPLACE_INVALID_CREDENTIALS` | 401 | Login rejected | Wrong password |
@@ -31,16 +32,19 @@ Adding a code requires updating this file and the frontend error map (checked by
 | `MARKETPLACE_MEDIA_NOT_FOUND` | 404 | Media id unknown or not owned | — |
 | `MARKETPLACE_EMAIL_TAKEN` | 409 | Email already registered (RULE-301) | — |
 | `MARKETPLACE_VERSION_CONFLICT` | 409 | Stale `version` on update (RULE-508) | Two tabs editing |
-| `MARKETPLACE_INVALID_STATE_TRANSITION` | 409 | Lifecycle transition not allowed (RULE-505) | Publish an archived listing |
+| `MARKETPLACE_INVALID_STATE_TRANSITION` | 409 | Lifecycle or request transition not allowed (RULE-505, RULE-1303, RULE-1307, RULE-1403) | Publish an archived listing; edit a deleted comment; complete a closed privacy request |
 | `MARKETPLACE_BID_TOO_LOW` | 409 | Bid below minimum (RULE-701); `meta.minimumAcceptableAmountMinor` | — |
 | `MARKETPLACE_BID_OUTBID` | 409 | Concurrent bid won the race (RULE-709); `meta.currentHighAmountMinor` | — |
 | `MARKETPLACE_AUCTION_CLOSED` | 409 | Auction not open (RULE-704) | Bid after end |
 | `MARKETPLACE_AUCTION_TERMS_LOCKED` | 409 | Auction terms immutable after a bid (RULE-507) | — |
 | `MARKETPLACE_BUY_NOW_UNAVAILABLE` | 409 | No buy-now price or auction closed (RULE-707) | — |
 | `MARKETPLACE_ALREADY_SOLD` | 409 | Listing already has an order (RULE-802) | — |
+| `MARKETPLACE_LISTING_HAS_ACTIVE_ORDER` | 409 | Listing cannot be archived while an order is `AWAITING_PAYMENT` or `PAID` (RULE-509) | — |
+| `MARKETPLACE_CATEGORY_EXISTS` | 409 | Category slug already exists (FR-408) | — |
+| `MARKETPLACE_CATEGORY_IN_USE` | 409 | Category has listings and cannot be deleted (FR-408) | — |
 | `MARKETPLACE_DUPLICATE_REPORT` | 409 | Open report already exists (RULE-1001) | — |
 | `MARKETPLACE_THREAD_CLOSED` | 409 | Message on closed inquiry (RULE-904) | — |
-| `MARKETPLACE_LAST_ADMIN` | 409 | Would remove the last admin (RULE-402) | — |
+| `MARKETPLACE_LAST_ADMIN` | 409 | Would remove or erase the last admin (RULE-402, RULE-1303) | Revoking or erasing the last admin |
 | `MARKETPLACE_IDEMPOTENCY_CONFLICT` | 409 | Same key, different body (RULE-105) | — |
 | `MARKETPLACE_PAYMENT_WINDOW_CLOSED` | 409 | Order no longer payable (RULE-803) | — |
 | `MARKETPLACE_DUPLICATE_RATING` | 409 | Order already rated (RULE-810) | Second rating |

@@ -1,6 +1,6 @@
 # ADR-005 — Local filesystem media storage with relative paths in the database
 
-- Status: accepted by Product Owner Q-018, 2026-12-13; approved as part of `marketplace-v2-baseline-2`, 2026-12-13 · Date: 2026-12-13
+- Status: accepted by Product Owner Q-018, 2026-12-13; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13 · Date: 2026-12-13
 - Requirements: SRC-2 "Images stored on the drive with the path in the database"; SRC-1 "picture upload";
   RULE-510…RULE-512; NFR-017
 

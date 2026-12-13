@@ -1,6 +1,6 @@
 # Domain model
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13** (content unchanged from approved `baseline-1`)
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval** (revision r5: order lifecycle, comment, rating and privacy remediation)
 - Author: BA role pass; persistence realization owned by Database Expert (`database.md`).
 - This document describes business concepts, ownership and invariants. It deliberately avoids tables,
   types and framework details.
@@ -29,10 +29,11 @@ entities. `Listing` is referenced by id from Trading, Communication and Trust & 
 ### 2.1 Account (aggregate root, Identity)
 - Identity: `AccountId`. Natural key: normalised email (unique, case-insensitive).
 - Attributes: email, password hash, display name, optional phone, optional city, **contact-sharing
-  consent flag**, status, created, updated, email-verified timestamp (unused in baseline 1 per Q-007),
+  consent flag**, status, created, updated, email-verified timestamp (unused in baseline-4 per Q-028),
   anonymized timestamp.
 - Status lifecycle: `ACTIVE → SUSPENDED → ACTIVE` (moderation) and
   `ACTIVE → PENDING_DELETION → DELETED` (privacy); `PENDING_DELETION → ACTIVE` on cancellation.
+  A `PENDING_DELETION` account may authenticate only to cancel erasure (Q-026).
 - Invariants:
   - an `ACTIVE` account always has a password hash and a display name;
   - a `DELETED` account has no personal data (email replaced by a non-routable placeholder, phone/city null);
@@ -81,8 +82,8 @@ entities. `Listing` is referenced by id from Trading, Communication and Trust & 
   - money values are positive minor-unit amounts (RULE-102, RULE-502).
 
 ### 2.7 ListingImage (entity inside Listing)
-- Ordered images, one flagged primary; each references an object-storage key and its verified content
-  type, byte size and pixel dimensions.
+- Ordered images, one flagged primary; each references a server-generated relative local-media path and its
+  verified content type, byte size and pixel dimensions.
 - Invariants: ≤ 8 per listing; exactly one primary among ≥ 1 images; removing the primary promotes the
   next image (RULE-510).
 
@@ -102,7 +103,8 @@ entities. `Listing` is referenced by id from Trading, Communication and Trust & 
   bidder ≠ seller (RULE-702).
 
 ### 2.10 Order (aggregate root, Trading)
-- Identity: `OrderId`; unique per listing (RULE-802).
+- Identity: `OrderId`; at most one **active** order per listing. Cancelled and expired orders remain as
+  history and do not block a later order (RULE-802, Q-024).
 - Attributes: listing, buyer, seller, sale mode, item price, fee, total, currency, status,
   created/payment-due/paid/completed/cancelled timestamps, version, origin (`BUY_NOW | AUCTION_WIN`).
 - Status lifecycle: `AWAITING_PAYMENT → PAID → COMPLETED`; `AWAITING_PAYMENT → {CANCELLED | EXPIRED}`.
@@ -111,7 +113,7 @@ entities. `Listing` is referenced by id from Trading, Communication and Trust & 
 
 ### 2.11 Payment (entity inside Order)
 - Simulated capture record: provider `SIMULATED`, provider reference, amount, status
-  `CAPTURED | FAILED` (only `CAPTURED` reachable in baseline 1), timestamp.
+  `CAPTURED | FAILED` (only `CAPTURED` reachable in baseline-4), timestamp.
 - Invariants: amount equals order total; at most one successful capture per order (idempotent, RULE-804).
 
 ### 2.12 LedgerEntry (entity inside Trading)
@@ -121,15 +123,16 @@ entities. `Listing` is referenced by id from Trading, Communication and Trust & 
 
 ### 2.13 Inquiry and Message (aggregate root, Communication)
 - `Inquiry`: listing, buyer, seller, status `OPEN | CLOSED`, last activity timestamp.
-- `Message`: sender, body, timestamp, read timestamp.
+- `Message`: sender, body, timestamp, read timestamp, soft-delete timestamp.
 - Invariants: one inquiry per (listing, buyer); participants are exactly buyer and seller; a closed
-  inquiry is read-only; messages immutable (RULE-901, RULE-903, RULE-904).
+  inquiry is read-only; message bodies are immutable. Erasure sets the soft-delete fields only and never
+  changes the stored body (RULE-901, RULE-903, RULE-904, RULE-1303, Q-030).
 
 ### 2.14 Report and ModerationAction (Trust & safety)
 - `Report`: listing, reporter, reason code, details, status `OPEN | ACTIONED | DISMISSED`, resolver.
-- `ModerationAction`: moderator, target type `LISTING | USER`, action
-  `HIDE_LISTING | RESTORE_LISTING | SUSPEND_USER | UNSUSPEND_USER | DISMISS_REPORT`, reason code, notes,
-  timestamp.
+- `ModerationAction`: moderator, target type `LISTING | USER | COMMENT | REPORT`, action
+  `HIDE_LISTING | RESTORE_LISTING | SUSPEND_USER | UNSUSPEND_USER | DISMISS_REPORT | RESOLVE_REPORT | DELETE_COMMENT`,
+  reason code, notes, timestamp.
 - Invariants: one `OPEN` report per (reporter, listing); actions are immutable; a moderator cannot act on
   their own listing, report or account (RULE-1006); every action produces an audit entry (RULE-1004).
 
@@ -156,22 +159,23 @@ entities. `Listing` is referenced by id from Trading, Communication and Trust & 
 ### 2.19 Rating (entity inside Trading)
 - Buyer's 1–5 star rating for a completed order; one per order, immutable; listing and buyer references.
 - Invariants: only the buyer of a `COMPLETED` order may create it (RULE-810); it cannot be edited or
-  deleted by the buyer in baseline 1; the listing's public average and count are derived from non-deleted
-  ratings (RULE-811); the rater identity is never exposed.
+  deleted by the buyer or a moderator in baseline-4; the listing's public average and count are derived
+  from all ratings (RULE-811, Q-031); the rater identity is never exposed.
 
 ### 2.20 Comment (aggregate root, Community)
-- Public plain-text comment on a listing, with author, body, timestamp and soft-delete fields.
-- Status lifecycle: `VISIBLE → DELETED` (author or moderator); no hard delete in baseline 1.
+- Public plain-text comment on a listing, with author, body, `createdAt`, `editedAt`, `version` and
+  soft-delete fields.
+- Status lifecycle: `VISIBLE → DELETED` (author or moderator); no hard delete in baseline-4 (Q-029).
 - Invariants: body 1–1000 characters, plain text (RULE-1401); public only while the listing is `ACTIVE`,
-  `SOLD` or `EXPIRED` (RULE-1402); author may delete own comment; moderator deletion requires a reason and
-  writes a `DELETE_COMMENT` moderation action plus audit (RULE-1404); no email, phone or user id is exposed
-  in public projections.
+  `SOLD` or `EXPIRED` (RULE-1402); the author may edit within 15 minutes with a matching `version`, and may
+  soft-delete at any time (RULE-1403); moderator deletion requires a reason and writes a `DELETE_COMMENT`
+  moderation action plus audit (RULE-1404); no email, phone or user id is exposed in public projections.
 
 ## 3. Cross-context invariants
 
 | ID | Invariant | Enforced by |
 |---|---|---|
-| INV-01 | A listing can produce at most one order. | unique order per listing; transactional state change |
+| INV-01 | A listing has at most one active order; cancelled/expired orders remain historical. | partial unique active-order index; transactional state change |
 | INV-02 | An auction produces at most one winner and at most one order. | auction close state transition guarded by row lock |
 | INV-03 | Money is conserved per order: sum of ledger entries = 0. | ledger write inside the payment transaction |
 | INV-04 | A suspended or archived listing accepts no bids or purchases. | state check under row lock |
@@ -194,8 +198,8 @@ entities. `Listing` is referenced by id from Trading, Communication and Trust & 
 | Auction/Bid | system/seller, buyer (bids) | system (close) | everyone |
 | Order | system | buyer (pay, cancel, confirm), system (expire, complete) | buyer, seller, admin |
 | Rating | buyer | nobody (immutable) | everyone (aggregate only) |
-| Comment | authenticated user | author (soft delete), moderator (soft delete) | everyone (visible only) |
-| Inquiry/Message | buyer | participants | participants, admin (audited) |
+| Comment | authenticated user | author (edit within 15 min, soft delete), moderator (soft delete) | everyone (visible only) |
+| Inquiry/Message | buyer | participants | participants only; no admin message read |
 | Report | user | moderator | moderator, admin, reporter (own) |
 | Banner | admin | admin | everyone (active only) |
 | PrivacyRequest | self | self (cancel), system (complete) | self, admin |

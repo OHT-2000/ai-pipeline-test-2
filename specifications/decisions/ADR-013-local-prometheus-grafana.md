@@ -1,6 +1,6 @@
 # ADR-013 — Local Prometheus and Grafana for POC observability
 
-- Status: accepted by Product Owner Q-014, 2026-12-13; approved as part of `marketplace-v2-baseline-2`, 2026-12-13
+- Status: accepted by Product Owner Q-014, 2026-12-13; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13
 - Requirements: NFR-008; Q-014
 
 ## Context

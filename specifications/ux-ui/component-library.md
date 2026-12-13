@@ -1,11 +1,11 @@
 # Component library
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13**
-- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-2 approved and frozen 2026-12-13.
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval**
+- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-4 is a candidate pending Product Owner approval.
 - Owner: UX/UI & Frontend Expert; implementation owned by FEAT-002 (frontend foundation).
 - Components are React + TypeScript function components. Styling uses Tailwind classes backed by
-  `design-tokens.json`. Primitive behaviour (dialog focus trap, menu, combobox) may use one approved
-  headless library, coordinated with the Solution Architect; no visual component library is assumed.
+  `design-tokens.json`. Primitive behaviour (dialog focus trap, menu, combobox) uses the approved headless library,
+  Radix UI primitives, per ADR-014; no visual component library is assumed.
 
 ## 1. Inventory
 

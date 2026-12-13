@@ -1,7 +1,7 @@
 # Form standards
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13**
-- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-2 approved and frozen 2026-12-13.
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval**
+- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-4 is a candidate pending Product Owner approval.
 - Owner: UX/UI & Frontend Expert; implementation uses React Hook Form + Zod, coordinated with the Tech Lead.
 
 ## 1. Layout

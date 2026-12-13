@@ -1,6 +1,6 @@
 # ADR-004 — Short-lived JWT access token + rotating opaque refresh cookie
 
-- Status: proposed · Date: 2026-12-13
+- Status: accepted decision; included in candidate `marketplace-v2-baseline-4` (pending package approval), 2026-12-13.
 - Requirements: SRC-2 "user registration, login and log out using secure session cookies and modern
   security standards"; SRC-1 "login, logout, authentication and authorization"; RULE-303…RULE-309; Q-007;
   A-17

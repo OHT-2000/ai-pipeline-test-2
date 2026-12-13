@@ -1,10 +1,12 @@
 # FEAT-003 — Identity: registration, login, logout and session security
 
-- Baseline / revision: `marketplace-v2-baseline-2` / r2
-- Specification status: **ready** (Q-007 answered 2026-12-11: email + password only; Q-010, Q-011 and Q-020
-  answered 2026-12-13: boolean EULA/terms acceptance, single account type, registration grants `SELLER`)
+- Baseline / revision: `marketplace-v2-baseline-4` / r5
+- Specification status: **ready** (Q-007/Q-028: email + password only, no email verification; Q-010, Q-011,
+  Q-020 and Q-026/Q-027 answered 2026-12-13: consent, single account type, registration grants `SELLER`,
+  restricted `PENDING_DELETION` cancellation login, test-only no-`SELLER` fixture)
 - Business owner / source references: SRC-1 "login, logout, authentication and authorization",
-  "personal data security in accordance of EU GDPR"
+  "personal data security in accordance of EU GDPR"; SRC-2 account status and consent evidence;
+  Q-026, Q-027, Q-028
 - Depends on (FEAT IDs): FEAT-001, FEAT-002
 - Requirement / RULE / NFR IDs: FR-301…FR-313, RULE-301…RULE-309, RULE-906, NFR-001, NFR-013, ADR-004,
   DB-001…DB-006
@@ -57,8 +59,9 @@ details regardless of the flag.
 ## 4. Acceptance criteria (BA)
 - **AC-020** Registration with a unique email and a compliant password returns `201`, creates an `ACTIVE`
   account, and stores only an Argon2id hash (no plaintext in the database).
-- **AC-029** Registration grants `SELLER`: the response `roles` contains `USER` and `SELLER`, the new user
-  can open the seller workspace, and a user without `SELLER` cannot create a listing (`403`).
+- **AC-029** Registration grants `SELLER`: the response `roles` contains exactly `USER` and `SELLER`; no
+  other role is granted implicitly. A principal without `SELLER` is created only by the explicit test
+  fixture (Q-027); seller-workspace behavior is tested in FEAT-005.
 - **AC-021** Registration with an existing email in different case returns `409 MARKETPLACE_EMAIL_TAKEN`
   and creates no second account.
 - **AC-022** Registration with a password shorter than 12 characters or missing character classes returns
@@ -73,9 +76,26 @@ details regardless of the flag.
 - **AC-027** Password reset for an unknown email returns the same `202` body as for a known email, and a
   successful confirm revokes all existing sessions.
 - **AC-028** Enabling contact sharing through `PATCH /api/v1/me` returns `200`, records a `CONTACT_SHARING`
-  consent row with a timestamp, writes an audit entry, and makes the seller's email and phone appear in the
-  public listing detail of their active listings; disabling it removes both fields from the next response.
-  There is no endpoint that enables sharing for another account.
+  consent row with a timestamp, and writes an audit entry; disabling it records `false` and removes the
+  contact fields from the authenticated profile response. There is no endpoint that enables sharing for
+  another account. Public listing exposure is tested in FEAT-006 AC-064/AC-067.
+- **AC-168** Registration without `TERMS` or `PRIVACY` consent returns `400
+  MARKETPLACE_CONSENT_REQUIRED` and creates no account (FR-301, RULE-308).
+- **AC-169** Login, registration, forgot-password and reset-password endpoints return `429
+  MARKETPLACE_RATE_LIMITED` with `Retry-After` after their configured per-IP/per-account limits (FR-310, RULE-106).
+- **AC-170** An authenticated user can update display name, phone and city with `PATCH /api/v1/me`; invalid
+  values return `400 MARKETPLACE_VALIDATION_FAILED` and leave the profile unchanged (FR-307).
+- **AC-171** Changing the password with the correct current password returns `204` and revokes every
+  session; a wrong current password returns `401 MARKETPLACE_INVALID_CREDENTIALS` and revokes nothing
+  (FR-308).
+- **AC-205** A suspended account receives `403 MARKETPLACE_ACCOUNT_SUSPENDED` on login, refresh and every
+  authenticated request; a `PENDING_DELETION` account can log in only to reach
+  `POST /me/privacy/erasure/cancel` and logout, and receives `403 MARKETPLACE_ACCOUNT_PENDING_DELETION`
+  elsewhere; a `DELETED` account cannot authenticate (FR-309, RULE-309, RULE-1303, Q-026).
+- **AC-206** Registration stores `TERMS` and `PRIVACY` consent with document version and timestamp;
+  optional marketing consent is recorded separately and defaults off; contact-sharing changes append
+  `CONTACT_SHARING` consent rows with the new boolean and audit entries, and withdrawal sets `revokedAt`
+  immediately (FR-311, RULE-308, RULE-1301).
 
 - **AC-036** The login, registration, forgot-password and reset-password pages render at 1280x800 and 360x800 with labelled fields, visible focus, no horizontal overflow, and axe reporting no serious or critical violations; the profile page shows the contact-sharing switch with its current state and an explanation that enabling it makes the seller email and phone public.
 - **AC-037** When login returns 401 or 423, registration returns 409 or 400, or any auth request returns 429 or 5xx, the page shows the mapped safe message in an error summary and, where applicable, an inline field error; it preserves the entered email, never echoes the password, prevents double submit, and moves focus to the error summary; an unknown code shows the generic message with the correlation id.
@@ -87,14 +107,16 @@ Components: `identity.api` (`AuthController`, `ProfileController`), `identity.ap
 `Consent`, `PasswordPolicy`, `ContactSharing`, plus a `SetContactSharing` use case),
 `identity.infrastructure` (JPA adapters, Argon2 encoder, JWT issuer, mail stub). Contracts:
 `contracts/api-v1.md` §3. Trust boundary: credentials cross the boundary only over TLS; tokens are never
-logged; only the owner can change their own sharing consent. Failure behaviour: mail stub logs instead of
-sending (A-10). ADR-004.
+logged; only the owner can change their own sharing consent; password-reset responses are uniform and do not
+enumerate accounts (RULE-307). Failure behaviour: mail stub logs instead of sending (A-10). ADR-004.
 
 ## 6. Persistence and migration (Database Expert)
-`V002__identity.sql`: `app_user` (DB-001), `refresh_token` (DB-003), `consent_record` (DB-004),
-`password_reset_token` (DB-005), `login_attempt` (DB-006). Unique `email`, unique `token_hash`, index
-`(email_hash, attempted_at DESC)` for lockout, partial index on active refresh tokens by user.
-Anonymization columns exist from the start (RULE-1303). No backfill.
+`V002__identity.sql`: `app_user` (DB-001), `user_role` (DB-002), `refresh_token` (DB-003),
+`consent_record` (DB-004), `password_reset_token` (DB-005), `login_attempt` (DB-006). `user_role` is
+created here so registration can grant `SELLER` before FEAT-004 runs. V002 also adds the deferred
+foreign keys `audit_log.actor_id` and `idempotency_key.user_id` to `app_user`. Unique `email`, unique
+`token_hash`, index `(email_hash, attempted_at DESC)` for lockout, partial index on active refresh tokens
+by user. Anonymization columns exist from the start (RULE-1303). No backfill.
 
 ## 7. Implementation design (Tech Lead)
 Proposed paths: `backend/src/main/java/com/marketplace/identity/**`,
@@ -120,16 +142,31 @@ Local POC note (Q-009): the refresh cookie is `Secure` by default; a `COOKIE_SEC
 | TEST-306 | AC-025 | replay consumed refresh | 401 + family revoked |
 | TEST-307 | AC-026 | logout then refresh | 204 then 401 |
 | TEST-308 | AC-027 | reset unknown vs known email | identical 202; sessions revoked |
-| TEST-309 | AC-028 | enable then disable sharing | consent + audit rows; contact appears then disappears |
-| TEST-310 | AC-029 | register then create listing | roles USER+SELLER; workspace allowed |
-Checks: `backend-tests` = `mvn -B -f backend/pom.xml test -Dgroups=feature-003`;
-`frontend-tests` = `npm --prefix frontend run test -- --run src/features/auth`;
-`frontend-typecheck` = `npm --prefix frontend run typecheck`.
+| TEST-309 | AC-028 | enable then disable sharing | consent + audit rows; profile fields added then removed |
+| TEST-310 | AC-029 | register | roles exactly USER+SELLER; no implicit admin/moderator |
+| TEST-311 | AC-036 | auth/profile pages at 1280x800 and 360x800 | labelled fields, focus, no overflow, axe clean |
+| TEST-312 | AC-037 | auth failures and unknown code | mapped summary, preserved email, no password echo, focus summary |
+| TEST-313 | AC-168 | register without terms/privacy consent | 400 MARKETPLACE_CONSENT_REQUIRED; no account |
+| TEST-314 | AC-169 | exceed auth limits | 429 with Retry-After; no token issued |
+| TEST-315 | AC-170 | valid and invalid profile update | 200/400; invalid leaves profile unchanged |
+| TEST-316 | AC-171 | change password with correct/incorrect current password | 204 + sessions revoked / 401 + no revocation |
+| TEST-317 | AC-205 | suspended, pending-deletion and deleted accounts call auth/profile/privacy endpoints | suspended 403; pending only cancel/logout; deleted cannot authenticate |
+| TEST-318 | AC-206 | register with/without optional consents; toggle sharing | versions/timestamps stored; marketing off by default; CONTACT_SHARING rows and audit; revokedAt set |
+Checks: `frontend-lint` = `npm --prefix frontend run lint`;
+`backend-tests` = `mvn -B -f backend/pom.xml test -Dgroups=feature-003`;
+`frontend-tests` = `npm --prefix frontend run test -- --run src/features/auth src/features/account`;
+`frontend-typecheck` = `npm --prefix frontend run typecheck`;
+`frontend-build` = `npm --prefix frontend run build`;
+`frontend-browser` = `npm --prefix frontend run test:e2e`;
+`frontend-deps` = `npm --prefix frontend audit --audit-level=high`;
+`backend-deps` = `mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7`;
+`backend-static` = `mvn -B -f backend/pom.xml verify -DskipTests`;
+`backend-regression` = `mvn -B -f backend/pom.xml test -Dgroups=regression`.
 Prerequisites: JDK 21, Maven, Docker (Testcontainers), Node 20+.
 
 ## 9. Definition of done
-AC-020…AC-029 verified; checks pass; no blocker/major findings; no secrets in code; contact sharing is
-opt-in and audited; no spec/plan edits.
+AC-020…AC-029, AC-036, AC-037, AC-168…AC-171, AC-205 and AC-206 verified; checks pass; no blocker/major
+findings; no secrets in code; contact sharing is opt-in and audited; no spec/plan edits.
 
 ## 10. Open questions and review status (PM)
 **Q-007 answered 2026-12-11**: email + password only; email verification and admin MFA are deferred. If
@@ -146,7 +183,9 @@ Review: same-session QA pass, not independent.
 ## 11. UX/UI specification (UX expert)
 
 - **UI impact:** `ui_required = true`.
-- **UX acceptance IDs:** AC-028, AC-036, AC-037.
+- **UX acceptance IDs:** AC-036, AC-037. AC-028 is an API/consent criterion; the profile UI coverage is
+  included in AC-036.
+- **Canonical references:** `specifications/ux-ui/design-system.md`, `design-tokens.json`, `component-library.md`, `interaction-patterns.md`, `form-standards.md`, `error-handling.md`, `accessibility.md`, `responsive-design.md`, `navigation.md`.
 - **Screens/routes:** `/login`, `/register`, `/forgot-password`, `/reset-password?token=`, `/account`.
 - **Layout and copy:** single-column auth card (max 420 px) with the heading "Sign in", "Create an account", "Reset your password"; account page sections "Profile", "Contact sharing", "Password", "Privacy". Contact-sharing copy: "When this is on, your email and phone appear on your active listings. You can turn it off at any time."
 - **Components and tokens:** `FormField`, `Input`, `Checkbox`, `Button`, `Alert`, `ErrorSummary`, `InlineError`, password show/hide control, contact-sharing switch; focus and error tokens.

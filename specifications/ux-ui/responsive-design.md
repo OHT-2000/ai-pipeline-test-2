@@ -1,7 +1,7 @@
 # Responsive design
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13**
-- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-2 approved and frozen 2026-12-13.
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval**
+- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-4 is a candidate pending Product Owner approval.
 - Owner: UX/UI & Frontend Expert. Default web profile: desktop and mobile.
 - Review viewports: **desktop 1280×800** and **mobile 360×800**. Additional checks at 768 px and 1024 px
   during implementation.

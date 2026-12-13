@@ -1,7 +1,7 @@
 # Navigation and route map
 
-- Baseline: `marketplace-v2-baseline-2` · Status: **APPROVED and FROZEN 2026-12-13**
-- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-2 approved and frozen 2026-12-13.
+- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval**
+- Direction A (`Refined Marketplace`) approved 2026-12-13; baseline-4 is a candidate pending Product Owner approval.
 - Owner: UX/UI & Frontend Expert; route contract coordinated with the Solution Architect and Tech Lead.
 - The SPA is served at `/` with deep-link fallback to `index.html` (FEAT-002). The server remains the
   authorization enforcement point; hiding a route is not a security control.
@@ -38,16 +38,19 @@ focusable element on every page.
 | `/orders/:id` | Order detail, simulated payment, receipt confirmation, rating form, counterparty contact after payment | participant | USER+ | orders, auction win, buy-now | pay, cancel, confirm, rate, inquiry | FEAT-008, 009 |
 | `/inquiries` | Thread list by role | user | USER+ | account menu, listing detail | thread | FEAT-009 |
 | `/inquiries/:id` | Thread with messages and close action | participant | USER+ | inquiries, listing detail | send, close, order | FEAT-009 |
+| `/listings/:id/report` | Report a listing with a reason code | authenticated non-owner | USER+ | listing detail | submit, cancel | FEAT-010 |
 | `/moderation` | Report queue and comment moderation entry points | moderator | MODERATOR, ADMIN | header moderation link | report detail, hide, suspend, delete comment | FEAT-010, 014 |
 | `/moderation/reports/:id` | Report review and resolution | moderator | MODERATOR, ADMIN | queue | resolve, hide, suspend, delete comment | FEAT-010, 014 |
 | `/moderation/actions` | Moderation audit history | moderator | MODERATOR, ADMIN | moderation | filter | FEAT-010 |
-| `/admin` | Admin overview | admin | ADMIN | header admin link | users, banners, metrics | FEAT-004, 011, 012 |
+| `/admin` | Admin overview | admin | ADMIN | header admin link | users, categories, banners, metrics, audit, privacy | FEAT-004 |
 | `/admin/users` | User list and role editor | admin | ADMIN | admin overview | grant/revoke | FEAT-004 |
+| `/admin/categories` | Category table and editor | admin | ADMIN | admin overview | create/rename/reorder/deactivate | FEAT-004 |
 | `/admin/banners` | Banner list | admin | ADMIN | admin overview | create/edit/delete | FEAT-011 |
 | `/admin/banners/new`, `/admin/banners/:id/edit` | Banner editor | admin | ADMIN | banner list | save, cancel | FEAT-011 |
 | `/admin/banners/:id/stats` | Banner daily statistics | admin | ADMIN | banner list | back | FEAT-011 |
 | `/admin/metrics` | Business metrics dashboard | admin | ADMIN | admin overview | date range | FEAT-012 |
 | `/admin/audit` | Audit log query | admin | ADMIN | admin overview | filter | FEAT-012 |
+| `/admin/privacy` | Privacy request list | admin | ADMIN | admin overview | filter | FEAT-013 |
 | `/privacy` | Privacy overview and consent history | user | USER+ | account, footer | export, erasure | FEAT-013 |
 | `*` | Not found | anonymous | all | any bad link | home, catalog | FEAT-002 |
 

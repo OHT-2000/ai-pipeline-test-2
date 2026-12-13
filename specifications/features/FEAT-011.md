@@ -1,10 +1,11 @@
 # FEAT-011 — Marketing banner module
 
-- Baseline / revision: `marketplace-v2-baseline-2` / r2
+- Baseline / revision: `marketplace-v2-baseline-4` / r5
 - Specification status: **ready** (Q-008 answered 2026-12-11; Q-018 and Q-021 answered 2026-12-13:
   local media volume, aggregate anonymous total-click cap)
-- Business owner / source references: SRC-1 "basic marketing web banner module", "telemetry metrics"
-- Depends on (FEAT IDs): FEAT-004, FEAT-002
+- Business owner / source references: SRC-1 "basic marketing web banner module", "telemetry metrics";
+  SRC-2 banner administration; Q-008, Q-021
+- Depends on (FEAT IDs): FEAT-004, FEAT-002, FEAT-006
 - Requirement / RULE / NFR IDs: FR-1101…FR-1107, RULE-1101…RULE-1107, NFR-001, NFR-009, ADR-005, DB-022,
   DB-023
 
@@ -61,6 +62,13 @@ banner even if several are active.
   remain readable by an admin.
 - **AC-128** A banner with `maxClicks = 10` stops being returned by the public endpoint after the tenth
   counted click, and an eleventh click request returns `404` without a redirect.
+- **AC-223** `GET /admin/banners/{id}/stats?from=&to=` returns one row per UTC day in the inclusive range
+  with impressions and clicks, including zero days; an inverted or invalid range returns `400
+  MARKETPLACE_INVALID_FILTER` (FR-1106, RULE-1105).
+- **AC-224** The public slot returns banners ordered by ascending `priority` (lowest value first), with
+  newest-first as the tiebreaker; `HOME_HERO` returns at most one and the other slots at most three;
+  inactive, out-of-window, soft-deleted and cap-reached banners are excluded (FR-1103, FR-1107, RULE-1101,
+  RULE-1103, RULE-1106, RULE-1107).
 
 - **AC-126** The home, catalog and detail banner slots and the admin banner list/editor render at 1280x800 and 360x800 with image, alt text, target, slot, schedule and active state; the public slot renders nothing when no banner is active and at most one HOME_HERO; the admin editor shows validation and a preview; there is no horizontal overflow; axe reports no serious or critical violations.
 - **AC-127** A banner with an invalid target, short alt text or a bad window shows field-level errors and preserves values; a 403 shows the no-access state; a 409 version conflict offers reload; a deleted banner disappears from the public slot after the next fetch.
@@ -97,13 +105,25 @@ Discretion: impression de-duplication within a single page view, cache headers o
 | TEST-1105 | AC-124 | http target, short alt text | 400 |
 | TEST-1106 | AC-125 | soft delete then stats | not served, stats kept |
 | TEST-1107 | AC-128 | click to `maxClicks` then one more | not served; 404, no redirect |
-Checks: `backend-tests` = `mvn -B -f backend/pom.xml test -Dgroups=feature-011`;
-`frontend-tests` = `npm --prefix frontend run test -- --run src/features/banners`.
+| TEST-1108 | AC-126 | banner admin/public at 1280x800 and 360x800 | validation, alt text, empty slot, axe clean |
+| TEST-1109 | AC-127 | 400/403/409/413/503 and cap | mapped messages, preserved form, focus alert |
+| TEST-1110 | AC-223 | stats range with zero days; inverted range | one row per day; 400 |
+| TEST-1111 | AC-224 | multiple banners with priorities/ties; inactive/cap/soft-deleted | ascending priority then newest; excluded; max one hero, three others |
+Checks: `frontend-lint` = `npm --prefix frontend run lint`;
+`backend-tests` = `mvn -B -f backend/pom.xml test -Dgroups=feature-011`;
+`frontend-tests` = `npm --prefix frontend run test -- --run src/features/banners`;
+`frontend-typecheck` = `npm --prefix frontend run typecheck`;
+`frontend-build` = `npm --prefix frontend run build`;
+`frontend-browser` = `npm --prefix frontend run test:e2e`;
+`frontend-deps` = `npm --prefix frontend audit --audit-level=high`;
+`backend-deps` = `mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7`;
+`backend-static` = `mvn -B -f backend/pom.xml verify -DskipTests`;
+`backend-regression` = `mvn -B -f backend/pom.xml test -Dgroups=regression`.
 Prerequisites: JDK 21, Maven, Docker (PostgreSQL) and a writable media volume, Node 20+.
 
 ## 9. Definition of done
-AC-120…AC-128 verified; checks pass; no blocker/major findings; no cookie or identifier stored;
-no spec/plan edits.
+AC-120…AC-128, AC-223 and AC-224 verified; checks pass; no blocker/major findings; no cookie or identifier
+stored; no spec/plan edits.
 
 ## 10. Open questions and review status (PM)
 **Q-008 answered 2026-12-11**: admin CRUD, 3 slots, scheduling and aggregated impressions/clicks with no
@@ -116,6 +136,7 @@ AC-120…AC-125 and AC-128 stand; no third-party ad tags, so no additional priva
 
 - **UI impact:** `ui_required = true`.
 - **UX acceptance IDs:** AC-126, AC-127.
+- **Canonical references:** `specifications/ux-ui/design-system.md`, `design-tokens.json`, `component-library.md`, `interaction-patterns.md`, `form-standards.md`, `error-handling.md`, `accessibility.md`, `responsive-design.md`, `navigation.md`.
 - **Screens/routes:** public `BannerSlot` on `/`, `/catalog`, `/listings/:id`; `/admin/banners`, `/admin/banners/new`, `/admin/banners/:id/edit`, `/admin/banners/:id/stats`.
 - **Layout and copy:** hero 16:9 with a text overlay only if supplied in the image; side/detail slots 3:2; admin list with preview, slot, window, active, priority and click cap; editor fields Title, Image, Alt text, Target URL, Slot, Starts, Ends, Active, Priority, Max clicks (optional); copy "Alt text describes the campaign for screen-reader users." and "After the click cap is reached the banner stops showing."
 - **Components and tokens:** `BannerSlot`, `Card`, `FormField`, `Input`, `DateTimeInput`, `Select`, `Checkbox`, `FileUploader`, `Button`, `Alert`, `ErrorSummary`, `DataTable`.
