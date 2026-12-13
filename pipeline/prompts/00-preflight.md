@@ -1,0 +1,5 @@
+# Preflight — provjera okruženja
+
+Act as Software PM. Read AGENTS.md, the shared protocol, README-OPENHANDS.md and pipeline/native-development.md.
+Perform a read-only capability and repository preflight. Confirm repository root, current branch, Git status, existing project instructions and source inputs. Identify existing baseline and state format, without initializing or migrating state. Inspect the actual delegation tool and list available named specialists; verify that distinct reviewer sessions can really be invoked. Check Python, relevant build/test tools, browser automation and vision capabilities. Use safe synthetic data and non-destructive probes only. If a capability cannot be tested, mark it unverified; do not infer availability from files alone.
+If a plan exists, run python pipeline/runner/pipeline.py validate and report the actual result (a blocked starter placeholder is not an approved baseline). Identify missing prerequisites, approvals and the recommended next prompt. Do not edit project code, specs, state, install software, launch development or expose secrets.

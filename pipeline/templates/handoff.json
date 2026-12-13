@@ -1,0 +1,17 @@
+{
+  "handoff_id": "H-001",
+  "baseline_id": "draft-1",
+  "from_role": "software-pm",
+  "to_role": "business-analyst",
+  "feature_ids": [],
+  "source_paths": [],
+  "upstream_artifact_paths": [],
+  "requested_outputs": [],
+  "constraints": [],
+  "approved_decisions": [],
+  "open_questions": [],
+  "acceptance_conditions": [],
+  "returned_paths": [],
+  "provenance": "not-executed",
+  "status": "requested"
+}

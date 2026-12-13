@@ -1,0 +1,2 @@
+# Execution artifacts
+Plan schema v2 is immutable after approval. Runner owns `development-state.json`; Cloud native mode owns separate `native-progress.json`. Do not mix or silently migrate v1 state. Reports contain actual command and separate code-reviewer, reviewer (QA), and ux-reviewer (UI only) evidence by feature/attempt. Do not commit credentials, personal data or sensitive screenshots. See `pipeline/UPGRADE-v2.md`.

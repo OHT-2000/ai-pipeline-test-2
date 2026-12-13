@@ -1,0 +1,3 @@
+# Status & next feature
+
+Act as Software PM. Read the approved plan, actual execution state and report evidence. Determine whether native or external runner mode is active; never merge their state implicitly. In runner mode use python pipeline/runner/pipeline.py status and next if state exists. In native mode inspect development/native-progress.json and actual reports. Verify baseline identity, dependency satisfaction and evidence provenance; distinguish spec readiness from implementation completion. Report counts and feature IDs for done, eligible, waiting, running and blocked, exact reasons, unresolved decisions and next action. Do not infer completion from an agent message or test success alone. Do not change any files, reset state or implement.

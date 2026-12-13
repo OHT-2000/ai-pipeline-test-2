@@ -1,0 +1,20 @@
+{
+  "schema_version": 2,
+  "project": "REPLACE WITH PROJECT NAME",
+  "baseline_id": "draft-1",
+  "features": [
+    {
+      "id": "FEAT-001",
+      "name": "Placeholder \u2014 replace with real scope",
+      "specification": "specifications/features/FEAT-001.md",
+      "spec_status": "blocked",
+      "blocker_reason": "Template has not been populated or approved.",
+      "priority": 1,
+      "depends_on": [],
+      "acceptance_ids": [],
+      "checks": [],
+      "ui_required": false,
+      "ux_acceptance_ids": []
+    }
+  ]
+}

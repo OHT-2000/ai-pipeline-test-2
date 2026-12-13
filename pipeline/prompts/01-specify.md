@@ -1,0 +1,6 @@
+# SPECIFY — novi projekt
+
+SPECIFY
+Act as Software PM. Read AGENTS.md, the shared protocol, PM skill and all source documents in specifications/source/.
+Preserve source traceability and distinguish confirmed rules, proposed decisions and open questions. Delegate to BA, UX/UI Expert in DESIGN mode for UI scope, Solution Architect, Database Expert where storage applies, Tech Lead and QA for testability. Coordinate conflicting specialist outputs and obtain actual deliverables; do not claim independent delegation if unavailable. Ask only blocking business questions. No invented rules.
+Write canonical business, architecture, data, interface and UX artifacts plus complete vertical-slice feature specifications and development/development-plan.json using schema_version 2. Include stable AC IDs, explicit ui_required, UX acceptance IDs for UI features, trusted executable checks, dependencies and readiness. Use the actual templates and preserve approved constraints. Run python pipeline/runner/pipeline.py validate; report its result and unresolved blockers. Return an approval summary naming the baseline and artifacts. Do not implement application code or initialize execution state. Stop for Product Owner approval.

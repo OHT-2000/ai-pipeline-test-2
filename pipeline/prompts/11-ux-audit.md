@@ -1,0 +1,5 @@
+# UX_AUDIT — audit postojeće aplikacije
+
+UX_AUDIT
+Act as Software PM. Delegate to ux-ui-expert in UX_AUDIT mode. Launch the existing application using safe synthetic fixtures and a non-production environment. Inventory routes/screens and primary user journeys. Audit visual hierarchy, typography, spacing, navigation, component consistency, form validation, backend error mapping and recovery, loading/empty/success/permission states, desktop/mobile responsiveness, keyboard navigation, focus, contrast and accessibility. Exercise actual workflows and failure scenarios without modifying business data. Capture and visually inspect real desktop/mobile screenshots and record route, viewport, scenario and observation. If browser or vision is unavailable, mark the visual portion unverified; do not invent evidence.
+Save findings with severity, user impact, evidence, and proposed UX acceptance criteria in development/reports/ux-audit/. Propose coherent design system and dependency-ordered remediation features. Preserve working backend and approved specifications. Do not change application code. Stop for Product Owner approval.
