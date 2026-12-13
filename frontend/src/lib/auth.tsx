@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { apiClient } from './apiClient';
 import { authStore } from './authStore';
 import { hasRole as roleSatisfies, normalizeRoles, type Role } from './roles';
 import { useToast } from '../components/feedback/Toast';
@@ -78,6 +79,7 @@ export function AuthProvider({
 
   const signOut = useCallback(() => {
     showToast({ title: 'Signed out', variant: 'success' });
+    apiClient.reset();
     setPendingSignOut(true);
     navigate('/', { replace: true });
   }, [navigate, showToast]);

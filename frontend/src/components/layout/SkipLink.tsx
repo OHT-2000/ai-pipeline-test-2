@@ -9,7 +9,7 @@ export function SkipLink() {
           event.preventDefault();
           main.focus();
           main.scrollIntoView({ block: 'start' });
-          window.history.replaceState(null, '', '#main');
+          window.history.replaceState(window.history.state, '', '#main');
         }
       }}
     >
