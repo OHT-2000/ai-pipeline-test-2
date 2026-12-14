@@ -39,7 +39,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   updateUser: (user: AuthUser) => void;
-  signOut: () => void;
+  signOut: (redirectTo?: string) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -118,12 +118,12 @@ export function AuthProvider({
     setSession((current) => (current ? { ...current, user: toSessionUser(user) } : current));
   }, []);
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback((redirectTo = '/') => {
     showToast({ title: 'Signed out', variant: 'success' });
     apiClient.reset();
     void authApi.logout().catch(() => undefined);
     setPendingSignOut(true);
-    navigate('/', { replace: true });
+    navigate(redirectTo, { replace: true });
   }, [navigate, showToast]);
 
   useEffect(() => {
@@ -156,7 +156,7 @@ export function AuthProvider({
   // Clear the session only after the public home route is active, otherwise the
   // protected route guard races the sign-out navigation and redirects to login.
   useEffect(() => {
-    if (pendingSignOut && location.pathname === '/') {
+    if (pendingSignOut && (location.pathname === '/' || location.pathname === '/login')) {
       setPendingSignOut(false);
       setSession(null);
       authStore.clear();

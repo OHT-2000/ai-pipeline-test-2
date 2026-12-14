@@ -61,7 +61,7 @@ describe('password reset (AC-027, AC-036)', () => {
     await browser.type(screen.getByLabelText(/^Confirm new password/), 'Different-Horse-8!');
     await browser.click(screen.getByRole('button', { name: 'Save new password' }));
 
-    expect(await screen.findByText('The passwords do not match.')).toBeInTheDocument();
+    expect((await screen.findAllByText('The passwords do not match.')).length).toBeGreaterThan(0);
     expect(called).toBe(false);
   });
 

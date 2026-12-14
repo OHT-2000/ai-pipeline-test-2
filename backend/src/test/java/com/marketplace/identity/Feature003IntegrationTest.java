@@ -2,10 +2,13 @@ package com.marketplace.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.marketplace.identity.domain.SecureTokens;
 import com.marketplace.identity.infrastructure.MailStub;
 import com.marketplace.support.AbstractIntegrationTest;
 import com.marketplace.support.HttpTestClient;
 import com.marketplace.support.HttpTestClient.Response;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -139,6 +142,26 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         for (int attempt = 0; attempt < 5; attempt++) {
             assertThat(post("/api/v1/auth/login", loginBody(registered.email(), "Wrong-Password-9!")).status())
                     .isEqualTo(401);
+        }
+
+        Response locked = post("/api/v1/auth/login", loginBody(registered.email(), PASSWORD));
+
+        assertThat(locked.status()).isEqualTo(423);
+        assertThat(code(locked)).isEqualTo("MARKETPLACE_ACCOUNT_LOCKED");
+    }
+
+    @Test
+    @DisplayName("AC-024: the lockout window runs from the last failure, not from the current time")
+    void login_lockoutBoundaryUsesLastFailure() {
+        Registered registered = register(uniqueEmail());
+        jdbc.update("DELETE FROM login_attempt WHERE user_id = ?::uuid", registered.id());
+        String emailHash = SecureTokens.sha256Hex(registered.email());
+        for (int minutesAgo : new int[] {16, 13, 10, 7, 4}) {
+            jdbc.update("""
+                    INSERT INTO login_attempt (user_id, email_hash, ip_hash, success, attempted_at)
+                    VALUES (?::uuid, ?, 'test-ip', false, ?)
+                    """, registered.id(), emailHash,
+                    Timestamp.from(Instant.now().minusSeconds(minutesAgo * 60L)));
         }
 
         Response locked = post("/api/v1/auth/login", loginBody(registered.email(), PASSWORD));
@@ -356,6 +379,24 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
 
         assertThat(response.status()).isEqualTo(403);
         assertThat(code(response)).isEqualTo("MARKETPLACE_FORBIDDEN");
+    }
+
+    @Test
+    @DisplayName("AC-023: refresh accepts the request's own origin behind the proxy")
+    void refresh_acceptsSameOriginAndForwardedHost() {
+        Registered registered = register(uniqueEmail());
+        Map<String, String> sameOrigin = Map.of(
+                "Origin", "http://localhost:" + port,
+                "Cookie", registered.cookie());
+        assertThat(http.post("/api/v1/auth/refresh", "", sameOrigin).status()).isEqualTo(200);
+
+        Registered forwarded = register(uniqueEmail());
+        Map<String, String> forwardedOrigin = Map.of(
+                "Origin", "https://work-1.example.test",
+                "X-Forwarded-Host", "work-1.example.test",
+                "X-Forwarded-Proto", "https",
+                "Cookie", forwarded.cookie());
+        assertThat(http.post("/api/v1/auth/refresh", "", forwardedOrigin).status()).isEqualTo(200);
     }
 
     private Registered register(String email) {

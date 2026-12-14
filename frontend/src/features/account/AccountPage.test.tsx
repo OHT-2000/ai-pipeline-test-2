@@ -95,7 +95,6 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
       displayName: 'New Name',
       phone: '+491701234567',
       city: 'Berlin',
-      contactSharingEnabled: true,
     });
     expect(screen.getByRole('switch')).toBeChecked();
     expect(screen.getByText(/Sharing has been on since/)).toBeInTheDocument();
@@ -152,7 +151,6 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     expect(body).toEqual({
       displayName: 'Renamed Seller',
       city: 'Berlin',
-      contactSharingEnabled: false,
     });
   });
 

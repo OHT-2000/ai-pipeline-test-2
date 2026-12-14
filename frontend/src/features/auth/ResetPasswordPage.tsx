@@ -15,6 +15,7 @@ export function ResetPasswordPage() {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [correlationId, setCorrelationId] = useState<string | undefined>();
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -22,16 +23,21 @@ export function ResetPasswordPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setFieldErrors({});
+    const next: Record<string, string> = {};
     if (!token) {
       setError('This reset link is incomplete. Request a new one.');
       return;
     }
     if (!password) {
-      setError('Choose a new password.');
-      return;
+      next.password = 'Choose a new password.';
     }
     if (password !== confirmation) {
-      setError('The passwords do not match.');
+      next.confirmation = 'The passwords do not match.';
+    }
+    if (Object.keys(next).length > 0) {
+      setFieldErrors(next);
+      setError('Check the highlighted fields and try again.');
       return;
     }
     setBusy(true);
@@ -39,6 +45,14 @@ export function ResetPasswordPage() {
       await authApi.confirmPasswordReset(token, password);
       setDone(true);
     } catch (caught) {
+      const fieldErrors = isApiError(caught)
+        ? Object.fromEntries(
+            caught.violations
+              .filter((violation) => violation.field === 'newPassword' || violation.field === 'password')
+              .map((violation) => ['password', violation.message]),
+          )
+        : {};
+      setFieldErrors(fieldErrors);
       setError(isApiError(caught) ? caught.message : 'The password could not be changed. Try again.');
       setCorrelationId(isApiError(caught) ? caught.correlationId : undefined);
     } finally {
@@ -66,8 +80,16 @@ export function ResetPasswordPage() {
           Open the link from your reset email again, or request a new one.
         </Alert>
       ) : null}
-      {error ? (
-        <AuthErrorSummary title="Could not change password" message={error} correlationId={correlationId} />
+      {error || Object.keys(fieldErrors).length > 0 ? (
+        <AuthErrorSummary
+          title="Could not change password"
+          message={error ?? 'Check the highlighted fields and try again.'}
+          correlationId={correlationId}
+          items={Object.entries(fieldErrors).map(([field, message]) => ({
+            fieldId: field === 'confirmation' ? 'reset-confirmation' : 'reset-password',
+            message,
+          }))}
+        />
       ) : null}
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
         <FormField
@@ -75,6 +97,7 @@ export function ResetPasswordPage() {
           label="New password"
           required
           help="Use 12–128 characters with at least three of: lower case, upper case, number, symbol."
+          error={fieldErrors.password}
         >
           <PasswordInput
             id="reset-password"
@@ -82,18 +105,22 @@ export function ResetPasswordPage() {
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            invalid={Boolean(fieldErrors.password)}
             aria-describedby={fieldDescriptionIds('reset-password', {
               help: 'Use 12–128 characters with at least three of: lower case, upper case, number, symbol.',
+              error: fieldErrors.password,
             })}
           />
         </FormField>
-        <FormField id="reset-confirmation" label="Confirm new password" required>
+        <FormField id="reset-confirmation" label="Confirm new password" required error={fieldErrors.confirmation}>
           <PasswordInput
             id="reset-confirmation"
             name="confirmPassword"
             autoComplete="new-password"
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
+            invalid={Boolean(fieldErrors.confirmation)}
+            aria-describedby={fieldDescriptionIds('reset-confirmation', { error: fieldErrors.confirmation })}
           />
         </FormField>
         <Button type="submit" busy={busy}>

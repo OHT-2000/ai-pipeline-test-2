@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/ui/Alert';
 import { AppLink } from '../../components/ui/AppLink';
 import { Button } from '../../components/ui/Button';
@@ -8,12 +8,14 @@ import { PasswordInput } from '../../components/ui/PasswordInput';
 import { useToast } from '../../components/feedback/Toast';
 import { useAuth } from '../../lib/auth';
 import { isApiError } from '../../lib/errors';
+import { focusMainHeading } from '../../lib/focus';
 import { authApi, type ProfilePatch, type ProfileView } from '../auth/authApi';
 import { AuthErrorSummary } from '../auth/AuthErrorSummary';
 
 export function AccountPage() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, signOut } = useAuth();
   const { showToast } = useToast();
+  const initialFocusDone = useRef(false);
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -25,6 +27,7 @@ export function AccountPage() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileCorrelationId, setProfileCorrelationId] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
+  const [sharingBusy, setSharingBusy] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
@@ -56,6 +59,13 @@ export function AccountPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!loading && profile && !initialFocusDone.current) {
+      initialFocusDone.current = true;
+      focusMainHeading();
+    }
+  }, [loading, profile]);
+
   function applyProfile(view: ProfileView) {
     setProfile(view);
     setDisplayName(view.displayName);
@@ -76,7 +86,6 @@ export function AccountPage() {
     const patch: ProfilePatch = {
       displayName: displayName.trim(),
       city: city.trim(),
-      contactSharingEnabled: contactSharing,
     };
     const loadedPhone = profile?.phone ?? null;
     if (loadedPhone !== null || phone.trim() !== '') {
@@ -113,6 +122,31 @@ export function AccountPage() {
     }
   }
 
+  async function updateSharing(next: boolean) {
+    setProfileError(null);
+    setProfileCorrelationId(null);
+    setSharingBusy(true);
+    setContactSharing(next);
+    try {
+      const updated = await authApi.updateProfile({ contactSharingEnabled: next });
+      setProfile(updated);
+      setContactSharing(updated.contactSharingEnabled);
+      showToast({
+        title: updated.contactSharingEnabled ? 'Contact sharing enabled' : 'Contact sharing disabled',
+        description: updated.contactSharingEnabled
+          ? 'Your email and phone now appear on your active listings.'
+          : 'Your contact details are now private.',
+        variant: 'success',
+      });
+    } catch (error) {
+      setContactSharing(profile?.contactSharingEnabled ?? false);
+      setProfileError(isApiError(error) ? error.message : 'Your contact-sharing choice could not be saved. Try again.');
+      setProfileCorrelationId(isApiError(error) ? error.correlationId ?? null : null);
+    } finally {
+      setSharingBusy(false);
+    }
+  }
+
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPasswordError(null);
@@ -131,7 +165,8 @@ export function AccountPage() {
       setCurrentPassword('');
       setNewPassword('');
       setPasswordConfirmation('');
-      showToast({ title: 'Password changed', description: 'You have been signed out everywhere. Sign in with your new password.', variant: 'success' });
+      signOut('/login');
+      showToast({ title: 'Password changed', description: 'Sign in with your new password.', variant: 'success' });
     } catch (error) {
       setPasswordError(isApiError(error) ? error.message : 'The password could not be changed. Try again.');
       setPasswordCorrelationId(isApiError(error) ? error.correlationId ?? null : null);
@@ -163,9 +198,11 @@ export function AccountPage() {
   const sharingConsent = profile.consents.find((consent) => consent.type === 'CONTACT_SHARING');
   const sharingExplanation =
     'When this is on, your email and phone appear on your active listings. You can turn it off at any time.';
-  const sharingState = contactSharing
-    ? 'Your contact details are currently visible on your active listings.'
-    : 'Your contact details stay private. Only you can see them.';
+  const sharingState = sharingBusy
+    ? 'Saving your contact-sharing choice…'
+    : profile.contactSharingEnabled
+      ? 'Your contact details are currently visible on your active listings.'
+      : 'Your contact details stay private. Only you can see them.';
 
   return (
     <div className="mx-auto flex max-w-[640px] flex-col gap-8">
@@ -183,6 +220,10 @@ export function AccountPage() {
             title="Could not save profile"
             message={profileError ?? Object.values(profileErrors).join(' ')}
             correlationId={profileCorrelationId ?? undefined}
+            items={Object.entries(profileErrors).map(([field, message]) => ({
+              fieldId: field === 'displayName' ? 'account-name' : `account-${field}`,
+              message,
+            }))}
           />
         ) : null}
         <form className="flex flex-col gap-4" onSubmit={saveProfile} noValidate>
@@ -198,7 +239,13 @@ export function AccountPage() {
             />
           </FormField>
           <div className="grid gap-4 tablet:grid-cols-2">
-            <FormField id="account-phone" label="Phone" optional error={profileErrors.phone}>
+            <FormField
+              id="account-phone"
+              label="Phone"
+              optional
+              help={profile.phone === null ? 'Your phone stays hidden while contact sharing is off.' : undefined}
+              error={profileErrors.phone}
+            >
               <Input
                 id="account-phone"
                 name="phone"
@@ -207,6 +254,10 @@ export function AccountPage() {
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 invalid={Boolean(profileErrors.phone)}
+                aria-describedby={fieldDescriptionIds('account-phone', {
+                  help: profile.phone === null ? 'Your phone stays hidden while contact sharing is off.' : undefined,
+                  error: profileErrors.phone,
+                })}
               />
             </FormField>
             <FormField id="account-city" label="City" optional error={profileErrors.city}>
@@ -229,7 +280,8 @@ export function AccountPage() {
                 role="switch"
                 aria-checked={contactSharing}
                 checked={contactSharing}
-                onChange={(event) => setContactSharing(event.target.checked)}
+                disabled={sharingBusy}
+                onChange={(event) => void updateSharing(event.target.checked)}
                 className="mt-1 h-4 w-4"
               />
               <span>
@@ -286,6 +338,9 @@ export function AccountPage() {
               autoComplete="new-password"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
+              aria-describedby={fieldDescriptionIds('new-password', {
+                help: 'Use 12–128 characters with at least three of: lower case, upper case, number, symbol.',
+              })}
             />
           </FormField>
           <FormField id="confirm-password" label="Confirm new password" required>

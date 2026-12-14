@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Local mail stub (A-10). The token is logged for the developer instead of being emailed.
+ * Local mail stub (A-10). It keeps the last token for local tests and never logs it.
  */
 @Component
 public class MailStub implements ResetMailPort {
@@ -18,7 +18,7 @@ public class MailStub implements ResetMailPort {
     @Override
     public void passwordReset(String email, String token) {
         lastToken.set(token);
-        LOG.info("mail_stub password_reset token={}", token);
+        LOG.info("mail_stub password_reset queued");
     }
 
     /**

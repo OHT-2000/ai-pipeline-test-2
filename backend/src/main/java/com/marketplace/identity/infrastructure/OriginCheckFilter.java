@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,11 +41,39 @@ public class OriginCheckFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String origin = request.getHeader("Origin");
-        if (origin != null && !allowedOrigins.contains(origin)) {
+        if (origin != null && !allowedOrigins.contains(origin) && !isSameOrigin(request, origin)) {
             problems.write(request, response, DomainError.of(ErrorCode.MARKETPLACE_FORBIDDEN,
                     "Request origin is not allowed"));
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    private static boolean isSameOrigin(HttpServletRequest request, String origin) {
+        try {
+            URI parsed = URI.create(origin);
+            String forwardedProto = first(request.getHeader("X-Forwarded-Proto"));
+            String forwardedHost = first(request.getHeader("X-Forwarded-Host"));
+            String scheme = forwardedProto == null ? request.getScheme() : forwardedProto;
+            String host = forwardedHost == null ? request.getHeader("Host") : forwardedHost;
+            return parsed.getScheme() != null && parsed.getHost() != null && host != null
+                    && parsed.getScheme().equalsIgnoreCase(scheme)
+                    && (parsed.getHost() + portSuffix(parsed.getPort()))
+                            .equalsIgnoreCase(host);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private static String first(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        int comma = value.indexOf(',');
+        return (comma < 0 ? value : value.substring(0, comma)).trim();
+    }
+
+    private static String portSuffix(int port) {
+        return port < 0 || port == 80 || port == 443 ? "" : ":" + port;
     }
 }

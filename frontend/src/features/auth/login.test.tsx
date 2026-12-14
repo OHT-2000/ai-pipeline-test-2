@@ -88,6 +88,31 @@ describe('login (AC-024, AC-036)', () => {
     expect(screen.getByLabelText(/Email/)).toHaveValue('seller@example.test');
   });
 
+  it('disables submit and shows the delay for a rate-limited login', async () => {
+    server.use(
+      http.post('/api/v1/auth/login', () =>
+        HttpResponse.json(
+          { status: 429, code: 'MARKETPLACE_RATE_LIMITED', instance: 'corr-rate' },
+          {
+            status: 429,
+            headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '30' },
+          },
+        ),
+      ),
+    );
+    renderApp(['/login']);
+    const browser = userEvent.setup();
+
+    await browser.type(screen.getByLabelText(/Email/), 'seller@example.test');
+    await browser.type(screen.getByLabelText(/Password/), 'Correct-Horse-Battery-9!');
+    await browser.click(screen.getByRole('button', { name: 'Log in' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Try again in 30 seconds.');
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeDisabled();
+    expect(screen.getByLabelText(/Email/)).toHaveValue('seller@example.test');
+  });
+
   it('validates required fields before calling the API', async () => {
     let called = false;
     server.use(
@@ -101,8 +126,8 @@ describe('login (AC-024, AC-036)', () => {
 
     await browser.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByText('Enter your email address.')).toBeInTheDocument();
-    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+    expect((await screen.findAllByText('Enter your email address.')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Enter your password.').length).toBeGreaterThan(0);
     expect(called).toBe(false);
   });
 });

@@ -441,11 +441,14 @@ public class IdentityService {
     }
 
     private Optional<DomainError> lockoutError(String emailHash, Instant now) {
-        if (repository.consecutiveFailures(emailHash, now.minus(LOGIN_WINDOW)) < MAX_LOGIN_FAILURES) {
+        Optional<Instant> lastFailure = repository.lastFailure(emailHash);
+        if (lastFailure.isEmpty()) {
             return Optional.empty();
         }
-        Optional<Instant> lastFailure = repository.lastFailure(emailHash);
-        if (lastFailure.isPresent() && now.isBefore(lastFailure.get().plus(LOCK_DURATION))) {
+        Instant last = lastFailure.get();
+        boolean thresholdReached = repository.consecutiveFailures(emailHash, last.minus(LOGIN_WINDOW))
+                >= MAX_LOGIN_FAILURES;
+        if (thresholdReached && now.isBefore(last.plus(LOCK_DURATION))) {
             return Optional.of(DomainError.of(ErrorCode.MARKETPLACE_ACCOUNT_LOCKED,
                     "Too many failed logins; try again later"));
         }

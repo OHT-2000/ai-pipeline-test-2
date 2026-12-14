@@ -43,9 +43,8 @@ describe('registration (AC-020, AC-021, AC-022, AC-036)', () => {
     await fillRequiredFields(browser);
     await browser.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(
-      await screen.findByText('Accept the terms and privacy notice to create an account.'),
-    ).toBeInTheDocument();
+    expect((await screen.findAllByText('Accept the terms of use to create an account.')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Accept the privacy notice to create an account.').length).toBeGreaterThan(0);
     expect(called).toBe(false);
   });
 

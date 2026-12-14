@@ -92,7 +92,7 @@ export function Header({ sticky = false }: { sticky?: boolean }) {
               >
                 Privacy
               </AppLink>
-              <Button variant="secondary" onClick={signOut}>
+              <Button variant="secondary" onClick={() => signOut()}>
                 Log out
               </Button>
             </>
