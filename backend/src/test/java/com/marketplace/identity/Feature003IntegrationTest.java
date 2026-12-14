@@ -300,6 +300,17 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("AC-205: malformed bearer tokens return a uniform 401 problem")
+    void malformedBearer_returns401Problem() {
+        for (String token : new String[] {"a.b.@@@", "a.b.c", "a.b.%%%%"}) {
+            Response response = http.get("/api/v1/me", Map.of("Authorization", "Bearer " + token));
+            assertThat(response.status()).isEqualTo(401);
+            assertThat(response.contentType()).startsWith("application/problem+json");
+            assertThat(code(response)).isEqualTo("MARKETPLACE_UNAUTHENTICATED");
+        }
+    }
+
+    @Test
     @DisplayName("AC-171, AC-029: suspended and pending-deletion accounts are gated by status")
     void status_gatesLoginAndBearerAccess() {
         Registered suspended = register(uniqueEmail());

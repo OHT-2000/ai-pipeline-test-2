@@ -78,12 +78,12 @@ public class JwtAccessTokenIssuer implements AccessTokenIssuer {
         if (parts.length != 3) {
             return Optional.empty();
         }
-        byte[] expected = sign(parts[0] + "." + parts[1]);
-        byte[] actual = DECODER.decode(parts[2]);
-        if (!MessageDigest.isEqual(expected, actual)) {
-            return Optional.empty();
-        }
         try {
+            byte[] expected = sign(parts[0] + "." + parts[1]);
+            byte[] actual = DECODER.decode(parts[2]);
+            if (!MessageDigest.isEqual(expected, actual)) {
+                return Optional.empty();
+            }
             Map<String, Object> claims = objectMapper.readValue(DECODER.decode(parts[1]), MAP_TYPE);
             long expiresAt = ((Number) claims.get("exp")).longValue();
             if (expiresAt <= now.getEpochSecond()) {

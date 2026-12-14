@@ -85,6 +85,28 @@ describe('api client headers and mapping (AC-012, AC-014)', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('does not clear the session for a locally handled 401', async () => {
+    const onUnauthenticated = vi.fn();
+    const fetchImpl = vi.fn(async () =>
+      problemResponse(401, { code: 'MARKETPLACE_INVALID_CREDENTIALS', status: 401 }),
+    );
+    const client = createApiClient({ fetchImpl, getAccessToken: () => 'token-1', onUnauthenticated });
+
+    const error = (await client
+      .request('/me/password', {
+        method: 'PUT',
+        body: { currentPassword: 'wrong', newPassword: 'Correct-Horse-Battery-9!' },
+        retryOnUnauthorized: false,
+        suppressUnauthenticated: true,
+      })
+      .catch((reason: unknown) => reason)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe('MARKETPLACE_INVALID_CREDENTIALS');
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects absolute URLs before attaching a bearer token', async () => {
     const fetchImpl = vi.fn();
     const client = createApiClient({ fetchImpl, getAccessToken: () => 'secret-token' });

@@ -86,6 +86,8 @@ export const authApi = {
     return apiClient.request<void>('/me/password', {
       method: 'PUT',
       body: { currentPassword, newPassword },
+      retryOnUnauthorized: false,
+      suppressUnauthenticated: true,
     });
   },
 };

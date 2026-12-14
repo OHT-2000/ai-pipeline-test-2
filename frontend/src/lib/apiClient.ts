@@ -18,6 +18,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
   skipAuth?: boolean;
   retryOnUnauthorized?: boolean;
+  suppressUnauthenticated?: boolean;
 }
 
 export interface ApiClient {
@@ -180,7 +181,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         throw await parseProblem(retry);
       }
       response = retry;
-    } else if (response.status === 401 && !requestOptions.skipAuth) {
+    } else if (response.status === 401 && !requestOptions.skipAuth
+            && requestOptions.suppressUnauthenticated !== true) {
       handleUnauthenticated();
       throw await parseProblem(response);
     }

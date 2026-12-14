@@ -9,6 +9,7 @@ import { useToast } from '../../components/feedback/Toast';
 import { useAuth } from '../../lib/auth';
 import { isApiError } from '../../lib/errors';
 import { authApi, type ProfilePatch, type ProfileView } from '../auth/authApi';
+import { AuthErrorSummary } from '../auth/AuthErrorSummary';
 
 export function AccountPage() {
   const { user, updateUser } = useAuth();
@@ -22,11 +23,13 @@ export function AccountPage() {
   const [contactSharing, setContactSharing] = useState(false);
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileCorrelationId, setProfileCorrelationId] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordCorrelationId, setPasswordCorrelationId] = useState<string | null>(null);
   const [passwordBusy, setPasswordBusy] = useState(false);
 
   useEffect(() => {
@@ -65,16 +68,20 @@ export function AccountPage() {
     event.preventDefault();
     setProfileErrors({});
     setProfileError(null);
+    setProfileCorrelationId(null);
     if (!displayName.trim()) {
       setProfileErrors({ displayName: 'Enter your display name.' });
       return;
     }
     const patch: ProfilePatch = {
       displayName: displayName.trim(),
-      phone: phone.trim(),
       city: city.trim(),
       contactSharingEnabled: contactSharing,
     };
+    const loadedPhone = profile?.phone ?? null;
+    if (loadedPhone !== null || phone.trim() !== '') {
+      patch.phone = phone.trim();
+    }
     setProfileBusy(true);
     try {
       const updated = await authApi.updateProfile(patch);
@@ -96,8 +103,10 @@ export function AccountPage() {
         );
         setProfileErrors(fieldErrors);
         setProfileError(Object.keys(fieldErrors).length > 0 ? null : error.message);
+        setProfileCorrelationId(error.correlationId ?? null);
       } else {
         setProfileError('Your changes could not be saved. Try again.');
+        setProfileCorrelationId(null);
       }
     } finally {
       setProfileBusy(false);
@@ -107,6 +116,7 @@ export function AccountPage() {
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPasswordError(null);
+    setPasswordCorrelationId(null);
     if (!currentPassword || !newPassword) {
       setPasswordError('Enter your current password and a new password.');
       return;
@@ -124,6 +134,7 @@ export function AccountPage() {
       showToast({ title: 'Password changed', description: 'You have been signed out everywhere. Sign in with your new password.', variant: 'success' });
     } catch (error) {
       setPasswordError(isApiError(error) ? error.message : 'The password could not be changed. Try again.');
+      setPasswordCorrelationId(isApiError(error) ? error.correlationId ?? null : null);
     } finally {
       setPasswordBusy(false);
     }
@@ -131,7 +142,7 @@ export function AccountPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex max-w-[720px] flex-col gap-4">
+      <div className="mx-auto flex max-w-[640px] flex-col gap-4">
         <h1 className="text-3xl">Account</h1>
         <p role="status" className="text-text-muted">Loading your account…</p>
       </div>
@@ -140,7 +151,7 @@ export function AccountPage() {
 
   if (loadError || !profile) {
     return (
-      <div className="mx-auto flex max-w-[720px] flex-col gap-4">
+      <div className="mx-auto flex max-w-[640px] flex-col gap-4">
         <h1 className="text-3xl">Account</h1>
         <Alert variant="danger" title="Account unavailable">
           {loadError ?? 'Your profile could not be loaded.'}
@@ -157,7 +168,7 @@ export function AccountPage() {
     : 'Your contact details stay private. Only you can see them.';
 
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col gap-8">
+    <div className="mx-auto flex max-w-[640px] flex-col gap-8">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl">Account</h1>
         <p className="text-base text-text">
@@ -167,7 +178,13 @@ export function AccountPage() {
 
       <section aria-labelledby="profile-heading" className="flex flex-col gap-4">
         <h2 id="profile-heading" className="text-2xl">Profile</h2>
-        {profileError ? <Alert variant="danger" title="Could not save profile">{profileError}</Alert> : null}
+        {profileError || Object.keys(profileErrors).length > 0 ? (
+          <AuthErrorSummary
+            title="Could not save profile"
+            message={profileError ?? Object.values(profileErrors).join(' ')}
+            correlationId={profileCorrelationId ?? undefined}
+          />
+        ) : null}
         <form className="flex flex-col gap-4" onSubmit={saveProfile} noValidate>
           <FormField id="account-name" label="Display name" required error={profileErrors.displayName}>
             <Input
@@ -240,7 +257,13 @@ export function AccountPage() {
         <p className="text-sm text-text-muted">
           Changing your password signs out every session, including this one.
         </p>
-        {passwordError ? <Alert variant="danger" title="Could not change password">{passwordError}</Alert> : null}
+        {passwordError ? (
+          <AuthErrorSummary
+            title="Could not change password"
+            message={passwordError}
+            correlationId={passwordCorrelationId ?? undefined}
+          />
+        ) : null}
         <form className="flex flex-col gap-4" onSubmit={changePassword} noValidate>
           <FormField id="current-password" label="Current password" required>
             <PasswordInput
