@@ -147,9 +147,16 @@ public class JdbcIdentityRepository implements IdentityRepository {
     }
 
     @Override
-    public void replaceRefreshToken(UUID oldId, UUID newId, Instant revokedAt) {
-        jdbc.update("UPDATE refresh_token SET revoked_at = ?, replaced_by_id = ? WHERE id = ?",
-                ts(revokedAt), newId, oldId);
+    public boolean consumeRefreshToken(UUID oldId, UUID newId, Instant revokedAt) {
+        return jdbc.update("""
+                UPDATE refresh_token SET revoked_at = ?, replaced_by_id = ?
+                WHERE id = ? AND revoked_at IS NULL AND replaced_by_id IS NULL
+                """, ts(revokedAt), newId, oldId) == 1;
+    }
+
+    @Override
+    public void deleteRefreshToken(UUID id) {
+        jdbc.update("DELETE FROM refresh_token WHERE id = ?", id);
     }
 
     @Override

@@ -1,4 +1,4 @@
-package com.marketplace.identity.infrastructure;
+package com.marketplace.identity.api;
 
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;

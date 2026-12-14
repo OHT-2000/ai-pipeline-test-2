@@ -66,10 +66,10 @@ function readStubSession(): Session | null {
   };
 }
 
-function toSessionUser(user: AuthUser): SessionUser {
+function toSessionUser(user: { id: string; email?: string | null; displayName: string; roles: Role[]; status?: string }): SessionUser {
   return {
     id: user.id,
-    email: user.email,
+    email: user.email ?? undefined,
     displayName: user.displayName,
     roles: normalizeRoles(user.roles),
     status: user.status,

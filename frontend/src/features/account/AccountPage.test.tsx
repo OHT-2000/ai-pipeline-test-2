@@ -51,6 +51,11 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
     expect(screen.getByText(/seller@example.test/)).toBeInTheDocument();
     expect(screen.getByRole('switch')).not.toBeChecked();
+    expect(
+      screen.getByText(
+        'When this is on, your email and phone appear on your active listings. You can turn it off at any time.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Sharing has never been enabled.')).toBeInTheDocument();
   });
 

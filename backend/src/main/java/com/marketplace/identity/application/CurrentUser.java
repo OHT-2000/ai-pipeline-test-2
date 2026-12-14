@@ -1,4 +1,4 @@
-package com.marketplace.identity.infrastructure;
+package com.marketplace.identity.application;
 
 import com.marketplace.identity.domain.AccountStatus;
 import java.util.List;

@@ -11,7 +11,7 @@ import { isApiError } from '../../lib/errors';
 import { authApi, type ProfilePatch, type ProfileView } from '../auth/authApi';
 
 export function AccountPage() {
-  const { updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const { showToast } = useToast();
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,7 @@ export function AccountPage() {
       applyProfile(updated);
       updateUser({
         id: updated.id,
-        email: updated.email,
+        email: updated.email ?? user?.email ?? '',
         displayName: updated.displayName,
         roles: updated.roles,
         status: updated.status,
@@ -150,8 +150,10 @@ export function AccountPage() {
   }
 
   const sharingConsent = profile.consents.find((consent) => consent.type === 'CONTACT_SHARING');
-  const sharingDescription = contactSharing
-    ? 'When this is on, your email and phone appear on your active listings. You can turn it off at any time.'
+  const sharingExplanation =
+    'When this is on, your email and phone appear on your active listings. You can turn it off at any time.';
+  const sharingState = contactSharing
+    ? 'Your contact details are currently visible on your active listings.'
     : 'Your contact details stay private. Only you can see them.';
 
   return (
@@ -159,7 +161,7 @@ export function AccountPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl">Account</h1>
         <p className="text-base text-text">
-          Signed in as {profile.email}. Your roles: {profile.roles.join(', ')}.
+          Signed in as {profile.email ?? user?.email ?? 'your account'}. Your roles: {profile.roles.join(', ')}.
         </p>
       </div>
 
@@ -215,7 +217,8 @@ export function AccountPage() {
               />
               <span>
                 <span className="block font-medium">Share my contact details with trading partners</span>
-                <span className="block text-text-muted">{sharingDescription}</span>
+                <span className="block text-text-muted">{sharingExplanation}</span>
+                <span className="block text-text-muted">{sharingState}</span>
               </span>
             </label>
             <p className="text-sm text-text-muted">

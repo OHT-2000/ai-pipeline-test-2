@@ -4,9 +4,15 @@ import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.FieldViolation;
 import com.marketplace.platform.domain.Result;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Password policy from RULE-302.
@@ -16,11 +22,11 @@ public final class PasswordPolicy {
     public static final int MIN_LENGTH = 12;
     public static final int MAX_LENGTH = 128;
 
-    private static final Set<String> COMMON_PASSWORDS = Set.of(
-            "password123!", "password1234", "qwerty123456", "letmein12345", "welcome12345",
-            "admin1234567", "iloveyou1234", "monkey123456", "dragon123456", "football1234",
-            "baseball1234", "sunshine1234", "princess1234", "superman1234", "trustno1234",
-            "passw0rd1234", "changeme1234", "secret123456", "abc123456789", "1234567890ab");
+    private static final Set<String> COMMON_PASSWORDS = loadCommonPasswords();
+    private static final Set<String> COMMON_VARIANTS = Set.of(
+            "password12345!", "password1234!", "password123456", "password123456!",
+            "qwerty123456!", "letmein12345!", "welcome12345!", "admin1234567!",
+            "changeme12345", "iloveyou12345");
 
     private PasswordPolicy() {
     }
@@ -43,10 +49,29 @@ public final class PasswordPolicy {
         if (!localPart.isBlank() && password.equalsIgnoreCase(localPart)) {
             return weak("must not equal the email local part");
         }
-        if (COMMON_PASSWORDS.contains(password.toLowerCase(Locale.ROOT))) {
+        String normalized = password.toLowerCase(Locale.ROOT);
+        if (COMMON_PASSWORDS.contains(normalized) || COMMON_VARIANTS.contains(normalized)) {
             return weak("is too common");
         }
         return Result.ok(Boolean.TRUE);
+    }
+
+    private static Set<String> loadCommonPasswords() {
+        try (InputStream input = PasswordPolicy.class.getResourceAsStream("/common-passwords.txt")) {
+            if (input == null) {
+                throw new IllegalStateException("common-passwords.txt is missing");
+            }
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(input, StandardCharsets.UTF_8))) {
+                return reader.lines()
+                        .map(String::trim)
+                        .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                        .map(line -> line.toLowerCase(Locale.ROOT))
+                        .collect(Collectors.toUnmodifiableSet());
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Cannot load common-passwords.txt", ex);
+        }
     }
 
     private static int characterClasses(String password) {

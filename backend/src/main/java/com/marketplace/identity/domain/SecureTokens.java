@@ -1,4 +1,4 @@
-package com.marketplace.identity.infrastructure;
+package com.marketplace.identity.domain;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

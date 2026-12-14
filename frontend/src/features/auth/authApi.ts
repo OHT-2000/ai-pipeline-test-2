@@ -37,7 +37,7 @@ export interface ConsentView {
 
 export interface ProfileView {
   id: string;
-  email: string;
+  email: string | null;
   displayName: string;
   phone: string | null;
   city: string | null;

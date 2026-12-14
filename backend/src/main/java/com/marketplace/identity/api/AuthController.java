@@ -5,7 +5,6 @@ import com.marketplace.identity.application.ClientContext;
 import com.marketplace.identity.application.IdentityService;
 import com.marketplace.identity.application.LoginCommand;
 import com.marketplace.identity.application.RegistrationCommand;
-import com.marketplace.identity.infrastructure.AuthCookies;
 import com.marketplace.platform.domain.Result;
 import com.marketplace.platform.infrastructure.web.ProblemDetailsFactory;
 import jakarta.servlet.http.Cookie;
@@ -104,7 +103,9 @@ public class AuthController {
     }
 
     private static ClientContext client(HttpServletRequest request) {
-        return new ClientContext(request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
+        String forwarded = request.getHeader("X-Real-IP");
+        String ip = forwarded == null || forwarded.isBlank() ? request.getRemoteAddr() : forwarded;
+        return new ClientContext(ip, request.getHeader(HttpHeaders.USER_AGENT));
     }
 
     private static String refreshCookie(HttpServletRequest request) {

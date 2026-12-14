@@ -1,11 +1,13 @@
 package com.marketplace.identity.infrastructure;
 
+import com.marketplace.identity.application.AuthRateLimitPort;
 import com.marketplace.platform.domain.ClockPort;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -16,11 +18,12 @@ import org.springframework.stereotype.Component;
  * must replace this adapter with a shared store.
  */
 @Component
-public class AuthRateLimiter {
+public class AuthRateLimiter implements AuthRateLimitPort {
 
     private final boolean enabled;
     private final ClockPort clock;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
+    private final AtomicLong checks = new AtomicLong();
 
     public AuthRateLimiter(@Value("${marketplace.auth.rate-limit-enabled:true}") boolean enabled, ClockPort clock) {
         this.enabled = enabled;
@@ -35,14 +38,18 @@ public class AuthRateLimiter {
      * @param window window duration
      * @return retry-after seconds when limited, otherwise empty
      */
+    @Override
     public Optional<Long> check(String key, int limit, Duration window) {
         if (!enabled) {
             return Optional.empty();
         }
         long now = clock.now().toEpochMilli();
+        if ((checks.incrementAndGet() & 255L) == 0) {
+            windows.entrySet().removeIf(entry -> entry.getValue().expiresAt <= now);
+        }
         Window current = windows.compute(key, (ignored, existing) ->
-                existing == null || now - existing.startedAt >= window.toMillis()
-                        ? new Window(now) : existing);
+                existing == null || now >= existing.expiresAt
+                        ? new Window(now, now + window.toMillis()) : existing);
         if (current.count.incrementAndGet() > limit) {
             long retryAfter = Math.max(1L,
                     (current.startedAt + window.toMillis() - now + 999L) / 1000L);
@@ -54,10 +61,12 @@ public class AuthRateLimiter {
     private static final class Window {
 
         private final long startedAt;
+        private final long expiresAt;
         private final AtomicInteger count = new AtomicInteger();
 
-        private Window(long startedAt) {
+        private Window(long startedAt, long expiresAt) {
             this.startedAt = startedAt;
+            this.expiresAt = expiresAt;
         }
     }
 }

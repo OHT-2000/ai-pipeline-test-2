@@ -21,6 +21,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @Tag("feature-003")
+@Tag("regression")
 @DisplayName("FEAT-003: identity, sessions and contact-sharing consent")
 @TestPropertySource(properties = "marketplace.auth.rate-limit-enabled=false")
 class Feature003IntegrationTest extends AbstractIntegrationTest {
@@ -54,10 +55,17 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         assertThat(registered.response().status()).isEqualTo(201);
         JsonNode user = registered.body().get("user");
         assertThat(user.get("email").asText()).isEqualTo(registered.email());
-        assertThat(user.get("roles").toString()).contains("USER", "SELLER");
+        assertThat(objectMapper.convertValue(user.get("roles"), java.util.List.class))
+                .containsExactlyInAnyOrder("USER", "SELLER");
         assertThat(user.has("password")).isFalse();
         assertThat(user.has("passwordHash")).isFalse();
         assertThat(registered.response().body()).doesNotContain(PASSWORD);
+        String passwordHash = jdbc.queryForObject(
+                "SELECT password_hash FROM app_user WHERE id = ?::uuid", String.class, registered.id());
+        assertThat(passwordHash).startsWith("$argon2");
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM app_user WHERE id = ?::uuid", String.class, registered.id()))
+                .isEqualTo("ACTIVE");
         String cookie = registered.response().header("Set-Cookie");
         assertThat(cookie).contains("marketplace_refresh=", "HttpOnly", "SameSite=Lax",
                 "Path=/api/v1/auth", "Secure");
@@ -91,6 +99,13 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         Map<String, Object> localPart = registrationBody(email, email.split("@")[0]);
         assertThat(code(post("/api/v1/auth/register", localPart))).isEqualTo("MARKETPLACE_WEAK_PASSWORD");
 
+        Map<String, Object> common = registrationBody(uniqueEmail(), "PolniyPizdec0211");
+        assertThat(code(post("/api/v1/auth/register", common))).isEqualTo("MARKETPLACE_WEAK_PASSWORD");
+
+        Map<String, Object> commonVariant = registrationBody(uniqueEmail(), "Password12345!");
+        assertThat(code(post("/api/v1/auth/register", commonVariant)))
+                .isEqualTo("MARKETPLACE_WEAK_PASSWORD");
+
         Map<String, Object> noConsent = registrationBody(uniqueEmail(), PASSWORD);
         noConsent.put("acceptedTerms", false);
         Response missing = post("/api/v1/auth/register", noConsent);
@@ -105,7 +120,7 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
 
         Response success = post("/api/v1/auth/login", loginBody(registered.email(), PASSWORD));
         assertThat(success.status()).isEqualTo(200);
-        assertThat(success.body()).contains("expiresInSeconds");
+        assertThat(objectMapper.readTree(success.body()).get("expiresInSeconds").asInt()).isEqualTo(900);
         assertThat(success.header("Set-Cookie")).contains("marketplace_refresh=");
 
         Response wrongPassword = post("/api/v1/auth/login", loginBody(registered.email(), "Wrong-Password-9!"));
@@ -218,8 +233,8 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
 
         Response profile = http.get("/api/v1/me", auth);
         assertThat(profile.status()).isEqualTo(200);
-        assertThat(profile.body()).contains(registered.email(), "USER", "SELLER");
-        assertThat(profile.body()).doesNotContain("passwordHash");
+        assertThat(profile.body()).doesNotContain(registered.email(), "+491701234567", "passwordHash");
+        assertThat(profile.body()).contains("USER", "SELLER");
 
         Response updated = http.exchange("PATCH", "/api/v1/me", jsonAuth(auth),
                 json(Map.of("displayName", "New Name", "city", "Berlin")));
@@ -233,7 +248,8 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         Response enabled = http.exchange("PATCH", "/api/v1/me", jsonAuth(auth),
                 json(Map.of("contactSharingEnabled", true)));
         assertThat(enabled.status()).isEqualTo(200);
-        assertThat(enabled.body()).contains("contactSharingEnabled\":true", "CONTACT_SHARING");
+        assertThat(enabled.body()).contains("contactSharingEnabled\":true", "CONTACT_SHARING",
+                registered.email(), "+491701234567");
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM audit_log WHERE actor_id = ?::uuid AND action = 'CONTACT_SHARING_ENABLED'
                 """, Integer.class, registered.id())).isEqualTo(1);
@@ -242,6 +258,7 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
                 json(Map.of("contactSharingEnabled", false)));
         assertThat(disabled.status()).isEqualTo(200);
         assertThat(disabled.body()).contains("contactSharingEnabled\":false");
+        assertThat(disabled.body()).doesNotContain(registered.email(), "+491701234567");
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM consent_record WHERE user_id = ?::uuid AND consent_type = 'CONTACT_SHARING'
                   AND revoked_at IS NOT NULL
@@ -292,6 +309,9 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         assertThat(code(suspendedLogin)).isEqualTo("MARKETPLACE_ACCOUNT_SUSPENDED");
         Response suspendedMe = http.get("/api/v1/me", bearer(suspended.accessToken()));
         assertThat(suspendedMe.status()).isEqualTo(403);
+        Response suspendedRefresh = postWithCookie("/api/v1/auth/refresh", suspended.cookie());
+        assertThat(suspendedRefresh.status()).isEqualTo(403);
+        assertThat(code(suspendedRefresh)).isEqualTo("MARKETPLACE_ACCOUNT_SUSPENDED");
 
         Registered pending = register(uniqueEmail());
         jdbc.update("UPDATE app_user SET status = 'PENDING_DELETION' WHERE id = ?::uuid", pending.id());

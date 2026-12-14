@@ -35,7 +35,22 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/health", "/actuator/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/me/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/listings/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/listings/**").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/listings/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/listings/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/comments/**").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/comments/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/comments/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/media/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/media/**").authenticated()
+                        .requestMatchers("/api/v1/orders/**", "/api/v1/inquiries/**", "/api/v1/bids/**",
+                                "/api/v1/payments/**", "/api/v1/privacy/**", "/api/v1/reports/**",
+                                "/api/v1/notifications/**", "/api/v1/moderation/**").authenticated()
+                        // Unknown API paths stay anonymous so the error model can return 404;
+                        // sensitive namespaces are enumerated above rather than relying on anyRequest.
                         .anyRequest().permitAll())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, ex) ->

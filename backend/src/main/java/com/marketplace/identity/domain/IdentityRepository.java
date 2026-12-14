@@ -42,7 +42,9 @@ public interface IdentityRepository {
 
     void revokeRefreshToken(UUID id, Instant revokedAt);
 
-    void replaceRefreshToken(UUID oldId, UUID newId, Instant revokedAt);
+    boolean consumeRefreshToken(UUID oldId, UUID newId, Instant revokedAt);
+
+    void deleteRefreshToken(UUID id);
 
     void revokeFamily(UUID familyId, Instant revokedAt);
 

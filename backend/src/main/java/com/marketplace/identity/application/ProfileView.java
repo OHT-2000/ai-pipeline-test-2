@@ -8,9 +8,9 @@ import java.util.UUID;
  * Owner profile response (FR-307).
  *
  * @param id account id
- * @param email account email
+ * @param email account email; null when contact sharing is disabled (AC-028)
  * @param displayName display name
- * @param phone phone
+ * @param phone phone; null when contact sharing is disabled (AC-028)
  * @param city city
  * @param contactSharingEnabled sharing setting
  * @param roles effective roles
