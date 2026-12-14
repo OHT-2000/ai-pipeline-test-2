@@ -104,13 +104,15 @@ public class IdentityService {
             return Result.err(validation("Display name is invalid",
                     "displayName", "must be between 1 and 80 characters"));
         }
-        Optional<DomainError> profileError = validateOptionalProfile(command.phone(), command.city());
+        String phone = emptyToNull(trim(command.phone()));
+        String city = emptyToNull(trim(command.city()));
+        Optional<DomainError> profileError = validateOptionalProfile(phone, city);
         if (profileError.isPresent()) {
             return Result.err(profileError.get());
         }
         try {
             UUID userId = repository.insertAccount(email, passwordHasher.hash(command.password()),
-                    displayName, emptyToNull(trim(command.phone())), emptyToNull(trim(command.city())), now);
+                    displayName, phone, city, now);
             repository.addRole(userId, "SELLER", now);
             repository.insertConsent(userId, ConsentType.TERMS, command.termsVersion(), now, null, "WEB");
             repository.insertConsent(userId, ConsentType.PRIVACY, command.privacyVersion(), now, null, "WEB");
@@ -307,7 +309,7 @@ public class IdentityService {
         }
         repository.updatePasswordHash(account.get().id(), passwordHasher.hash(newPassword), now);
         repository.revokeAllRefreshTokens(account.get().id(), now);
-        repository.markResetTokenUsed(reset.id(), now);
+        repository.consumeResetTokens(account.get().id(), now);
         return Result.ok(Boolean.TRUE);
     }
 

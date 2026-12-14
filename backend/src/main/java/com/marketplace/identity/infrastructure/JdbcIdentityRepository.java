@@ -188,9 +188,11 @@ public class JdbcIdentityRepository implements IdentityRepository {
     }
 
     @Override
-    public void markResetTokenUsed(UUID id, Instant usedAt) {
-        jdbc.update("UPDATE password_reset_token SET used_at = ? WHERE id = ? AND used_at IS NULL",
-                ts(usedAt), id);
+    public void consumeResetTokens(UUID userId, Instant usedAt) {
+        jdbc.update("""
+                UPDATE password_reset_token SET used_at = ?
+                WHERE user_id = ? AND used_at IS NULL
+                """, ts(usedAt), userId);
     }
 
     @Override

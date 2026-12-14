@@ -54,7 +54,7 @@ public interface IdentityRepository {
 
     Optional<ResetToken> findResetToken(byte[] tokenHash);
 
-    void markResetTokenUsed(UUID id, Instant usedAt);
+    void consumeResetTokens(UUID userId, Instant usedAt);
 
     void recordLoginAttempt(UUID userId, String emailHash, String ipHash, boolean success, Instant at);
 

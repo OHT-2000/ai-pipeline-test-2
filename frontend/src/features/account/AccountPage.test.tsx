@@ -128,7 +128,7 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     expect(name).toHaveValue('Too long?');
   });
 
-  it('changes the password and confirms other sessions were signed out', async () => {
+  it('changes the password and confirms every session was signed out', async () => {
     let body: unknown;
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json(profile)),

@@ -121,7 +121,7 @@ export function AccountPage() {
       setCurrentPassword('');
       setNewPassword('');
       setPasswordConfirmation('');
-      showToast({ title: 'Password changed', description: 'Other sessions were signed out.', variant: 'success' });
+      showToast({ title: 'Password changed', description: 'You have been signed out everywhere. Sign in with your new password.', variant: 'success' });
     } catch (error) {
       setPasswordError(isApiError(error) ? error.message : 'The password could not be changed. Try again.');
     } finally {
@@ -238,7 +238,7 @@ export function AccountPage() {
       <section aria-labelledby="password-heading" className="flex flex-col gap-4">
         <h2 id="password-heading" className="text-2xl">Password</h2>
         <p className="text-sm text-text-muted">
-          Changing your password signs out your other sessions.
+          Changing your password signs out every session, including this one.
         </p>
         {passwordError ? <Alert variant="danger" title="Could not change password">{passwordError}</Alert> : null}
         <form className="flex flex-col gap-4" onSubmit={changePassword} noValidate>
