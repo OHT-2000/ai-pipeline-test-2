@@ -5,7 +5,7 @@
   "baseline_sha256": "feddc173361873163346e1d99f742c2d4fe7270aec4b10a8559db62dc4b57cbd",
   "branch": "feat-001-platform-foundation",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-13T23:09:36.497529+00:00",
+  "updated_at": "2026-12-14T08:08:38.584734+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -266,6 +266,78 @@
       "notes": [
         "AC-202 client half is fully verified; the server-side 403 half is deferred to FEAT-004 because this baseline has no role-gated endpoint. Recorded by both reviewers as a scope limitation, not a defect.",
         "Residual minor findings are hardening/copy/traceability items for later features; no blocker or major finding remains."
+      ]
+    },
+    "FEAT-003": {
+      "status": "in_progress",
+      "attempts": 1,
+      "attempt_dir": "development/reports/FEAT-003/native-attempt-0001",
+      "branch": "feat/FEAT-003-identity",
+      "base_commit": "3a1f375",
+      "candidate_sha": "88707a9fb727f5cec0d1cf42ecc02ac020006045",
+      "candidate_sha256": "ea5c25de0a5b1785dda1ed1ccc77c7ad3e933d505e823067a2f1cfdeea583464",
+      "started_at": "2026-12-14T08:08:38.584734+00:00",
+      "checks": {
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/backend-tests.log"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/backend-regression.log"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/backend-static.log"
+        },
+        "frontend-lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/frontend-lint.log"
+        },
+        "frontend-typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/frontend-typecheck.log"
+        },
+        "frontend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/frontend-tests.log"
+        },
+        "frontend-build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/frontend-build.log"
+        },
+        "frontend-browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/frontend-browser.log"
+        },
+        "frontend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/frontend-deps.log"
+        },
+        "compose-config": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/compose-config.log"
+        }
+      },
+      "history": [
+        {
+          "event": "candidate_committed",
+          "at": "2026-12-14T08:08:38.584734+00:00",
+          "attempt": 1,
+          "candidate_sha": "6dc2f8b3ba8682566252a632bbc55ed653240a82",
+          "candidate_sha256": "da9204b1b870c2ea94d4a5ae21ca8bb66405e41a6e2fa09fded307952f3df544"
+        },
+        {
+          "event": "candidate_repaired",
+          "at": "2026-12-14T08:11:51.566085+00:00",
+          "attempt": 1,
+          "candidate_sha": "88707a9fb727f5cec0d1cf42ecc02ac020006045",
+          "candidate_sha256": "ea5c25de0a5b1785dda1ed1ccc77c7ad3e933d505e823067a2f1cfdeea583464",
+          "reason": "Password reset now rejects non-active accounts."
+        }
+      ],
+      "notes": [
+        "Independent code/QA/UX reviewer conversations were not started in this invocation; same-session verification only."
       ]
     }
   }
