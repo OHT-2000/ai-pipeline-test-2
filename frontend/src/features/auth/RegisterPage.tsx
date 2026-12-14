@@ -88,6 +88,9 @@ export function RegisterPage() {
             )
             .map((violation) => [violation.field, violation.message]),
         );
+        if (error.code === 'MARKETPLACE_EMAIL_TAKEN' && Object.keys(fieldErrors).length === 0) {
+          fieldErrors.email = error.message;
+        }
         setErrors(fieldErrors);
         const delay = retryDelayFor(error);
         setRetrySeconds(delay);

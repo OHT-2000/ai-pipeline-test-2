@@ -20,7 +20,7 @@ const profile = {
   id: 'user-1',
   email: 'seller@example.test',
   displayName: 'Test Seller',
-  phone: '+491701234567',
+  phone: null,
   city: 'Berlin',
   contactSharingEnabled: false,
   roles: ['USER', 'SELLER'],
@@ -59,7 +59,7 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     expect(screen.getByText('Sharing has never been enabled.')).toBeInTheDocument();
   });
 
-  it('saves profile fields and the contact-sharing switch together', async () => {
+  it('keeps the phone when sharing is enabled and then saves the profile', async () => {
     let body: unknown;
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json(profile)),
@@ -68,6 +68,7 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
         return HttpResponse.json({
           ...profile,
           displayName: 'New Name',
+          phone: '+491701234567',
           contactSharingEnabled: true,
           consents: [
             ...profile.consents,
@@ -87,6 +88,7 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     const name = await screen.findByLabelText(/Display name/);
     await browser.clear(name);
     await browser.type(name, 'New Name');
+    await browser.type(screen.getByLabelText(/Phone/), '+491701234567');
     await browser.click(screen.getByRole('switch'));
     await browser.click(screen.getByRole('button', { name: 'Save profile' }));
 
@@ -128,6 +130,25 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     expect(summary).toHaveTextContent('Email or password is incorrect.');
     expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
     expect(screen.getByLabelText(/Current password/)).toHaveValue('wrong-password');
+  });
+
+  it('keeps a saved phone visible while sharing is off', async () => {
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...profile, phone: null })),
+      http.patch('/api/v1/me', () =>
+        HttpResponse.json({ ...profile, phone: null, displayName: 'Renamed Seller' }),
+      ),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    const phone = await screen.findByLabelText(/Phone/);
+    await browser.type(phone, '+491701234567');
+    await browser.click(screen.getByRole('button', { name: 'Save profile' }));
+
+    expect(await screen.findByText('Profile saved')).toBeInTheDocument();
+    expect(phone).toHaveValue('+491701234567');
+    expect(screen.getByText(/saved but hidden while contact sharing is off/)).toBeInTheDocument();
   });
 
   it('does not send a hidden phone field when sharing is off', async () => {

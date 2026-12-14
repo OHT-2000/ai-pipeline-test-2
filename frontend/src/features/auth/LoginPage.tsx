@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppLink } from '../../components/ui/AppLink';
+import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { FormField, fieldDescriptionIds } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -23,6 +24,7 @@ export function LoginPage() {
   const [correlationId, setCorrelationId] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [retrySeconds, setRetrySeconds] = useState(0);
+  const [blockedAccount, setBlockedAccount] = useState<'SUSPENDED' | 'PENDING_DELETION' | null>(null);
 
   useEffect(() => {
     if (retrySeconds <= 0) {
@@ -54,6 +56,14 @@ export function LoginPage() {
       navigate(returnTo ?? '/', { replace: true });
     } catch (error) {
       if (isApiError(error)) {
+        if (error.code === 'MARKETPLACE_ACCOUNT_SUSPENDED') {
+          setBlockedAccount('SUSPENDED');
+          return;
+        }
+        if (error.code === 'MARKETPLACE_ACCOUNT_PENDING_DELETION') {
+          setBlockedAccount('PENDING_DELETION');
+          return;
+        }
         const fieldErrors = Object.fromEntries(
           error.violations
             .filter((violation) => violation.field === 'email' || violation.field === 'password')
@@ -71,6 +81,30 @@ export function LoginPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (blockedAccount === 'SUSPENDED') {
+    return (
+      <div className="mx-auto flex max-w-[420px] flex-col gap-6">
+        <h1 className="text-3xl">Account suspended</h1>
+        <Alert variant="danger" title="This account is suspended">
+          Contact support if you believe this is a mistake. You cannot sign in until the suspension is lifted.
+        </Alert>
+        <AppLink to="/">Back to home</AppLink>
+      </div>
+    );
+  }
+
+  if (blockedAccount === 'PENDING_DELETION') {
+    return (
+      <div className="mx-auto flex max-w-[420px] flex-col gap-6">
+        <h1 className="text-3xl">Account scheduled for deletion</h1>
+        <Alert variant="warning" title="This account is pending deletion">
+          Review your deletion request and cancel it before signing in again.
+        </Alert>
+        <AppLink to="/privacy">Review and cancel deletion</AppLink>
+      </div>
+    );
   }
 
   return (

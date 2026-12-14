@@ -17,7 +17,7 @@ const profile = {
   id: 'e2e-user',
   email: 'seller@example.test',
   displayName: 'E2E Seller',
-  phone: '+491701234567',
+  phone: null,
   city: 'Berlin',
   contactSharingEnabled: false,
   roles: ['USER', 'SELLER'],

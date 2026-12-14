@@ -88,6 +88,48 @@ describe('login (AC-024, AC-036)', () => {
     expect(screen.getByLabelText(/Email/)).toHaveValue('seller@example.test');
   });
 
+  it('shows a full-page state for a suspended account', async () => {
+    server.use(
+      http.post('/api/v1/auth/login', () =>
+        HttpResponse.json(
+          { status: 403, code: 'MARKETPLACE_ACCOUNT_SUSPENDED', instance: 'corr-suspended' },
+          { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderApp(['/login']);
+    const browser = userEvent.setup();
+
+    await browser.type(screen.getByLabelText(/Email/), 'seller@example.test');
+    await browser.type(screen.getByLabelText(/Password/), 'Correct-Horse-Battery-9!');
+    await browser.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Account suspended' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
+  });
+
+  it('shows a full-page deletion state with a cancel path', async () => {
+    server.use(
+      http.post('/api/v1/auth/login', () =>
+        HttpResponse.json(
+          { status: 403, code: 'MARKETPLACE_ACCOUNT_PENDING_DELETION', instance: 'corr-pending' },
+          { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderApp(['/login']);
+    const browser = userEvent.setup();
+
+    await browser.type(screen.getByLabelText(/Email/), 'seller@example.test');
+    await browser.type(screen.getByLabelText(/Password/), 'Correct-Horse-Battery-9!');
+    await browser.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Account scheduled for deletion' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Review and cancel deletion' })).toHaveAttribute('href', '/privacy');
+  });
+
   it('disables submit and shows the delay for a rate-limited login', async () => {
     server.use(
       http.post('/api/v1/auth/login', () =>

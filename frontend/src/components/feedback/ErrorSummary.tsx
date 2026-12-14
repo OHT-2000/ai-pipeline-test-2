@@ -31,7 +31,7 @@ export function ErrorSummary({ title, message, correlationId, items = [] }: Erro
               <li key={item.fieldId}>
                 <a
                   href={`#${item.fieldId}`}
-                  className="underline underline-offset-2"
+                  className="text-text underline underline-offset-2"
                   onClick={(event) => {
                     event.preventDefault();
                     document.getElementById(item.fieldId)?.focus();

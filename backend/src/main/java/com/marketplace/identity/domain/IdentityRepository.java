@@ -56,6 +56,15 @@ public interface IdentityRepository {
 
     void consumeResetTokens(UUID userId, Instant usedAt);
 
+    /**
+     * Atomically marks one reset token as used.
+     *
+     * @param tokenId reset-token id
+     * @param usedAt consumption time
+     * @return true when this caller claimed the unused token
+     */
+    boolean claimResetToken(UUID tokenId, Instant usedAt);
+
     void recordLoginAttempt(UUID userId, String emailHash, String ipHash, boolean success, Instant at);
 
     int consecutiveFailures(String emailHash, Instant since);

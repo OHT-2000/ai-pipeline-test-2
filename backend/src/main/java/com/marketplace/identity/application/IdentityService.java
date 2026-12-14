@@ -47,6 +47,7 @@ public class IdentityService {
 
     private final IdentityRepository repository;
     private final PasswordHasher passwordHasher;
+    private final String dummyPasswordHash;
     private final AccessTokenIssuer tokens;
     private final AuthRateLimitPort rateLimiter;
     private final ResetMailPort mail;
@@ -56,6 +57,7 @@ public class IdentityService {
             AccessTokenIssuer tokens, AuthRateLimitPort rateLimiter, ResetMailPort mail, ClockPort clock) {
         this.repository = repository;
         this.passwordHasher = passwordHasher;
+        this.dummyPasswordHash = passwordHasher.hash("dummy-password-never-used");
         this.tokens = tokens;
         this.rateLimiter = rateLimiter;
         this.mail = mail;
@@ -154,11 +156,13 @@ public class IdentityService {
         }
         Optional<Account> found = repository.findAccountByEmail(email);
         if (found.isEmpty()) {
+            passwordHasher.matches(command.password(), dummyPasswordHash);
             repository.recordLoginAttempt(null, emailHash, ipHash, false, now);
             return Result.err(invalidCredentials());
         }
         Account account = found.get();
         if (account.status() == AccountStatus.DELETED) {
+            passwordHasher.matches(command.password(), dummyPasswordHash);
             repository.recordLoginAttempt(account.id(), emailHash, ipHash, false, now);
             return Result.err(invalidCredentials());
         }
@@ -307,9 +311,12 @@ public class IdentityService {
         if (!policy.isOk()) {
             return Result.err(policy.failure().orElseThrow());
         }
+        if (!repository.claimResetToken(reset.id(), now)) {
+            return Result.err(validation("Reset token is invalid or expired",
+                    "token", "must be a valid, unused reset token"));
+        }
         repository.updatePasswordHash(account.get().id(), passwordHasher.hash(newPassword), now);
         repository.revokeAllRefreshTokens(account.get().id(), now);
-        repository.consumeResetTokens(account.get().id(), now);
         return Result.ok(Boolean.TRUE);
     }
 

@@ -322,6 +322,11 @@
           <skipProvidedScope>false</skipProvidedScope>
           <skipTestScope>false</skipTestScope>
           <nvdValidForHours>24</nvdValidForHours>
+          <!-- CI pre-populates the NVD cache; avoid an unbounded unauthenticated download in checks. -->
+          <autoUpdate>false</autoUpdate>
+          <suppressionFiles>
+            <suppressionFile>${project.basedir}/config/dependency-check-suppressions.xml</suppressionFile>
+          </suppressionFiles>
         </configuration>
         <executions>
           <execution>

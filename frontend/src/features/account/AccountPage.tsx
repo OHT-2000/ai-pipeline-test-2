@@ -28,6 +28,7 @@ export function AccountPage() {
   const [profileCorrelationId, setProfileCorrelationId] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [sharingBusy, setSharingBusy] = useState(false);
+  const [phoneDirty, setPhoneDirty] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
@@ -70,6 +71,7 @@ export function AccountPage() {
     setProfile(view);
     setDisplayName(view.displayName);
     setPhone(view.phone ?? '');
+    setPhoneDirty(false);
     setCity(view.city ?? '');
     setContactSharing(view.contactSharingEnabled);
   }
@@ -94,7 +96,12 @@ export function AccountPage() {
     setProfileBusy(true);
     try {
       const updated = await authApi.updateProfile(patch);
+      const submittedPhone = phone;
       applyProfile(updated);
+      if (updated.phone === null && submittedPhone.trim() !== '') {
+        setPhone(submittedPhone);
+        setPhoneDirty(false);
+      }
       updateUser({
         id: updated.id,
         email: updated.email ?? user?.email ?? '',
@@ -131,6 +138,9 @@ export function AccountPage() {
       const updated = await authApi.updateProfile({ contactSharingEnabled: next });
       setProfile(updated);
       setContactSharing(updated.contactSharingEnabled);
+      if (next && !phoneDirty && updated.phone !== null) {
+        setPhone(updated.phone);
+      }
       showToast({
         title: updated.contactSharingEnabled ? 'Contact sharing enabled' : 'Contact sharing disabled',
         description: updated.contactSharingEnabled
@@ -243,7 +253,7 @@ export function AccountPage() {
               id="account-phone"
               label="Phone"
               optional
-              help={profile.phone === null ? 'Your phone stays hidden while contact sharing is off.' : undefined}
+              help={profile.phone === null ? 'Your phone is saved but hidden while contact sharing is off.' : undefined}
               error={profileErrors.phone}
             >
               <Input
@@ -252,10 +262,13 @@ export function AccountPage() {
                 type="tel"
                 autoComplete="tel"
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onChange={(event) => {
+                  setPhone(event.target.value);
+                  setPhoneDirty(true);
+                }}
                 invalid={Boolean(profileErrors.phone)}
                 aria-describedby={fieldDescriptionIds('account-phone', {
-                  help: profile.phone === null ? 'Your phone stays hidden while contact sharing is off.' : undefined,
+                  help: profile.phone === null ? 'Your phone is saved but hidden while contact sharing is off.' : undefined,
                   error: profileErrors.phone,
                 })}
               />
