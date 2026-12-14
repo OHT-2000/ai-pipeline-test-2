@@ -1,0 +1,15 @@
+.git
+.gitignore
+.agents
+development
+specifications
+pipeline
+build
+backend/target
+frontend/node_modules
+frontend/dist
+frontend/dist-e2e
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
+**/*.log

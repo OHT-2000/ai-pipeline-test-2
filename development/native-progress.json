@@ -5,7 +5,7 @@
   "baseline_sha256": "feddc173361873163346e1d99f742c2d4fe7270aec4b10a8559db62dc4b57cbd",
   "branch": "feat-001-platform-foundation",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-13T20:50:18.340246+00:00",
+  "updated_at": "2026-12-13T23:09:36.497529+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -84,6 +84,188 @@
         "Idempotency reservations left by a crash are not expired and can block retries until manual cleanup.",
         "Testcontainers 2.0.5 test adapter uses a test-scope shim with the third-party FQCN com.github.dockerjava.zerodep.ZerodepDockerHttpClient.",
         "Checkstyle/PMD remain focused subsets rather than full Google/best-practices rule sets."
+      ]
+    },
+    "FEAT-002": {
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-13T20:59:22.087225+00:00",
+          "attempt": 1,
+          "branch": "feat-002-frontend-shell",
+          "base_commit": "d6935cb"
+        },
+        {
+          "event": "candidate_committed",
+          "at": "2026-12-13T21:31:02.447940+00:00",
+          "attempt": 1,
+          "candidate_sha": "211ad62",
+          "candidate_sha256": "e38e1a16d9874898288e28313963004412153965b62a9a5bac31d0e3e6a73621",
+          "checks": {
+            "lint": 0,
+            "typecheck": 0,
+            "tests": 0,
+            "deps": 0,
+            "build": 0,
+            "browser": 0
+          }
+        },
+        {
+          "event": "candidate_repaired",
+          "at": "2026-12-13T21:43:31.064674+00:00",
+          "attempt": 2,
+          "candidate_sha": "e78023a",
+          "candidate_sha256": "1def523ed344a27e8c22034b6b184f7d46c89e60dfdc9995d28d5410419054ef",
+          "checks": {
+            "lint": 0,
+            "typecheck": 0,
+            "tests": 0,
+            "deps": 0,
+            "build": 0,
+            "browser": 0
+          }
+        },
+        {
+          "event": "candidate_repaired",
+          "at": "2026-12-13T22:00:33.667657+00:00",
+          "attempt": 3,
+          "candidate_sha": "41cb272",
+          "candidate_sha256": "fa5605c10d57c98871cbab1e0e113983735e963aa3b937013b520f63c89fcec4",
+          "checks": {
+            "lint": 0,
+            "typecheck": 0,
+            "tests": 0,
+            "deps": 0,
+            "build": 0,
+            "browser": 0
+          }
+        },
+        {
+          "event": "candidate_repaired",
+          "at": "2026-12-13T22:33:53.042179+00:00",
+          "attempt": 4,
+          "candidate_sha": "b1cd5cc",
+          "candidate_sha256": "23c2ebfaa13357dbbad4b5fc628f491cdedd5292602e840354e2b11acd29c8a4",
+          "checks": {
+            "lint": 0,
+            "typecheck": 0,
+            "tests": 0,
+            "deps": 0,
+            "build": 0,
+            "browser": 0
+          }
+        },
+        {
+          "event": "candidate_repaired",
+          "at": "2026-12-13T22:42:36.983473+00:00",
+          "attempt": 5,
+          "candidate_sha": "e605e0d",
+          "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+          "checks": {
+            "lint": 0,
+            "typecheck": 0,
+            "tests": 0,
+            "deps": 0,
+            "build": 0,
+            "browser": 0,
+            "backend-regression": 0
+          }
+        },
+        {
+          "event": "reviews_passed",
+          "at": "2026-12-13T23:09:36.497529+00:00",
+          "attempt": 5,
+          "candidate_sha": "e605e0d",
+          "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+          "verdicts": {
+            "code-reviewer": "pass",
+            "qa-reviewer": "pass",
+            "ux-ui-expert": "pass"
+          }
+        },
+        {
+          "event": "completed",
+          "at": "2026-12-13T23:09:36.497529+00:00",
+          "attempt": 5,
+          "candidate_sha": "e605e0d",
+          "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5"
+        }
+      ],
+      "status": "done",
+      "attempts": 5,
+      "attempt_dir": "development/reports/FEAT-002/native-attempt-0005",
+      "started_at": "2026-12-13T20:59:22.087225+00:00",
+      "branch": "feat-002-frontend-shell",
+      "base_commit": "d6935cb",
+      "candidate_sha": "e605e0d",
+      "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+      "checks": {
+        "lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-lint.log"
+        },
+        "typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-typecheck.log"
+        },
+        "tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-tests.log"
+        },
+        "deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-deps.log"
+        },
+        "build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-build.log"
+        },
+        "browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-browser.log"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-002/native-attempt-0005/checks/backend-regression.log"
+        }
+      },
+      "completed_at": "2026-12-13T23:09:36.497529+00:00",
+      "reviews": {
+        "code-reviewer": {
+          "path": "development/reports/FEAT-002/native-attempt-0005/code-reviewer.json",
+          "verdict": "pass",
+          "findings": 4
+        },
+        "qa-reviewer": {
+          "path": "development/reports/FEAT-002/native-attempt-0005/reviewer.json",
+          "verdict": "pass",
+          "findings": 5
+        },
+        "ux-ui-expert": {
+          "path": "development/reports/FEAT-002/native-attempt-0005/ux-reviewer.json",
+          "verdict": "pass",
+          "findings": 4
+        }
+      },
+      "gate": {
+        "candidate_sha": "e605e0d",
+        "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+        "verdict": "pass",
+        "checks": [
+          "lint",
+          "typecheck",
+          "tests",
+          "deps",
+          "build",
+          "browser",
+          "backend-regression",
+          "docker-build",
+          "docker-nginx-smoke"
+        ]
+      },
+      "notes": [
+        "AC-202 client half is fully verified; the server-side 403 half is deferred to FEAT-004 because this baseline has no role-gated endpoint. Recorded by both reviewers as a scope limitation, not a defect.",
+        "Residual minor findings are hardening/copy/traceability items for later features; no blocker or major finding remains."
       ]
     }
   }
