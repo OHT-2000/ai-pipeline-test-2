@@ -103,9 +103,33 @@ public class AuthController {
     }
 
     private static ClientContext client(HttpServletRequest request) {
+        String remote = request.getRemoteAddr();
         String forwarded = request.getHeader("X-Real-IP");
-        String ip = forwarded == null || forwarded.isBlank() ? request.getRemoteAddr() : forwarded;
+        String ip = isTrustedProxy(remote) && forwarded != null && !forwarded.isBlank()
+                ? forwarded : remote;
         return new ClientContext(ip, request.getHeader(HttpHeaders.USER_AGENT));
+    }
+
+    private static boolean isTrustedProxy(String address) {
+        if (address == null) {
+            return false;
+        }
+        if (address.equals("127.0.0.1") || address.equals("::1") || address.startsWith("fc")
+                || address.startsWith("fe80:")) {
+            return true;
+        }
+        String[] parts = address.split("\\.");
+        if (parts.length != 4) {
+            return false;
+        }
+        try {
+            int first = Integer.parseInt(parts[0]);
+            int second = Integer.parseInt(parts[1]);
+            return first == 10 || (first == 172 && second >= 16 && second <= 31)
+                    || (first == 192 && second == 168);
+        } catch (NumberFormatException ex) {
+            return false;
+        }
     }
 
     private static String refreshCookie(HttpServletRequest request) {

@@ -25,6 +25,15 @@ public interface IdentityRepository {
 
     void updatePasswordHash(UUID userId, String passwordHash, Instant now);
 
+    /**
+     * Cancels a pending erasure request by returning the account to ACTIVE.
+     *
+     * @param userId account id
+     * @param now transition time
+     * @return true when the account was pending deletion
+     */
+    boolean cancelDeletion(UUID userId, Instant now);
+
     void updateProfile(UUID userId, String displayName, String phone, String city,
             boolean contactSharingEnabled, Instant contactSharingUpdatedAt, Instant now);
 

@@ -10,6 +10,7 @@ import { useAuth } from '../../lib/auth';
 import { isApiError } from '../../lib/errors';
 import { safeReturnTo } from '../../lib/returnTo';
 import { formatWait, retryDelayFor } from '../../lib/retryAfter';
+import { authApi } from './authApi';
 import { AuthErrorSummary } from './AuthErrorSummary';
 
 export function LoginPage() {
@@ -25,6 +26,8 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [retrySeconds, setRetrySeconds] = useState(0);
   const [blockedAccount, setBlockedAccount] = useState<'SUSPENDED' | 'PENDING_DELETION' | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   useEffect(() => {
     if (retrySeconds <= 0) {
@@ -52,7 +55,11 @@ export function LoginPage() {
 
     setBusy(true);
     try {
-      await login(email.trim(), password);
+      const user = await login(email.trim(), password);
+      if (user.status === 'PENDING_DELETION') {
+        setBlockedAccount('PENDING_DELETION');
+        return;
+      }
       navigate(returnTo ?? '/', { replace: true });
     } catch (error) {
       if (isApiError(error)) {
@@ -71,8 +78,13 @@ export function LoginPage() {
         );
         setErrors(fieldErrors);
         const delay = retryDelayFor(error);
+        const wait = formatWait(delay);
         setRetrySeconds(delay);
-        setFormError(delay > 0 ? `${error.message} Try again in ${formatWait(delay)}.` : error.message);
+        setFormError(
+          delay > 0 && !error.message.includes(`Try again in ${wait}`)
+            ? `${error.message} Try again in ${wait}.`
+            : error.message,
+        );
         setCorrelationId(error.correlationId);
       } else {
         setFormError('Sign in failed. Try again.');
@@ -80,6 +92,22 @@ export function LoginPage() {
       }
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function cancelDeletion() {
+    setCancelError(null);
+    setCancelBusy(true);
+    try {
+      await authApi.cancelErasure();
+      setBlockedAccount(null);
+      navigate('/account', { replace: true });
+    } catch (error) {
+      setCancelError(
+        isApiError(error) ? error.message : 'The deletion request could not be cancelled. Try again.',
+      );
+    } finally {
+      setCancelBusy(false);
     }
   }
 
@@ -100,9 +128,20 @@ export function LoginPage() {
       <div className="mx-auto flex max-w-[420px] flex-col gap-6">
         <h1 className="text-3xl">Account scheduled for deletion</h1>
         <Alert variant="warning" title="This account is pending deletion">
-          Review your deletion request and cancel it before signing in again.
+          Your account is in the deletion grace period. Cancel the deletion to keep your account and
+          sign in normally.
         </Alert>
-        <AppLink to="/privacy">Review and cancel deletion</AppLink>
+        {cancelError ? (
+          <Alert variant="danger" title="Could not cancel deletion">
+            {cancelError}
+          </Alert>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-4">
+          <Button type="button" busy={cancelBusy} onClick={() => void cancelDeletion()}>
+            Cancel deletion
+          </Button>
+          <AppLink to="/">Back to home</AppLink>
+        </div>
       </div>
     );
   }

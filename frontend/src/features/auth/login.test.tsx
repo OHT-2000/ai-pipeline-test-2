@@ -108,16 +108,36 @@ describe('login (AC-024, AC-036)', () => {
     expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
   });
 
-  it('shows a full-page deletion state with a cancel path', async () => {
+  it('shows a full-page deletion state and cancels deletion for a pending account', async () => {
+    let cancelled = false;
     server.use(
       http.post('/api/v1/auth/login', () =>
-        HttpResponse.json(
-          { status: 403, code: 'MARKETPLACE_ACCOUNT_PENDING_DELETION', instance: 'corr-pending' },
-          { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
-        ),
+        HttpResponse.json({
+          user: { ...user, status: 'PENDING_DELETION' },
+          accessToken: 'access-pending',
+          expiresInSeconds: 900,
+        }),
+      ),
+      http.post('/api/v1/me/privacy/erasure/cancel', () => {
+        cancelled = true;
+        return HttpResponse.json({ status: 'ACTIVE' });
+      }),
+      http.get('/api/v1/me', () =>
+        HttpResponse.json({
+          id: 'user-1',
+          email: 'seller@example.test',
+          displayName: 'Test Seller',
+          phone: null,
+          city: null,
+          contactSharingEnabled: false,
+          roles: ['USER', 'SELLER'],
+          status: 'ACTIVE',
+          createdAt: '2026-01-01T00:00:00Z',
+          consents: [],
+        }),
       ),
     );
-    renderApp(['/login']);
+    const app = renderApp(['/login']);
     const browser = userEvent.setup();
 
     await browser.type(screen.getByLabelText(/Email/), 'seller@example.test');
@@ -127,7 +147,10 @@ describe('login (AC-024, AC-036)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Account scheduled for deletion' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Review and cancel deletion' })).toHaveAttribute('href', '/privacy');
+    await browser.click(screen.getByRole('button', { name: 'Cancel deletion' }));
+
+    await waitFor(() => expect(cancelled).toBe(true));
+    await waitFor(() => expect(app.getLocation().pathname).toBe('/account'));
   });
 
   it('disables submit and shows the delay for a rate-limited login', async () => {

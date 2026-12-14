@@ -90,4 +90,7 @@ export const authApi = {
       suppressUnauthenticated: true,
     });
   },
+  cancelErasure(): Promise<{ status: string }> {
+    return apiClient.post<{ status: string }>('/me/privacy/erasure/cancel', {});
+  },
 };

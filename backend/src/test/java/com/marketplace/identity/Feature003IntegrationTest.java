@@ -236,6 +236,26 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("AC-027: a successful reset invalidates other outstanding reset tokens")
+    void passwordReset_invalidatesOtherOutstandingTokens() {
+        Registered registered = register(uniqueEmail());
+        post("/api/v1/auth/password-reset/request", Map.of("email", registered.email()));
+        String first = mail.lastToken();
+        post("/api/v1/auth/password-reset/request", Map.of("email", registered.email()));
+        String second = mail.lastToken();
+        assertThat(first).isNotBlank();
+        assertThat(second).isNotBlank().isNotEqualTo(first);
+
+        Response confirm = post("/api/v1/auth/password-reset/confirm",
+                Map.of("token", first, "newPassword", "New-Correct-Horse-7!"));
+        assertThat(confirm.status()).isEqualTo(204);
+        Response stale = post("/api/v1/auth/password-reset/confirm",
+                Map.of("token", second, "newPassword", "Another-Password-8!"));
+        assertThat(stale.status()).isEqualTo(400);
+        assertThat(code(stale)).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+    }
+
+    @Test
     @DisplayName("AC-027: an expired reset token is rejected")
     void passwordReset_rejectsExpiredToken() {
         Registered registered = register(uniqueEmail());
@@ -358,6 +378,14 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         assertThat(pendingMe.status()).isEqualTo(403);
         assertThat(pendingMe.body()).contains("PENDING_DELETION");
         assertThat(postWithCookie("/api/v1/auth/refresh", pendingCookie).status()).isEqualTo(403);
+        Response cancelled = http.post("/api/v1/me/privacy/erasure/cancel", "{}", bearer(pendingToken));
+        assertThat(cancelled.status()).isEqualTo(200);
+        assertThat(cancelled.body()).contains("ACTIVE");
+        assertThat(jdbc.queryForObject("SELECT status FROM app_user WHERE id = ?::uuid",
+                String.class, pending.id())).isEqualTo("ACTIVE");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'ERASURE_CANCELLED' "
+                + "AND actor_id = ?::uuid", Integer.class, pending.id())).isEqualTo(1);
+        assertThat(http.get("/api/v1/me", bearer(pendingToken)).status()).isEqualTo(200);
         assertThat(postWithCookie("/api/v1/auth/logout", pendingCookie).status()).isEqualTo(204);
 
         Registered deleted = register(uniqueEmail());

@@ -84,6 +84,14 @@ public class JdbcIdentityRepository implements IdentityRepository {
     }
 
     @Override
+    public boolean cancelDeletion(UUID userId, Instant now) {
+        return jdbc.update("""
+                UPDATE app_user SET status = 'ACTIVE', updated_at = ?, version = version + 1
+                WHERE id = ? AND status = 'PENDING_DELETION'
+                """, ts(now), userId) == 1;
+    }
+
+    @Override
     public void updateProfile(UUID userId, String displayName, String phone, String city,
             boolean contactSharingEnabled, Instant contactSharingUpdatedAt, Instant now) {
         jdbc.update("""
