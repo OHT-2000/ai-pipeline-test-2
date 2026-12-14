@@ -37,7 +37,7 @@ export interface ConsentView {
 
 export interface ProfileView {
   id: string;
-  email: string;
+  email: string | null;
   displayName: string;
   phone: string | null;
   city: string | null;
@@ -86,6 +86,8 @@ export const authApi = {
     return apiClient.request<void>('/me/password', {
       method: 'PUT',
       body: { currentPassword, newPassword },
+      retryOnUnauthorized: false,
+      suppressUnauthenticated: true,
     });
   },
 };

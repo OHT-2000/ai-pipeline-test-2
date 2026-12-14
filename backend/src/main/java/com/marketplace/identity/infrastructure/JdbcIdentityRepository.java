@@ -147,9 +147,16 @@ public class JdbcIdentityRepository implements IdentityRepository {
     }
 
     @Override
-    public void replaceRefreshToken(UUID oldId, UUID newId, Instant revokedAt) {
-        jdbc.update("UPDATE refresh_token SET revoked_at = ?, replaced_by_id = ? WHERE id = ?",
-                ts(revokedAt), newId, oldId);
+    public boolean consumeRefreshToken(UUID oldId, UUID newId, Instant revokedAt) {
+        return jdbc.update("""
+                UPDATE refresh_token SET revoked_at = ?, replaced_by_id = ?
+                WHERE id = ? AND revoked_at IS NULL AND replaced_by_id IS NULL
+                """, ts(revokedAt), newId, oldId) == 1;
+    }
+
+    @Override
+    public void deleteRefreshToken(UUID id) {
+        jdbc.update("DELETE FROM refresh_token WHERE id = ?", id);
     }
 
     @Override
@@ -181,9 +188,19 @@ public class JdbcIdentityRepository implements IdentityRepository {
     }
 
     @Override
-    public void markResetTokenUsed(UUID id, Instant usedAt) {
-        jdbc.update("UPDATE password_reset_token SET used_at = ? WHERE id = ? AND used_at IS NULL",
-                ts(usedAt), id);
+    public boolean claimResetToken(UUID tokenId, Instant usedAt) {
+        return jdbc.update("""
+                UPDATE password_reset_token SET used_at = ?
+                WHERE id = ? AND used_at IS NULL
+                """, ts(usedAt), tokenId) == 1;
+    }
+
+    @Override
+    public void consumeResetTokens(UUID userId, Instant usedAt) {
+        jdbc.update("""
+                UPDATE password_reset_token SET used_at = ?
+                WHERE user_id = ? AND used_at IS NULL
+                """, ts(usedAt), userId);
     }
 
     @Override

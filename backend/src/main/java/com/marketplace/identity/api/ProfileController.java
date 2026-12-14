@@ -3,7 +3,7 @@ package com.marketplace.identity.api;
 import com.marketplace.identity.application.IdentityService;
 import com.marketplace.identity.application.ProfilePatch;
 import com.marketplace.identity.application.ProfileView;
-import com.marketplace.identity.infrastructure.CurrentUser;
+import com.marketplace.identity.application.CurrentUser;
 import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.Result;

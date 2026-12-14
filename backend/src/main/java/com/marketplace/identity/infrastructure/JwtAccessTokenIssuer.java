@@ -1,5 +1,6 @@
 package com.marketplace.identity.infrastructure;
 
+import com.marketplace.identity.application.AccessTokenIssuer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -19,7 +20,7 @@ import tools.jackson.databind.ObjectMapper;
  * Issues and validates HS256 access tokens (RULE-305, ADR-004).
  */
 @Component
-public class JwtAccessTokenIssuer {
+public class JwtAccessTokenIssuer implements AccessTokenIssuer {
 
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
@@ -46,6 +47,7 @@ public class JwtAccessTokenIssuer {
      * @param now issue time
      * @return signed compact JWT
      */
+    @Override
     public String issue(UUID userId, List<String> roles, int version, Instant now) {
         Map<String, Object> header = Map.of("alg", "HS256", "typ", "JWT");
         Map<String, Object> claims = Map.of(
@@ -76,12 +78,12 @@ public class JwtAccessTokenIssuer {
         if (parts.length != 3) {
             return Optional.empty();
         }
-        byte[] expected = sign(parts[0] + "." + parts[1]);
-        byte[] actual = DECODER.decode(parts[2]);
-        if (!MessageDigest.isEqual(expected, actual)) {
-            return Optional.empty();
-        }
         try {
+            byte[] expected = sign(parts[0] + "." + parts[1]);
+            byte[] actual = DECODER.decode(parts[2]);
+            if (!MessageDigest.isEqual(expected, actual)) {
+                return Optional.empty();
+            }
             Map<String, Object> claims = objectMapper.readValue(DECODER.decode(parts[1]), MAP_TYPE);
             long expiresAt = ((Number) claims.get("exp")).longValue();
             if (expiresAt <= now.getEpochSecond()) {
@@ -97,6 +99,7 @@ public class JwtAccessTokenIssuer {
         }
     }
 
+    @Override
     public long ttlSeconds() {
         return ttlSeconds;
     }

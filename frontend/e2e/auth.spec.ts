@@ -17,7 +17,7 @@ const profile = {
   id: 'e2e-user',
   email: 'seller@example.test',
   displayName: 'E2E Seller',
-  phone: '+491701234567',
+  phone: null,
   city: 'Berlin',
   contactSharingEnabled: false,
   roles: ['USER', 'SELLER'],
@@ -163,11 +163,17 @@ test.describe('identity flows (AC-020, AC-024, AC-027, AC-036)', () => {
   });
 
   test('the account page saves the contact-sharing switch and shows consent evidence', async ({ page }) => {
-    let patchBody: Record<string, unknown> = {};
+    let sharingBody: Record<string, unknown> = {};
+    let profileBody: Record<string, unknown> = {};
     await stubSession(page, ['USER', 'SELLER']);
     await page.route('**/api/v1/me', async (route) => {
       if (route.request().method() === 'PATCH') {
-        patchBody = (await route.request().postDataJSON()) as Record<string, unknown>;
+        const body = (await route.request().postDataJSON()) as Record<string, unknown>;
+        if ('contactSharingEnabled' in body) {
+          sharingBody = body;
+        } else {
+          profileBody = body;
+        }
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -196,11 +202,13 @@ test.describe('identity flows (AC-020, AC-024, AC-027, AC-036)', () => {
     const sharing = page.getByRole('switch', { name: /Share my contact details/ });
     await expect(sharing).not.toBeChecked();
     await sharing.check();
+    await expect(page.getByText('Contact sharing enabled')).toBeVisible();
+    expect(sharingBody).toEqual({ contactSharingEnabled: true });
+    await expect(sharing).toBeChecked();
+    await expect(page.getByText(/Sharing has been on since/)).toBeVisible();
     await page.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.getByText('Profile saved')).toBeVisible();
-    await expect(sharing).toBeChecked();
-    expect(patchBody).toMatchObject({ contactSharingEnabled: true });
-    await expect(page.getByText(/Sharing has been on since/)).toBeVisible();
+    expect(profileBody).not.toHaveProperty('contactSharingEnabled');
     await page.screenshot({ path: path.join(screenshotDir, 'account-sharing.png'), fullPage: true });
     await page.setViewportSize({ width: 360, height: 800 });
     await expectNoHorizontalOverflow(page);

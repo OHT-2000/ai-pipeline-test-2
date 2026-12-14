@@ -9,10 +9,7 @@ import com.marketplace.identity.domain.PasswordHasher;
 import com.marketplace.identity.domain.PasswordPolicy;
 import com.marketplace.identity.domain.RefreshToken;
 import com.marketplace.identity.domain.ResetToken;
-import com.marketplace.identity.infrastructure.AuthRateLimiter;
-import com.marketplace.identity.infrastructure.JwtAccessTokenIssuer;
-import com.marketplace.identity.infrastructure.MailStub;
-import com.marketplace.identity.infrastructure.SecureTokens;
+import com.marketplace.identity.domain.SecureTokens;
 import com.marketplace.platform.domain.ClockPort;
 import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
@@ -50,15 +47,17 @@ public class IdentityService {
 
     private final IdentityRepository repository;
     private final PasswordHasher passwordHasher;
-    private final JwtAccessTokenIssuer tokens;
-    private final AuthRateLimiter rateLimiter;
-    private final MailStub mail;
+    private final String dummyPasswordHash;
+    private final AccessTokenIssuer tokens;
+    private final AuthRateLimitPort rateLimiter;
+    private final ResetMailPort mail;
     private final ClockPort clock;
 
     public IdentityService(IdentityRepository repository, PasswordHasher passwordHasher,
-            JwtAccessTokenIssuer tokens, AuthRateLimiter rateLimiter, MailStub mail, ClockPort clock) {
+            AccessTokenIssuer tokens, AuthRateLimitPort rateLimiter, ResetMailPort mail, ClockPort clock) {
         this.repository = repository;
         this.passwordHasher = passwordHasher;
+        this.dummyPasswordHash = passwordHasher.hash("dummy-password-never-used");
         this.tokens = tokens;
         this.rateLimiter = rateLimiter;
         this.mail = mail;
@@ -107,13 +106,15 @@ public class IdentityService {
             return Result.err(validation("Display name is invalid",
                     "displayName", "must be between 1 and 80 characters"));
         }
-        Optional<DomainError> profileError = validateOptionalProfile(command.phone(), command.city());
+        String phone = emptyToNull(trim(command.phone()));
+        String city = emptyToNull(trim(command.city()));
+        Optional<DomainError> profileError = validateOptionalProfile(phone, city);
         if (profileError.isPresent()) {
             return Result.err(profileError.get());
         }
         try {
             UUID userId = repository.insertAccount(email, passwordHasher.hash(command.password()),
-                    displayName, emptyToNull(trim(command.phone())), emptyToNull(trim(command.city())), now);
+                    displayName, phone, city, now);
             repository.addRole(userId, "SELLER", now);
             repository.insertConsent(userId, ConsentType.TERMS, command.termsVersion(), now, null, "WEB");
             repository.insertConsent(userId, ConsentType.PRIVACY, command.privacyVersion(), now, null, "WEB");
@@ -155,11 +156,13 @@ public class IdentityService {
         }
         Optional<Account> found = repository.findAccountByEmail(email);
         if (found.isEmpty()) {
+            passwordHasher.matches(command.password(), dummyPasswordHash);
             repository.recordLoginAttempt(null, emailHash, ipHash, false, now);
             return Result.err(invalidCredentials());
         }
         Account account = found.get();
         if (account.status() == AccountStatus.DELETED) {
+            passwordHasher.matches(command.password(), dummyPasswordHash);
             repository.recordLoginAttempt(account.id(), emailHash, ipHash, false, now);
             return Result.err(invalidCredentials());
         }
@@ -224,7 +227,12 @@ public class IdentityService {
         UUID nextId = UUID.randomUUID();
         repository.insertRefreshToken(nextId, account.id(), current.familyId(), SecureTokens.sha256(raw),
                 now, now.plus(REFRESH_TTL));
-        repository.replaceRefreshToken(current.id(), nextId, now);
+        if (!repository.consumeRefreshToken(current.id(), nextId, now)) {
+            repository.deleteRefreshToken(nextId);
+            repository.revokeFamily(current.familyId(), now);
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_REFRESH_TOKEN,
+                    "Refresh token has already been used"));
+        }
         List<String> roles = effectiveRoles(account.id());
         String accessToken = tokens.issue(account.id(), roles, account.version(), now);
         return Result.ok(new AuthSession(toSummary(account, roles), accessToken, raw,
@@ -303,9 +311,12 @@ public class IdentityService {
         if (!policy.isOk()) {
             return Result.err(policy.failure().orElseThrow());
         }
+        if (!repository.claimResetToken(reset.id(), now)) {
+            return Result.err(validation("Reset token is invalid or expired",
+                    "token", "must be a valid, unused reset token"));
+        }
         repository.updatePasswordHash(account.get().id(), passwordHasher.hash(newPassword), now);
         repository.revokeAllRefreshTokens(account.get().id(), now);
-        repository.markResetTokenUsed(reset.id(), now);
         return Result.ok(Boolean.TRUE);
     }
 
@@ -409,8 +420,9 @@ public class IdentityService {
         List<ConsentSummary> consents = repository.findConsents(account.id()).stream()
                 .map(this::toConsent)
                 .toList();
-        return new ProfileView(account.id(), account.email(), account.displayName(), account.phone(),
-                account.city(), account.contactSharingEnabled(), effectiveRoles(account.id()),
+        boolean sharing = account.contactSharingEnabled();
+        return new ProfileView(account.id(), sharing ? account.email() : null, account.displayName(),
+                sharing ? account.phone() : null, account.city(), sharing, effectiveRoles(account.id()),
                 account.status().name(), account.createdAt(), consents);
     }
 
@@ -436,11 +448,14 @@ public class IdentityService {
     }
 
     private Optional<DomainError> lockoutError(String emailHash, Instant now) {
-        if (repository.consecutiveFailures(emailHash, now.minus(LOGIN_WINDOW)) < MAX_LOGIN_FAILURES) {
+        Optional<Instant> lastFailure = repository.lastFailure(emailHash);
+        if (lastFailure.isEmpty()) {
             return Optional.empty();
         }
-        Optional<Instant> lastFailure = repository.lastFailure(emailHash);
-        if (lastFailure.isPresent() && now.isBefore(lastFailure.get().plus(LOCK_DURATION))) {
+        Instant last = lastFailure.get();
+        boolean thresholdReached = repository.consecutiveFailures(emailHash, last.minus(LOGIN_WINDOW))
+                >= MAX_LOGIN_FAILURES;
+        if (thresholdReached && now.isBefore(last.plus(LOCK_DURATION))) {
             return Optional.of(DomainError.of(ErrorCode.MARKETPLACE_ACCOUNT_LOCKED,
                     "Too many failed logins; try again later"));
         }

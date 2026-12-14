@@ -2,10 +2,13 @@ package com.marketplace.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.marketplace.identity.domain.SecureTokens;
 import com.marketplace.identity.infrastructure.MailStub;
 import com.marketplace.support.AbstractIntegrationTest;
 import com.marketplace.support.HttpTestClient;
 import com.marketplace.support.HttpTestClient.Response;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -21,6 +24,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @Tag("feature-003")
+@Tag("regression")
 @DisplayName("FEAT-003: identity, sessions and contact-sharing consent")
 @TestPropertySource(properties = "marketplace.auth.rate-limit-enabled=false")
 class Feature003IntegrationTest extends AbstractIntegrationTest {
@@ -54,10 +58,17 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         assertThat(registered.response().status()).isEqualTo(201);
         JsonNode user = registered.body().get("user");
         assertThat(user.get("email").asText()).isEqualTo(registered.email());
-        assertThat(user.get("roles").toString()).contains("USER", "SELLER");
+        assertThat(objectMapper.convertValue(user.get("roles"), java.util.List.class))
+                .containsExactlyInAnyOrder("USER", "SELLER");
         assertThat(user.has("password")).isFalse();
         assertThat(user.has("passwordHash")).isFalse();
         assertThat(registered.response().body()).doesNotContain(PASSWORD);
+        String passwordHash = jdbc.queryForObject(
+                "SELECT password_hash FROM app_user WHERE id = ?::uuid", String.class, registered.id());
+        assertThat(passwordHash).startsWith("$argon2");
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM app_user WHERE id = ?::uuid", String.class, registered.id()))
+                .isEqualTo("ACTIVE");
         String cookie = registered.response().header("Set-Cookie");
         assertThat(cookie).contains("marketplace_refresh=", "HttpOnly", "SameSite=Lax",
                 "Path=/api/v1/auth", "Secure");
@@ -91,6 +102,13 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         Map<String, Object> localPart = registrationBody(email, email.split("@")[0]);
         assertThat(code(post("/api/v1/auth/register", localPart))).isEqualTo("MARKETPLACE_WEAK_PASSWORD");
 
+        Map<String, Object> common = registrationBody(uniqueEmail(), "PolniyPizdec0211");
+        assertThat(code(post("/api/v1/auth/register", common))).isEqualTo("MARKETPLACE_WEAK_PASSWORD");
+
+        Map<String, Object> commonVariant = registrationBody(uniqueEmail(), "Password12345!");
+        assertThat(code(post("/api/v1/auth/register", commonVariant)))
+                .isEqualTo("MARKETPLACE_WEAK_PASSWORD");
+
         Map<String, Object> noConsent = registrationBody(uniqueEmail(), PASSWORD);
         noConsent.put("acceptedTerms", false);
         Response missing = post("/api/v1/auth/register", noConsent);
@@ -105,7 +123,7 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
 
         Response success = post("/api/v1/auth/login", loginBody(registered.email(), PASSWORD));
         assertThat(success.status()).isEqualTo(200);
-        assertThat(success.body()).contains("expiresInSeconds");
+        assertThat(objectMapper.readTree(success.body()).get("expiresInSeconds").asInt()).isEqualTo(900);
         assertThat(success.header("Set-Cookie")).contains("marketplace_refresh=");
 
         Response wrongPassword = post("/api/v1/auth/login", loginBody(registered.email(), "Wrong-Password-9!"));
@@ -124,6 +142,26 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         for (int attempt = 0; attempt < 5; attempt++) {
             assertThat(post("/api/v1/auth/login", loginBody(registered.email(), "Wrong-Password-9!")).status())
                     .isEqualTo(401);
+        }
+
+        Response locked = post("/api/v1/auth/login", loginBody(registered.email(), PASSWORD));
+
+        assertThat(locked.status()).isEqualTo(423);
+        assertThat(code(locked)).isEqualTo("MARKETPLACE_ACCOUNT_LOCKED");
+    }
+
+    @Test
+    @DisplayName("AC-024: the lockout window runs from the last failure, not from the current time")
+    void login_lockoutBoundaryUsesLastFailure() {
+        Registered registered = register(uniqueEmail());
+        jdbc.update("DELETE FROM login_attempt WHERE user_id = ?::uuid", registered.id());
+        String emailHash = SecureTokens.sha256Hex(registered.email());
+        for (int minutesAgo : new int[] {16, 13, 10, 7, 4}) {
+            jdbc.update("""
+                    INSERT INTO login_attempt (user_id, email_hash, ip_hash, success, attempted_at)
+                    VALUES (?::uuid, ?, 'test-ip', false, ?)
+                    """, registered.id(), emailHash,
+                    Timestamp.from(Instant.now().minusSeconds(minutesAgo * 60L)));
         }
 
         Response locked = post("/api/v1/auth/login", loginBody(registered.email(), PASSWORD));
@@ -218,8 +256,8 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
 
         Response profile = http.get("/api/v1/me", auth);
         assertThat(profile.status()).isEqualTo(200);
-        assertThat(profile.body()).contains(registered.email(), "USER", "SELLER");
-        assertThat(profile.body()).doesNotContain("passwordHash");
+        assertThat(profile.body()).doesNotContain(registered.email(), "+491701234567", "passwordHash");
+        assertThat(profile.body()).contains("USER", "SELLER");
 
         Response updated = http.exchange("PATCH", "/api/v1/me", jsonAuth(auth),
                 json(Map.of("displayName", "New Name", "city", "Berlin")));
@@ -233,7 +271,8 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         Response enabled = http.exchange("PATCH", "/api/v1/me", jsonAuth(auth),
                 json(Map.of("contactSharingEnabled", true)));
         assertThat(enabled.status()).isEqualTo(200);
-        assertThat(enabled.body()).contains("contactSharingEnabled\":true", "CONTACT_SHARING");
+        assertThat(enabled.body()).contains("contactSharingEnabled\":true", "CONTACT_SHARING",
+                registered.email(), "+491701234567");
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM audit_log WHERE actor_id = ?::uuid AND action = 'CONTACT_SHARING_ENABLED'
                 """, Integer.class, registered.id())).isEqualTo(1);
@@ -242,6 +281,7 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
                 json(Map.of("contactSharingEnabled", false)));
         assertThat(disabled.status()).isEqualTo(200);
         assertThat(disabled.body()).contains("contactSharingEnabled\":false");
+        assertThat(disabled.body()).doesNotContain(registered.email(), "+491701234567");
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM consent_record WHERE user_id = ?::uuid AND consent_type = 'CONTACT_SHARING'
                   AND revoked_at IS NOT NULL
@@ -283,6 +323,17 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("AC-205: malformed bearer tokens return a uniform 401 problem")
+    void malformedBearer_returns401Problem() {
+        for (String token : new String[] {"a.b.@@@", "a.b.c", "a.b.%%%%"}) {
+            Response response = http.get("/api/v1/me", Map.of("Authorization", "Bearer " + token));
+            assertThat(response.status()).isEqualTo(401);
+            assertThat(response.contentType()).startsWith("application/problem+json");
+            assertThat(code(response)).isEqualTo("MARKETPLACE_UNAUTHENTICATED");
+        }
+    }
+
+    @Test
     @DisplayName("AC-171, AC-029: suspended and pending-deletion accounts are gated by status")
     void status_gatesLoginAndBearerAccess() {
         Registered suspended = register(uniqueEmail());
@@ -292,6 +343,9 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         assertThat(code(suspendedLogin)).isEqualTo("MARKETPLACE_ACCOUNT_SUSPENDED");
         Response suspendedMe = http.get("/api/v1/me", bearer(suspended.accessToken()));
         assertThat(suspendedMe.status()).isEqualTo(403);
+        Response suspendedRefresh = postWithCookie("/api/v1/auth/refresh", suspended.cookie());
+        assertThat(suspendedRefresh.status()).isEqualTo(403);
+        assertThat(code(suspendedRefresh)).isEqualTo("MARKETPLACE_ACCOUNT_SUSPENDED");
 
         Registered pending = register(uniqueEmail());
         jdbc.update("UPDATE app_user SET status = 'PENDING_DELETION' WHERE id = ?::uuid", pending.id());
@@ -325,6 +379,24 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
 
         assertThat(response.status()).isEqualTo(403);
         assertThat(code(response)).isEqualTo("MARKETPLACE_FORBIDDEN");
+    }
+
+    @Test
+    @DisplayName("AC-023: refresh accepts the request's own origin behind the proxy")
+    void refresh_acceptsSameOriginAndForwardedHost() {
+        Registered registered = register(uniqueEmail());
+        Map<String, String> sameOrigin = Map.of(
+                "Origin", "http://localhost:" + port,
+                "Cookie", registered.cookie());
+        assertThat(http.post("/api/v1/auth/refresh", "", sameOrigin).status()).isEqualTo(200);
+
+        Registered forwarded = register(uniqueEmail());
+        Map<String, String> forwardedOrigin = Map.of(
+                "Origin", "https://work-1.example.test",
+                "X-Forwarded-Host", "work-1.example.test",
+                "X-Forwarded-Proto", "https",
+                "Cookie", forwarded.cookie());
+        assertThat(http.post("/api/v1/auth/refresh", "", forwardedOrigin).status()).isEqualTo(200);
     }
 
     private Registered register(String email) {

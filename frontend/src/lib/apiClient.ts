@@ -18,6 +18,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
   skipAuth?: boolean;
   retryOnUnauthorized?: boolean;
+  suppressUnauthenticated?: boolean;
 }
 
 export interface ApiClient {
@@ -28,6 +29,14 @@ export interface ApiClient {
 }
 
 const DEFAULT_BASE_URL = '/api/v1';
+
+function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const seconds = Number.parseInt(value, 10);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+}
 
 function defaultCorrelationId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -100,16 +109,17 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
   async function parseProblem(response: Response): Promise<ApiError> {
     const correlationId = response.headers.get('X-Correlation-Id') ?? undefined;
+    const retryAfterSeconds = parseRetryAfter(response.headers.get('Retry-After'));
     const contentType = response.headers.get('Content-Type') ?? '';
     if (contentType.includes('json')) {
       try {
         const problem = (await response.json()) as ProblemDocument;
-        return problemToApiError(problem, response.status, correlationId);
+        return problemToApiError(problem, response.status, correlationId, retryAfterSeconds);
       } catch {
-        return new ApiError({ code: 'UNKNOWN', status: response.status, correlationId });
+        return new ApiError({ code: 'UNKNOWN', status: response.status, correlationId, retryAfterSeconds });
       }
     }
-    return new ApiError({ code: 'UNKNOWN', status: response.status, correlationId });
+    return new ApiError({ code: 'UNKNOWN', status: response.status, correlationId, retryAfterSeconds });
   }
 
   async function execute<T>(path: string, requestOptions: RequestOptions): Promise<T> {
@@ -180,7 +190,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         throw await parseProblem(retry);
       }
       response = retry;
-    } else if (response.status === 401 && !requestOptions.skipAuth) {
+    } else if (response.status === 401 && !requestOptions.skipAuth
+            && requestOptions.suppressUnauthenticated !== true) {
       handleUnauthenticated();
       throw await parseProblem(response);
     }

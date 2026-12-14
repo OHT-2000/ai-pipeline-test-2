@@ -42,7 +42,9 @@ public interface IdentityRepository {
 
     void revokeRefreshToken(UUID id, Instant revokedAt);
 
-    void replaceRefreshToken(UUID oldId, UUID newId, Instant revokedAt);
+    boolean consumeRefreshToken(UUID oldId, UUID newId, Instant revokedAt);
+
+    void deleteRefreshToken(UUID id);
 
     void revokeFamily(UUID familyId, Instant revokedAt);
 
@@ -52,7 +54,16 @@ public interface IdentityRepository {
 
     Optional<ResetToken> findResetToken(byte[] tokenHash);
 
-    void markResetTokenUsed(UUID id, Instant usedAt);
+    void consumeResetTokens(UUID userId, Instant usedAt);
+
+    /**
+     * Atomically marks one reset token as used.
+     *
+     * @param tokenId reset-token id
+     * @param usedAt consumption time
+     * @return true when this caller claimed the unused token
+     */
+    boolean claimResetToken(UUID tokenId, Instant usedAt);
 
     void recordLoginAttempt(UUID userId, String emailHash, String ipHash, boolean success, Instant at);
 

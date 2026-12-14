@@ -20,7 +20,7 @@ const profile = {
   id: 'user-1',
   email: 'seller@example.test',
   displayName: 'Test Seller',
-  phone: '+491701234567',
+  phone: null,
   city: 'Berlin',
   contactSharingEnabled: false,
   roles: ['USER', 'SELLER'],
@@ -51,10 +51,15 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
     expect(screen.getByText(/seller@example.test/)).toBeInTheDocument();
     expect(screen.getByRole('switch')).not.toBeChecked();
+    expect(
+      screen.getByText(
+        'When this is on, your email and phone appear on your active listings. You can turn it off at any time.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Sharing has never been enabled.')).toBeInTheDocument();
   });
 
-  it('saves profile fields and the contact-sharing switch together', async () => {
+  it('keeps the phone when sharing is enabled and then saves the profile', async () => {
     let body: unknown;
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json(profile)),
@@ -63,6 +68,7 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
         return HttpResponse.json({
           ...profile,
           displayName: 'New Name',
+          phone: '+491701234567',
           contactSharingEnabled: true,
           consents: [
             ...profile.consents,
@@ -82,6 +88,7 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     const name = await screen.findByLabelText(/Display name/);
     await browser.clear(name);
     await browser.type(name, 'New Name');
+    await browser.type(screen.getByLabelText(/Phone/), '+491701234567');
     await browser.click(screen.getByRole('switch'));
     await browser.click(screen.getByRole('button', { name: 'Save profile' }));
 
@@ -90,10 +97,82 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
       displayName: 'New Name',
       phone: '+491701234567',
       city: 'Berlin',
-      contactSharingEnabled: true,
     });
     expect(screen.getByRole('switch')).toBeChecked();
     expect(screen.getByText(/Sharing has been on since/)).toBeInTheDocument();
+  });
+
+  it('keeps the account page and shows a focused summary when the current password is wrong', async () => {
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json(profile)),
+      http.put('/api/v1/me/password', () =>
+        HttpResponse.json(
+          {
+            status: 401,
+            code: 'MARKETPLACE_INVALID_CREDENTIALS',
+            instance: 'corr-password',
+            title: 'Invalid credentials',
+            detail: 'Email or password is incorrect.',
+          },
+          { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    await browser.type(await screen.findByLabelText(/Current password/), 'wrong-password');
+    await browser.type(screen.getByLabelText(/^New password/), 'Correct-Horse-Battery-9!');
+    await browser.type(screen.getByLabelText(/Confirm new password/), 'Correct-Horse-Battery-9!');
+    await browser.click(screen.getByRole('button', { name: 'Change password' }));
+
+    const summary = await screen.findByRole('alert');
+    expect(summary).toHaveTextContent('Email or password is incorrect.');
+    expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Current password/)).toHaveValue('wrong-password');
+  });
+
+  it('keeps a saved phone visible while sharing is off', async () => {
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...profile, phone: null })),
+      http.patch('/api/v1/me', () =>
+        HttpResponse.json({ ...profile, phone: null, displayName: 'Renamed Seller' }),
+      ),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    const phone = await screen.findByLabelText(/Phone/);
+    await browser.type(phone, '+491701234567');
+    await browser.click(screen.getByRole('button', { name: 'Save profile' }));
+
+    expect(await screen.findByText('Profile saved')).toBeInTheDocument();
+    expect(phone).toHaveValue('+491701234567');
+    expect(screen.getByText(/saved but hidden while contact sharing is off/)).toBeInTheDocument();
+  });
+
+  it('does not send a hidden phone field when sharing is off', async () => {
+    let body: unknown;
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...profile, phone: null })),
+      http.patch('/api/v1/me', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...profile, phone: null, displayName: 'Renamed Seller' });
+      }),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    const name = await screen.findByLabelText(/Display name/);
+    await browser.clear(name);
+    await browser.type(name, 'Renamed Seller');
+    await browser.click(screen.getByRole('button', { name: 'Save profile' }));
+
+    expect(await screen.findByText('Profile saved')).toBeInTheDocument();
+    expect(body).toEqual({
+      displayName: 'Renamed Seller',
+      city: 'Berlin',
+    });
   });
 
   it('shows a field error from the API and keeps the entered value', async () => {
@@ -119,11 +198,11 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     await browser.type(name, 'Too long?');
     await browser.click(screen.getByRole('button', { name: 'Save profile' }));
 
-    expect(await screen.findByText('must be between 1 and 80 characters')).toBeInTheDocument();
+    expect((await screen.findAllByText('must be between 1 and 80 characters')).length).toBeGreaterThan(0);
     expect(name).toHaveValue('Too long?');
   });
 
-  it('changes the password and confirms other sessions were signed out', async () => {
+  it('changes the password and confirms every session was signed out', async () => {
     let body: unknown;
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json(profile)),

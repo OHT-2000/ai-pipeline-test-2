@@ -100,6 +100,7 @@ export interface ApiErrorInit {
   violations?: FieldViolation[];
   correlationId?: string;
   meta?: Record<string, unknown>;
+  retryAfterSeconds?: number;
 }
 
 export class ApiError extends Error {
@@ -108,6 +109,7 @@ export class ApiError extends Error {
   readonly violations: FieldViolation[];
   readonly correlationId?: string;
   readonly meta?: Record<string, unknown>;
+  readonly retryAfterSeconds?: number;
 
   constructor(init: ApiErrorInit) {
     super(init.message ?? messageForCode(init.code, init.status));
@@ -117,6 +119,7 @@ export class ApiError extends Error {
     this.violations = init.violations ?? [];
     this.correlationId = init.correlationId;
     this.meta = init.meta;
+    this.retryAfterSeconds = init.retryAfterSeconds;
   }
 }
 
@@ -187,6 +190,7 @@ export function problemToApiError(
   problem: ProblemDocument,
   status: number,
   correlationId?: string,
+  retryAfterSeconds?: number,
 ): ApiError {
   const code = typeof problem.code === 'string' && problem.code.length > 0 ? problem.code : 'UNKNOWN';
   return new ApiError({
@@ -196,5 +200,6 @@ export function problemToApiError(
     violations: violationsFrom(problem.errors),
     correlationId: typeof problem.instance === 'string' ? problem.instance : correlationId,
     meta: problem.meta,
+    retryAfterSeconds,
   });
 }

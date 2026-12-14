@@ -43,10 +43,35 @@ describe('registration (AC-020, AC-021, AC-022, AC-036)', () => {
     await fillRequiredFields(browser);
     await browser.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(
-      await screen.findByText('Accept the terms and privacy notice to create an account.'),
-    ).toBeInTheDocument();
+    expect((await screen.findAllByText('Accept the terms of use to create an account.')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Accept the privacy notice to create an account.').length).toBeGreaterThan(0);
     expect(called).toBe(false);
+  });
+
+  it('marks the email field when the address is already registered', async () => {
+    server.use(
+      http.post('/api/v1/auth/register', () =>
+        HttpResponse.json(
+          {
+            status: 409,
+            code: 'MARKETPLACE_EMAIL_TAKEN',
+            instance: 'corr-email',
+            errors: [],
+          },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderApp(['/register']);
+    const browser = userEvent.setup();
+
+    await fillRequiredFields(browser);
+    await browser.click(screen.getByLabelText(/I accept the terms of use/));
+    await browser.click(screen.getByLabelText(/I have read the privacy notice/));
+    await browser.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect((await screen.findAllByText('An account already uses this email. Sign in or use another email.')).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText(/Email/)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('registers with the accepted agreements and opens the account page', async () => {

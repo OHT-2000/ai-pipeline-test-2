@@ -32,10 +32,11 @@ CREATE TABLE app_user (
 CREATE INDEX idx_user_status ON app_user (status);
 CREATE INDEX idx_user_contact_sharing ON app_user (contact_sharing_enabled) WHERE contact_sharing_enabled;
 
--- Anonymous platform endpoints (health checks and test probes) use this stable id for
--- idempotency records. It has no usable password and cannot sign in.
-INSERT INTO app_user (id, email, password_hash, display_name, status)
-VALUES ('00000000-0000-0000-0000-000000000000', 'system+idempotency@invalid', '!', 'System', 'ACTIVE')
+-- Anonymous platform endpoints use this stable tombstone for idempotency records.
+-- It is not an active account, has no credentials and cannot sign in.
+INSERT INTO app_user (id, email, password_hash, display_name, status, anonymized_at)
+VALUES ('00000000-0000-0000-0000-000000000000', 'deleted+system-idempotency@invalid', NULL,
+        'Deleted user', 'DELETED', now())
 ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE user_role (

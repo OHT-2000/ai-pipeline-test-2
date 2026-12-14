@@ -1,5 +1,6 @@
 package com.marketplace.identity.infrastructure;
 
+import com.marketplace.identity.application.CurrentUser;
 import com.marketplace.identity.domain.Account;
 import com.marketplace.identity.domain.AccountStatus;
 import com.marketplace.identity.domain.IdentityRepository;
