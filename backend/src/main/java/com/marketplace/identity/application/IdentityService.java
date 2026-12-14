@@ -262,7 +262,7 @@ public class IdentityService {
             return Result.err(rateLimited(limited.get()));
         }
         repository.findAccountByEmail(normalized)
-                .filter(account -> account.status() != AccountStatus.DELETED)
+                .filter(account -> account.status() == AccountStatus.ACTIVE)
                 .ifPresent(account -> {
                     String raw = SecureTokens.opaqueToken();
                     repository.insertResetToken(UUID.randomUUID(), account.id(), SecureTokens.sha256(raw),
@@ -295,7 +295,7 @@ public class IdentityService {
         }
         ResetToken reset = found.get();
         Optional<Account> account = repository.findAccountById(reset.userId());
-        if (account.isEmpty()) {
+        if (account.isEmpty() || account.get().status() != AccountStatus.ACTIVE) {
             return Result.err(validation("Reset token is invalid or expired",
                     "token", "must be a valid, unused reset token"));
         }
