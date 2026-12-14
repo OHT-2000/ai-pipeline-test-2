@@ -317,6 +317,11 @@
         "compose-config": {
           "exit_code": 0,
           "log": "development/reports/FEAT-003/native-attempt-0001/checks/compose-config.log"
+        },
+        "backend-deps": {
+          "exit_code": 1,
+          "log": "development/reports/FEAT-003/native-attempt-0001/checks/backend-deps.log",
+          "status": "blocked"
         }
       },
       "history": [
@@ -337,7 +342,8 @@
         }
       ],
       "notes": [
-        "Independent code/QA/UX reviewer conversations were not started in this invocation; same-session verification only."
+        "Independent code/QA/UX reviewer conversations were not started in this invocation; same-session verification only.",
+        "Backend dependency scan blocked by a dependency-check false positive on testcontainers-postgresql; no suppression was added."
       ]
     }
   }
