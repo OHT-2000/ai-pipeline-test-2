@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '../../test/server';
+import { renderApp } from '../../test/render';
+import type { Session } from '../../lib/auth';
+
+const session: Session = {
+  user: {
+    id: 'user-1',
+    email: 'seller@example.test',
+    displayName: 'Test Seller',
+    roles: ['USER', 'SELLER'],
+  },
+  accessToken: 'access-1',
+};
+
+const profile = {
+  id: 'user-1',
+  email: 'seller@example.test',
+  displayName: 'Test Seller',
+  phone: '+491701234567',
+  city: 'Berlin',
+  contactSharingEnabled: false,
+  roles: ['USER', 'SELLER'],
+  status: 'ACTIVE',
+  createdAt: '2026-01-01T00:00:00Z',
+  consents: [
+    {
+      type: 'TERMS',
+      documentVersion: '2026-01-01',
+      grantedAt: '2026-01-01T00:00:00Z',
+      revokedAt: null,
+    },
+    {
+      type: 'PRIVACY',
+      documentVersion: '2026-01-01',
+      grantedAt: '2026-01-01T00:00:00Z',
+      revokedAt: null,
+    },
+  ],
+};
+
+describe('account page (AC-028, AC-206, AC-036)', () => {
+  it('loads the owner profile and shows contact sharing as off by default', async () => {
+    server.use(http.get('/api/v1/me', () => HttpResponse.json(profile)));
+    renderApp(['/account'], { session });
+
+    expect(await screen.findByLabelText(/Display name/)).toHaveValue('Test Seller');
+    expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
+    expect(screen.getByText(/seller@example.test/)).toBeInTheDocument();
+    expect(screen.getByRole('switch')).not.toBeChecked();
+    expect(screen.getByText('Sharing has never been enabled.')).toBeInTheDocument();
+  });
+
+  it('saves profile fields and the contact-sharing switch together', async () => {
+    let body: unknown;
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json(profile)),
+      http.patch('/api/v1/me', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          ...profile,
+          displayName: 'New Name',
+          contactSharingEnabled: true,
+          consents: [
+            ...profile.consents,
+            {
+              type: 'CONTACT_SHARING',
+              documentVersion: '1.0',
+              grantedAt: '2026-02-01T00:00:00Z',
+              revokedAt: null,
+            },
+          ],
+        });
+      }),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    const name = await screen.findByLabelText(/Display name/);
+    await browser.clear(name);
+    await browser.type(name, 'New Name');
+    await browser.click(screen.getByRole('switch'));
+    await browser.click(screen.getByRole('button', { name: 'Save profile' }));
+
+    expect(await screen.findByText('Profile saved')).toBeInTheDocument();
+    expect(body).toEqual({
+      displayName: 'New Name',
+      phone: '+491701234567',
+      city: 'Berlin',
+      contactSharingEnabled: true,
+    });
+    expect(screen.getByRole('switch')).toBeChecked();
+    expect(screen.getByText(/Sharing has been on since/)).toBeInTheDocument();
+  });
+
+  it('shows a field error from the API and keeps the entered value', async () => {
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json(profile)),
+      http.patch('/api/v1/me', () =>
+        HttpResponse.json(
+          {
+            status: 400,
+            code: 'MARKETPLACE_VALIDATION_FAILED',
+            instance: 'corr-profile',
+            errors: [{ field: 'displayName', message: 'must be between 1 and 80 characters' }],
+          },
+          { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    const name = await screen.findByLabelText(/Display name/);
+    await browser.clear(name);
+    await browser.type(name, 'Too long?');
+    await browser.click(screen.getByRole('button', { name: 'Save profile' }));
+
+    expect(await screen.findByText('must be between 1 and 80 characters')).toBeInTheDocument();
+    expect(name).toHaveValue('Too long?');
+  });
+
+  it('changes the password and confirms other sessions were signed out', async () => {
+    let body: unknown;
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json(profile)),
+      http.put('/api/v1/me/password', async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    await browser.type(await screen.findByLabelText(/Current password/), 'Old-Password-9!');
+    await browser.type(screen.getByLabelText(/^New password/), 'New-Correct-Horse-7!');
+    await browser.type(screen.getByLabelText(/^Confirm new password/), 'New-Correct-Horse-7!');
+    await browser.click(screen.getByRole('button', { name: 'Change password' }));
+
+    expect(await screen.findByText('Password changed')).toBeInTheDocument();
+    expect(body).toEqual({
+      currentPassword: 'Old-Password-9!',
+      newPassword: 'New-Correct-Horse-7!',
+    });
+  });
+
+  it('shows when contact sharing was turned off', async () => {
+    server.use(
+      http.get('/api/v1/me', () =>
+        HttpResponse.json({
+          ...profile,
+          consents: [
+            ...profile.consents,
+            {
+              type: 'CONTACT_SHARING',
+              documentVersion: '1.0',
+              grantedAt: '2026-01-02T00:00:00Z',
+              revokedAt: '2026-02-01T00:00:00Z',
+            },
+          ],
+        }),
+      ),
+    );
+    renderApp(['/account'], { session });
+
+    await waitFor(() => expect(screen.getByText(/Sharing was turned off on/)).toBeInTheDocument());
+  });
+});

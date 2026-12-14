@@ -1,14 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { apiClient } from './apiClient';
+import { authApi, type AuthResponse, type AuthUser, type RegisterInput } from '../features/auth/authApi';
 import { authStore } from './authStore';
 import { hasRole as roleSatisfies, normalizeRoles, type Role } from './roles';
 import { useToast } from '../components/feedback/Toast';
 
 export interface SessionUser {
   id: string;
+  email?: string;
   displayName: string;
   roles: Role[];
+  status?: string;
 }
 
 export interface Session {
@@ -33,6 +36,9 @@ interface AuthContextValue {
   roles: Role[];
   isAuthenticated: boolean;
   hasRole: (required: Role) => boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (input: RegisterInput) => Promise<void>;
+  updateUser: (user: AuthUser) => void;
   signOut: () => void;
 }
 
@@ -60,14 +66,26 @@ function readStubSession(): Session | null {
   };
 }
 
+function toSessionUser(user: AuthUser): SessionUser {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    roles: normalizeRoles(user.roles),
+    status: user.status,
+  };
+}
+
 export function AuthProvider({
   children,
-  initialSession = null,
+  initialSession,
 }: {
   children: ReactNode;
   initialSession?: Session | null;
 }) {
-  const [session, setSession] = useState<Session | null>(() => initialSession ?? readStubSession());
+  const [session, setSession] = useState<Session | null>(() =>
+    initialSession !== undefined ? initialSession : readStubSession(),
+  );
   const [pendingSignOut, setPendingSignOut] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -77,12 +95,63 @@ export function AuthProvider({
     authStore.setAccessToken(session?.accessToken ?? null);
   }, [session]);
 
+  const applyAuth = useCallback((auth: AuthResponse) => {
+    authStore.setAccessToken(auth.accessToken);
+    setSession({ user: toSessionUser(auth.user), accessToken: auth.accessToken });
+  }, []);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      applyAuth(await authApi.login(email, password));
+    },
+    [applyAuth],
+  );
+
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      applyAuth(await authApi.register(input));
+    },
+    [applyAuth],
+  );
+
+  const updateUser = useCallback((user: AuthUser) => {
+    setSession((current) => (current ? { ...current, user: toSessionUser(user) } : current));
+  }, []);
+
   const signOut = useCallback(() => {
     showToast({ title: 'Signed out', variant: 'success' });
     apiClient.reset();
+    void authApi.logout().catch(() => undefined);
     setPendingSignOut(true);
     navigate('/', { replace: true });
   }, [navigate, showToast]);
+
+  useEffect(() => {
+    if (initialSession !== undefined || import.meta.env.VITE_AUTH_STUB === 'true') {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const refreshed = await authApi.refresh();
+        if (!refreshed?.accessToken || cancelled) {
+          return;
+        }
+        authStore.setAccessToken(refreshed.accessToken);
+        const profile = await authApi.profile();
+        if (!cancelled) {
+          setSession({ user: toSessionUser(profile), accessToken: refreshed.accessToken });
+        }
+      } catch {
+        if (!cancelled) {
+          authStore.clear();
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialSession]);
 
   // Clear the session only after the public home route is active, otherwise the
   // protected route guard races the sign-out navigation and redirects to login.
@@ -102,9 +171,12 @@ export function AuthProvider({
       roles,
       isAuthenticated: session !== null,
       hasRole: (required: Role) => roleSatisfies(roles, required),
+      login,
+      register,
+      updateUser,
       signOut,
     };
-  }, [session, signOut]);
+  }, [session, login, register, updateUser, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

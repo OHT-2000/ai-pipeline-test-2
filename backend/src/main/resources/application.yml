@@ -57,6 +57,10 @@ marketplace:
   version: ${APP_VERSION:0.1.0}
   security:
     jwt-secret: ${JWT_SECRET:local-development-only-secret-not-for-production}
+  auth:
+    access-token-ttl-seconds: ${ACCESS_TOKEN_TTL_SECONDS:900}
+    rate-limit-enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
+    allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:12000,http://localhost:12001}
   media:
     root: ${MEDIA_ROOT:/data/media}
   http:
