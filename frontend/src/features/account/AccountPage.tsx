@@ -1,10 +1,289 @@
-import { PlaceholderPage } from '../../components/pages/PlaceholderPage';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Alert } from '../../components/ui/Alert';
+import { AppLink } from '../../components/ui/AppLink';
+import { Button } from '../../components/ui/Button';
+import { FormField, fieldDescriptionIds } from '../../components/ui/FormField';
+import { Input } from '../../components/ui/Input';
+import { PasswordInput } from '../../components/ui/PasswordInput';
+import { useToast } from '../../components/feedback/Toast';
+import { useAuth } from '../../lib/auth';
+import { isApiError } from '../../lib/errors';
+import { authApi, type ProfilePatch, type ProfileView } from '../auth/authApi';
 
 export function AccountPage() {
+  const { updateUser } = useAuth();
+  const { showToast } = useToast();
+  const [profile, setProfile] = useState<ProfileView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [contactSharing, setContactSharing] = useState(false);
+  const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    authApi
+      .profile()
+      .then((view) => {
+        if (!cancelled) {
+          applyProfile(view);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setLoadError(isApiError(error) ? error.message : 'Your profile could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function applyProfile(view: ProfileView) {
+    setProfile(view);
+    setDisplayName(view.displayName);
+    setPhone(view.phone ?? '');
+    setCity(view.city ?? '');
+    setContactSharing(view.contactSharingEnabled);
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfileErrors({});
+    setProfileError(null);
+    if (!displayName.trim()) {
+      setProfileErrors({ displayName: 'Enter your display name.' });
+      return;
+    }
+    const patch: ProfilePatch = {
+      displayName: displayName.trim(),
+      phone: phone.trim(),
+      city: city.trim(),
+      contactSharingEnabled: contactSharing,
+    };
+    setProfileBusy(true);
+    try {
+      const updated = await authApi.updateProfile(patch);
+      applyProfile(updated);
+      updateUser({
+        id: updated.id,
+        email: updated.email,
+        displayName: updated.displayName,
+        roles: updated.roles,
+        status: updated.status,
+      });
+      showToast({ title: 'Profile saved', variant: 'success' });
+    } catch (error) {
+      if (isApiError(error)) {
+        const fieldErrors = Object.fromEntries(
+          error.violations
+            .filter((violation) => ['displayName', 'phone', 'city'].includes(violation.field))
+            .map((violation) => [violation.field, violation.message]),
+        );
+        setProfileErrors(fieldErrors);
+        setProfileError(Object.keys(fieldErrors).length > 0 ? null : error.message);
+      } else {
+        setProfileError('Your changes could not be saved. Try again.');
+      }
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordError(null);
+    if (!currentPassword || !newPassword) {
+      setPasswordError('Enter your current password and a new password.');
+      return;
+    }
+    if (newPassword !== passwordConfirmation) {
+      setPasswordError('The new passwords do not match.');
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      await authApi.changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setPasswordConfirmation('');
+      showToast({ title: 'Password changed', description: 'Other sessions were signed out.', variant: 'success' });
+    } catch (error) {
+      setPasswordError(isApiError(error) ? error.message : 'The password could not be changed. Try again.');
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="mx-auto flex max-w-[720px] flex-col gap-4">
+        <h1 className="text-3xl">Account</h1>
+        <p role="status" className="text-text-muted">Loading your account…</p>
+      </div>
+    );
+  }
+
+  if (loadError || !profile) {
+    return (
+      <div className="mx-auto flex max-w-[720px] flex-col gap-4">
+        <h1 className="text-3xl">Account</h1>
+        <Alert variant="danger" title="Account unavailable">
+          {loadError ?? 'Your profile could not be loaded.'}
+        </Alert>
+      </div>
+    );
+  }
+
+  const sharingConsent = profile.consents.find((consent) => consent.type === 'CONTACT_SHARING');
+  const sharingDescription = contactSharing
+    ? 'When this is on, your email and phone appear on your active listings. You can turn it off at any time.'
+    : 'Your contact details stay private. Only you can see them.';
+
   return (
-    <PlaceholderPage
-      title="Account"
-      description="Profile, contact-sharing consent and password settings arrive with the account feature. This page is a shell placeholder."
-    />
+    <div className="mx-auto flex max-w-[720px] flex-col gap-8">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl">Account</h1>
+        <p className="text-base text-text">
+          Signed in as {profile.email}. Your roles: {profile.roles.join(', ')}.
+        </p>
+      </div>
+
+      <section aria-labelledby="profile-heading" className="flex flex-col gap-4">
+        <h2 id="profile-heading" className="text-2xl">Profile</h2>
+        {profileError ? <Alert variant="danger" title="Could not save profile">{profileError}</Alert> : null}
+        <form className="flex flex-col gap-4" onSubmit={saveProfile} noValidate>
+          <FormField id="account-name" label="Display name" required error={profileErrors.displayName}>
+            <Input
+              id="account-name"
+              name="displayName"
+              autoComplete="name"
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              invalid={Boolean(profileErrors.displayName)}
+              aria-describedby={fieldDescriptionIds('account-name', { error: profileErrors.displayName })}
+            />
+          </FormField>
+          <div className="grid gap-4 tablet:grid-cols-2">
+            <FormField id="account-phone" label="Phone" optional error={profileErrors.phone}>
+              <Input
+                id="account-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                invalid={Boolean(profileErrors.phone)}
+              />
+            </FormField>
+            <FormField id="account-city" label="City" optional error={profileErrors.city}>
+              <Input
+                id="account-city"
+                name="city"
+                autoComplete="address-level2"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                invalid={Boolean(profileErrors.city)}
+              />
+            </FormField>
+          </div>
+          <div className="flex flex-col gap-2 rounded-md border border-border p-4">
+            <label htmlFor="contact-sharing" className="flex items-start gap-3 text-sm text-text">
+              <input
+                id="contact-sharing"
+                name="contactSharingEnabled"
+                type="checkbox"
+                role="switch"
+                aria-checked={contactSharing}
+                checked={contactSharing}
+                onChange={(event) => setContactSharing(event.target.checked)}
+                className="mt-1 h-4 w-4"
+              />
+              <span>
+                <span className="block font-medium">Share my contact details with trading partners</span>
+                <span className="block text-text-muted">{sharingDescription}</span>
+              </span>
+            </label>
+            <p className="text-sm text-text-muted">
+              {sharingConsent?.revokedAt
+                ? `Sharing was turned off on ${new Date(sharingConsent.revokedAt).toLocaleDateString()}.`
+                : sharingConsent
+                  ? `Sharing has been on since ${new Date(sharingConsent.grantedAt).toLocaleDateString()}.`
+                  : 'Sharing has never been enabled.'}
+            </p>
+          </div>
+          <Button type="submit" busy={profileBusy}>
+            Save profile
+          </Button>
+        </form>
+      </section>
+
+      <section aria-labelledby="password-heading" className="flex flex-col gap-4">
+        <h2 id="password-heading" className="text-2xl">Password</h2>
+        <p className="text-sm text-text-muted">
+          Changing your password signs out your other sessions.
+        </p>
+        {passwordError ? <Alert variant="danger" title="Could not change password">{passwordError}</Alert> : null}
+        <form className="flex flex-col gap-4" onSubmit={changePassword} noValidate>
+          <FormField id="current-password" label="Current password" required>
+            <PasswordInput
+              id="current-password"
+              name="currentPassword"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+            />
+          </FormField>
+          <FormField
+            id="new-password"
+            label="New password"
+            required
+            help="Use 12–128 characters with at least three of: lower case, upper case, number, symbol."
+          >
+            <PasswordInput
+              id="new-password"
+              name="newPassword"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
+          </FormField>
+          <FormField id="confirm-password" label="Confirm new password" required>
+            <PasswordInput
+              id="confirm-password"
+              name="confirmPassword"
+              autoComplete="new-password"
+              value={passwordConfirmation}
+              onChange={(event) => setPasswordConfirmation(event.target.value)}
+            />
+          </FormField>
+          <Button type="submit" busy={passwordBusy}>
+            Change password
+          </Button>
+        </form>
+      </section>
+
+      <section aria-labelledby="privacy-heading" className="flex flex-col gap-2">
+        <h2 id="privacy-heading" className="text-2xl">Privacy</h2>
+        <p className="text-sm text-text-muted">
+          Request an export of your data or manage deletion from the privacy page.
+        </p>
+        <AppLink to="/privacy">Open privacy settings</AppLink>
+      </section>
+    </div>
   );
 }

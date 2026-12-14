@@ -30,7 +30,7 @@ const placeholder = (title: string, description: string) => (
   <PlaceholderPage title={title} description={description} />
 );
 
-export function createAppRoutes({ initialSession = null }: AppRouteOptions = {}): RouteObject[] {
+export function createAppRoutes({ initialSession }: AppRouteOptions = {}): RouteObject[] {
   return [
     {
       path: '/',

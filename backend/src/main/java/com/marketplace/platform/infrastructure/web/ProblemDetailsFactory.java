@@ -28,6 +28,9 @@ public class ProblemDetailsFactory {
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON);
         if (error.status() == HttpStatus.SERVICE_UNAVAILABLE.value()) {
             builder.header(HttpHeaders.RETRY_AFTER, "5");
+        } else if (error.status() == HttpStatus.TOO_MANY_REQUESTS.value()
+                && error.meta().containsKey("retryAfterSeconds")) {
+            builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(error.meta().get("retryAfterSeconds")));
         }
         return builder.body(document(error, correlationId));
     }

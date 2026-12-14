@@ -5,7 +5,7 @@ import { AuthProvider, type Session } from '../lib/auth';
 import { ThemeProvider } from '../lib/theme';
 import { ToastProvider } from '../components/feedback/Toast';
 
-export function RootProviders({ initialSession = null }: { initialSession?: Session | null }) {
+export function RootProviders({ initialSession }: { initialSession?: Session | null }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
