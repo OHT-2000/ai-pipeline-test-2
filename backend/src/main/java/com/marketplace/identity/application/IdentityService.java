@@ -44,7 +44,6 @@ public class IdentityService {
     private static final Pattern PHONE = Pattern.compile("^\\+?[0-9][0-9 ()-]{5,19}$");
     private static final String RESET_MESSAGE =
             "If an account exists for this email, a password reset link has been sent.";
-    private static final UUID SYSTEM_ACCOUNT_ID = new UUID(0L, 0L);
 
     private final IdentityRepository repository;
     private final PasswordHasher passwordHasher;
@@ -274,13 +273,14 @@ public class IdentityService {
         if (limited.isPresent()) {
             return Result.err(rateLimited(limited.get()));
         }
-        Optional<Account> active = repository.findAccountByEmail(normalized)
-                .filter(account -> account.status() == AccountStatus.ACTIVE);
-        String raw = SecureTokens.opaqueToken();
-        UUID owner = active.map(Account::id).orElse(SYSTEM_ACCOUNT_ID);
-        repository.insertResetToken(UUID.randomUUID(), owner, SecureTokens.sha256(raw),
-                now.plus(RESET_TTL), now);
-        active.ifPresent(account -> mail.passwordReset(normalized, raw));
+        repository.findAccountByEmail(normalized)
+                .filter(account -> account.status() == AccountStatus.ACTIVE)
+                .ifPresent(account -> {
+                    String raw = SecureTokens.opaqueToken();
+                    repository.insertResetToken(UUID.randomUUID(), account.id(), SecureTokens.sha256(raw),
+                            now.plus(RESET_TTL), now);
+                    mail.passwordReset(normalized, raw);
+                });
         return Result.ok(new ResetRequestResult(RESET_MESSAGE));
     }
 

@@ -211,12 +211,15 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
         Response login = post("/api/v1/auth/login", loginBody(registered.email(), PASSWORD));
         String otherSession = cookie(login);
 
-        Response known = post("/api/v1/auth/password-reset/request", Map.of("email", registered.email()));
+        int beforeUnknown = jdbc.queryForObject("SELECT count(*) FROM password_reset_token", Integer.class);
         Response unknown = post("/api/v1/auth/password-reset/request", Map.of("email", uniqueEmail()));
+        int afterUnknown = jdbc.queryForObject("SELECT count(*) FROM password_reset_token", Integer.class);
+        Response known = post("/api/v1/auth/password-reset/request", Map.of("email", registered.email()));
         assertThat(known.status()).isEqualTo(202);
         assertThat(unknown.status()).isEqualTo(202);
         assertThat(known.body()).isEqualTo(unknown.body());
         assertThat(known.body()).doesNotContain(registered.email());
+        assertThat(afterUnknown).isEqualTo(beforeUnknown);
 
         String token = mail.lastToken();
         assertThat(token).isNotBlank();
