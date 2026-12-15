@@ -132,7 +132,7 @@ public class JdbcCatalogRepository implements CatalogRepository {
             case "ending_soon" -> "a.ends_at ASC NULLS LAST, l.id ASC";
             case "price_asc" -> "COALESCE(a.start_price_minor, l.price_minor) ASC, l.id ASC";
             case "price_desc" -> "COALESCE(a.start_price_minor, l.price_minor) DESC, l.id DESC";
-            default -> "l.published_at DESC, l.id DESC";
+            default -> "l.created_at DESC, l.id DESC";
         };
     }
 

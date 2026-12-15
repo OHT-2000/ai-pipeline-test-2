@@ -8,8 +8,6 @@ ALTER TABLE listing ADD COLUMN search_vector tsvector
     ) STORED;
 
 CREATE INDEX idx_listing_search ON listing USING GIN (search_vector);
-CREATE INDEX idx_listing_catalog_published ON listing (published_at DESC, id DESC)
-    WHERE status = 'ACTIVE';
 CREATE INDEX idx_listing_catalog_price ON listing (price_minor, id)
     WHERE status = 'ACTIVE' AND sale_mode = 'FIXED_PRICE';
 CREATE INDEX idx_auction_catalog_ending ON auction (ends_at, listing_id)

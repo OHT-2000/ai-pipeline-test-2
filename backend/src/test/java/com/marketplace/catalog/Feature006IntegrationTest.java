@@ -100,13 +100,19 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
         UUID ending = listing(seller, "Ending camera", "AUCTION", "ACTIVE", null,
                 base.plus(2, ChronoUnit.DAYS));
         auction(ending, 5000L, null, 100L, base.plus(3, ChronoUnit.DAYS));
+        jdbc.update("UPDATE listing SET created_at = ? WHERE id = ?::uuid",
+                Timestamp.from(base), cheap.toString());
+        jdbc.update("UPDATE listing SET created_at = ? WHERE id = ?::uuid",
+                Timestamp.from(base.plus(2, ChronoUnit.DAYS)), expensive.toString());
+        jdbc.update("UPDATE listing SET created_at = ? WHERE id = ?::uuid",
+                Timestamp.from(base.plus(1, ChronoUnit.DAYS)), ending.toString());
 
         assertThat(ids(ok("/api/v1/catalog/listings?sort=price_asc")))
                 .containsExactly(cheap.toString(), ending.toString(), expensive.toString());
         assertThat(ids(ok("/api/v1/catalog/listings?sort=price_desc")))
                 .containsExactly(expensive.toString(), ending.toString(), cheap.toString());
         assertThat(ids(ok("/api/v1/catalog/listings?sort=newest")))
-                .containsExactly(ending.toString(), expensive.toString(), cheap.toString());
+                .containsExactly(expensive.toString(), ending.toString(), cheap.toString());
         assertThat(ids(ok("/api/v1/catalog/listings?sort=ending_soon")).get(0))
                 .isEqualTo(ending.toString());
 
