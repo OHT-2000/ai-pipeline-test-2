@@ -1,0 +1,124 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "6d1100b23131259d550b11a0e7416d101c520d74f8123a17c9a6e2dcf7e2e891",
+  "candidate_commit": "fde575dd0a870087ca11cdaa1f2e1ac3c96a9581",
+  "evidence_commit": "7fd5b45",
+  "baseline": "marketplace-v2-baseline-4 / r5 (FEAT-006)",
+  "reviewed_at": "2026-12-15T15:58:00Z",
+  "verdict": "fail",
+  "summary": "Candidate fingerprint matches the assigned value. The backend catalog slice (visibility, filters, sorting, pagination, 404/400 mapping, contact consent, SQL parameterization) is correct and the committed check logs are genuine. A blocking frontend defect makes the price-range filter unusable for amounts of EUR 10 or more and silently applies a different bound than the user typed (CR-001), so the verdict is fail.",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "Backend behavior verified against FEAT-006 and contracts/api-v1.md §7: visibility restricted to ACTIVE in search (JdbcCatalogRepository.java:94-98) and to ACTIVE/SOLD/EXPIRED in detail with owner bypass (CatalogService.java:35,92-95); one-character keyword becomes browse (CatalogService.java:119-121); sale mode/price/category/date validation returns MARKETPLACE_INVALID_FILTER (CatalogService.java:113-179); size capped at 100 (CatalogService.java:173); totalPages arithmetic (CatalogService.java:74); deterministic tie-breakers newest=created_at desc,id desc; ending_soon=ends_at asc,id asc; price_asc=price asc,id asc; price_desc=price desc,id desc (JdbcCatalogRepository.java:131-138); anonymous canBid/canBuyNow false (CatalogService.java:102-106). Feature006IntegrationTest.java:50-183 exercises AC-060/061/062/063/064/066/067/214/215 and attempt-0004 backend-tests.log shows 'Tests run: 4, Failures: 0, Errors: 0'. Frontend: the price-range filter is defective and is recorded as CR-001; that finding, not the backend, drives the fail verdict."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "Read-only catalog module follows FEAT-006 §5: com.marketplace.catalog.api.CatalogController -> catalog.application.CatalogService -> catalog.domain.CatalogRepository port -> catalog.infrastructure.JdbcCatalogRepository adapter; response mapping goes through platform ResultHttpMapper/ProblemDetailsFactory (CatalogController.java:38-53); no writes and no cross-module repository access; anonymous scope is limited to GET /api/v1/catalog/** (SecurityConfiguration.java:46); payload records match contracts/api-v1.md §7 (CatalogViews.java:18-51). Auction/rating/comment projections are placeholders owned by FEAT-007/008/014, as the feature spec requires."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "No injection: every value is a JDBC bind parameter and the ORDER BY comes from a fixed switch (JdbcCatalogRepository.java:51-59,66,72,89,131-153); full-text input is reduced to letters/digits before to_tsquery (JdbcCatalogRepository.java:140-153). PII is gated by seller consent: ContactView is built only when contact_sharing_enabled (CatalogService.java:213-217) and AC-067 is asserted in Feature006IntegrationTest.java:140-153. Hidden statuses return 404 (CatalogService.java:92-95; test lines 166-172). Only GET is opened anonymously; invalid bearer tokens still yield 401 via JwtAuthenticationFilter.java:62-74. No secrets or PII in logs. Suspended-seller contact is not filtered here but AC-067 explicitly assigns that to FEAT-010 AC-112; recorded as a residual risk, not a FEAT-006 defect."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V005__catalog_search.sql:4-16 is additive and forward-only: one generated STORED tsvector column plus GIN and partial indexes; no column, constraint or data mutation and V004 constraints remain in force. The feature performs no writes (@Transactional(readOnly = true), CatalogService.java:60,85). count and page queries share the same where() predicate and bind list (JdbcCatalogRepository.java:53-67), so totalElements/totalPages agree with the returned page; LIMIT/OFFSET use a long offset (line 55)."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Query budget per request is small: search = categoryExists + count + page query (CatalogService.java:70-73; CatalogRepository.java:12-14) and detail = findListing + findImages (CatalogService.java:87-101); page size is capped at 100 (CatalogService.java:173) and SQL uses LIMIT/OFFSET (JdbcCatalogRepository.java:57-58). Card assembly is in-memory with no per-row queries; the primary image is one correlated subquery per row (JdbcCatalogRepository.java:33-34) bounded by the page size. No N+1 or unbounded collection observed. No benchmark or EXPLAIN at the 50,000-listing target was recorded, so NFR-002 is not claimed; the price-index/expression mismatch is recorded as CR-004."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Small typed records (CatalogQuery, CatalogListing, CatalogViews) with javadoc on public types; validation isolated in CatalogService.parse (CatalogService.java:113-179); SQL column list centralised (JdbcCatalogRepository.java:24-42); no dead code, hardcoded production data or swallowed exceptions. Remaining placeholders are documented scope boundaries (rating null, commentCount 0, comments empty list: CatalogService.java:109-110; FEAT-008/FEAT-014). The card()/detail() assembly duplication (CatalogService.java:107-110,181-185) is minor and readable."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Committed logs are real and consistent: attempt-0004 backend-tests 4/4, backend-regression 50/50, backend-static/deps BUILD SUCCESS, frontend-tests 7/7, frontend-tests-full 156/156, frontend-browser 40/40. I independently re-ran on this checkout: catalog vitest 7/7, full vitest 156/156, typecheck and lint clean, npm audit --audit-level=high 'found 0 vulnerabilities'. Gaps that matter: TEST-613 tie-breaker is never exercised with tied values, AC-063 totalPages and page>0 are not asserted, AC-215 invalid-date/URL date state is not covered, and the price inputs have no test, which is why CR-001 passed the gate. Recorded as CR-003; the check stays pass because the executed suites are genuine, but the missing scenarios must be added."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "backend-regression.log runs FEAT-003 (18), FEAT-004 (10), FEAT-005 (17+1) and FEAT-006 (4) with 50/50 pass; frontend full suite 156/156 and e2e 40/40 pass, including shell AC-202 which was correctly updated to expect the not-found page for an unknown listing now that detail is real (frontend/e2e/shell.spec.ts:334-338). The candidate diff (0e10946..fde575d) contains no specifications/, development-plan.json, AGENTS.md or pipeline/ edits. Only shared code touched are the route-focus hook (frontend/src/lib/focus.ts:42, see CR-006) and the former placeholder ListingDetailPage; no earlier feature source or test was weakened or deleted."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "location": "frontend/src/features/catalog/SearchFilters.tsx:110-111,121-122 (with helpers at :20-34); round-trip in frontend/src/features/catalog/CatalogPage.tsx:113-126",
+      "evidence": "The price inputs are controlled by value={euros(values.minPriceMinor)} / value={euros(values.maxPriceMinor)} while onChange immediately converts the raw text to minor units and writes it to the URL, so every keystroke re-renders the field as a two-decimal amount and the caret moves to the end. Reproduced in a real Chromium session against `npm run dev` on this candidate (1280x800, /catalog): focusing 'Minimum price (EUR)' and typing 1, then 2, then 3 left the input value at '1.00' after every keystroke and the URL at '?minPriceMinor=100' each time; the 2 and 3 were discarded. 'Maximum price (EUR)' uses the identical pattern. The e2e and unit tests never type into these fields (frontend/e2e/catalog.spec.ts:142-149 only clears filters; CatalogPage.test.tsx:60-117 only exercises sort and the search box).",
+      "impact": "A visitor cannot type a price of EUR 10.00 or more into either price filter; digits after the first are silently dropped and the catalog applies a lower bound than the one displayed/typed. Price-range filtering (FR-603) is effectively unusable above EUR 9.99 and returns silently wrong results, which also makes AC-068's filter interaction defective at both 1280x800 and 360x800. Users may believe they filtered for e.g. 50 EUR while the request carries 5 EUR.",
+      "remediation": "Keep a local draft string per price field, initialise it from the URL, and only convert/commit to minPriceMinor/maxPriceMinor on blur or Enter (or render the raw draft while the field is focused and format only when unfocused). Add a unit test and an e2e test that type a multi-digit value such as 12.50 and assert the resulting request query (minPriceMinor=1250) and the URL."
+    },
+    {
+      "id": "CR-002",
+      "severity": "minor",
+      "location": "frontend/e2e/catalog.spec.ts:6-12 (default attempt folder); same pattern in frontend/e2e/{shell,admin,auth,listings}.spec.ts",
+      "evidence": "The browser spec resolves screenshotDir from process.env.PIPELINE_ATTEMPT_DIR ?? 'development/reports/FEAT-006/native-attempt-0001'. Attempt 4 contains only development/reports/FEAT-006/native-attempt-0004/checks/ (no screenshots), while native-attempt-0001/screenshots/*.png still have mtime 14:58 although the attempt-4 browser check ran at 15:48 (frontend-browser.log timestamps). The attempt-4 e2e ran in /workspace/project/ai-pipeline-test/frontend, so its screenshots were written into that checkout's native-attempt-0001 folder, not the attempt folder.",
+      "impact": "Browser evidence for the current candidate is not stored with the attempt, and a later candidate's e2e run can silently overwrite the first attempt's screenshots, weakening TEST-610 evidence provenance and making attempt-scoped visual review harder.",
+      "remediation": "Make PIPELINE_ATTEMPT_DIR mandatory for the frontend-browser check (fail fast when unset) or derive the attempt folder from the runner/native helper so screenshots always land inside the active attempt folder."
+    },
+    {
+      "id": "CR-003",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:94-126; frontend/src/features/catalog/CatalogPage.test.tsx:60-117; frontend/e2e/catalog.spec.ts:142-149",
+      "evidence": "TEST-613 requires all four sort modes with tied values, but sortingAndPostedRange gives every listing a distinct price, created_at and ends_at, so the documented id tie-breaker (RULE-603) is never exercised. AC-063's totalPages is never asserted and no test requests page > 0. AC-215's invalid-date 400 and URL preservation of postedFrom/postedTo are not covered. The price inputs are not exercised by any test, which is why CR-001 reached the gate.",
+      "impact": "A regression in the deterministic tie-breaker, total-page arithmetic, date validation or the price filter would pass the approved checks unnoticed.",
+      "remediation": "Add tied-value cases for each sort mode, assert totalPages and a second page, assert postedFrom=2026-13-01 returns 400, and add frontend/e2e coverage that enters a multi-digit price and a date range and verifies both the request query and the URL state."
+    },
+    {
+      "id": "CR-004",
+      "severity": "minor",
+      "location": "backend/src/main/resources/db/migration/V005__catalog_search.sql:13-14; backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:112-119,131-138",
+      "evidence": "idx_listing_catalog_price indexes listing(price_minor, id) with predicate status='ACTIVE' AND sale_mode='FIXED_PRICE', but the price filters and price_asc/price_desc sort on COALESCE(a.start_price_minor, l.price_minor) across all active sale modes, so PostgreSQL cannot use that index for the expression and the predicate excludes auctions. ending_soon sorts on a.ends_at while idx_auction_catalog_ending only covers auction status IN ('SCHEDULED','OPEN'). No EXPLAIN or timing at the 50,000-listing target is recorded in the attempt logs (only 5-13 ms request durations on a small test dataset).",
+      "impact": "At the target volume price sorting/filtering may require scanning and sorting all active listings, and closed-auction rows bypass the ending-soon index. This is a latent performance risk, not a measured failure.",
+      "remediation": "Denormalise or generate a current_price_minor on listing maintained by the auction flow and index (current_price_minor, id) WHERE status='ACTIVE', or record an accepted deviation with an EXPLAIN at target volume; widen the auction partial index if closed auctions must remain sortable."
+    },
+    {
+      "id": "CR-005",
+      "severity": "minor",
+      "location": "frontend/src/features/listings/ListingDetailPage.tsx:63-69,208-218",
+      "evidence": "SellerPanel renders the /login?returnTo=... 'Ask the seller' link whenever seller.contact is null without checking useAuth().isAuthenticated, and the 'Sign in to bid or buy' alert is rendered for every listing whenever the visitor is anonymous, including SOLD/EXPIRED detail pages where canBid and canBuyNow are both false (CatalogService.java:102-106).",
+      "impact": "An authenticated visitor who clicks 'Ask the seller' is sent to the login page instead of an account-level inquiry action (FEAT-009), and sold/expired pages invite a bid/buy action that cannot succeed. AC-069 only defines the anonymous case, so this is a usability defect rather than an AC violation.",
+      "remediation": "Render the login CTA only when the visitor is not authenticated, route authenticated users to the inquiry action once FEAT-009 exists, and suppress the sign-in prompt when canBid and canBuyNow are both false."
+    },
+    {
+      "id": "CR-006",
+      "severity": "suggestion",
+      "location": "frontend/src/lib/focus.ts:42",
+      "evidence": "useRouteFocus changed its dependency array from [location.pathname, location.search] to [location.pathname]. The change is justified: with the search box writing query=camera on each keystroke, the old dependency moved focus to the page heading while the user typed. I confirmed the search box keeps focus and the URL updates (Chromium: value 'cam', ?query=cam, activeElement is the input), and the full frontend suite (156) and e2e (40) pass.",
+      "impact": "This is a global behaviour change: any route that only changes its query string (e.g. admin/listing filters) no longer re-announces or refocuses the page heading. No regression was observed in the existing tests.",
+      "remediation": "Record the decision in the hook comment or scope the suppression to filter-driven updates, and keep an accessibility test for search-param navigation on other routes."
+    }
+  ],
+  "residual_risks": [
+    "RULE-906 suspended seller: seller contact is exposed purely from contact_sharing_enabled (JdbcCatalogRepository.java:28-29; CatalogService.java:213-217) with no app_user.status check. AC-067 assigns suspension behavior to FEAT-010 AC-112, so this is not a FEAT-006 defect, but FEAT-010 must filter suspended/erased sellers before the catalog is complete.",
+    "High-bid price: current_price_minor = COALESCE(a.start_price_minor, l.price_minor) (JdbcCatalogRepository.java:32) and currentBid (CatalogService.java:187-189) return the start price, not the high bid, once auction.bid_count > 0. Bidding is FEAT-007; FEAT-007 must update the projection to satisfy RULE-603 'current price is the high bid when present'.",
+    "Media visibility: MediaService.content treats any media referenced by listing_image as public (MediaService.java:116-124; JdbcSellingRepository.isMediaAttached has no listing-status predicate), so a DRAFT/SUSPENDED listing's image is readable by media UUID. FEAT-006 never exposes those URLs, but this pre-existing FEAT-005 exposure deserves a follow-up.",
+    "The frontend-browser check mocks the API with page.route, so no automated test exercises the real backend plus frontend together; backend integration tests cover the API separately.",
+    "No load test or EXPLAIN at the 50,000-listing volume was recorded; NFR-002 compliance is not claimed.",
+    "rating, commentCount and comments are placeholders (null/0/[]) owned by FEAT-008 and FEAT-014."
+  ],
+  "verification": {
+    "fingerprint_command": "python pipeline/runner/pipeline.py fingerprint -> 6d1100b23131259d550b11a0e7416d101c520d74f8123a17c9a6e2dcf7e2e891 (matches assigned value)",
+    "checks_read": "development/reports/FEAT-006/native-attempt-0004/checks/*.log and *.exit (all exit 0; real Maven/Vitest/Playwright output)",
+    "independently_rerun": [
+      "npm --prefix frontend run test -- --run src/features/catalog -> 7/7 passed",
+      "npm --prefix frontend run test -- --run -> 156/156 passed",
+      "npm --prefix frontend run typecheck -> clean",
+      "npm --prefix frontend run lint -> clean",
+      "npm --prefix frontend audit --audit-level=high -> found 0 vulnerabilities",
+      "Chromium against npm run dev on /catalog -> price-input typing defect reproduced (CR-001)"
+    ],
+    "not_rerun": "backend-tests, backend-static, backend-deps, backend-regression: JDK 21 and Maven are absent in this sandbox (`java`/`mvn` not found), so the committed Maven logs were read and cross-checked rather than re-executed."
+  }
+}
