@@ -10,7 +10,7 @@ import java.util.UUID;
 public record CatalogListing(UUID id, String title, String description, String condition, String saleMode,
         String status, Money price, Money currentPrice, Money startPrice, Money reservePrice,
         Money buyNowPrice, Money minimumIncrement, Instant endsAt, String auctionStatus, int bidCount,
-        Instant publishedAt, UUID primaryImageId, UUID sellerId, String sellerDisplayName, String sellerCity,
+        Instant publishedAt, UUID primaryMediaId, UUID sellerId, String sellerDisplayName, String sellerCity,
         String sellerEmail, String sellerPhone, boolean contactSharingEnabled, UUID categoryId,
         String categorySlug, String categoryName) {
 }

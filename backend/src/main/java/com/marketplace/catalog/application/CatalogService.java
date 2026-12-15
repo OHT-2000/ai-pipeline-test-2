@@ -207,7 +207,7 @@ public class CatalogService {
     }
 
     private static String primaryImage(CatalogListing row) {
-        return row.primaryImageId() == null ? null : "/api/v1/media/" + row.primaryImageId() + "/content";
+        return row.primaryMediaId() == null ? null : "/api/v1/media/" + row.primaryMediaId() + "/content";
     }
 
     private static CatalogViews.SellerView seller(CatalogListing row) {

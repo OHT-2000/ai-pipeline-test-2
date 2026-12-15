@@ -131,8 +131,11 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
         UUID sharingSeller = seller("sharing", true);
         UUID listing = listing(sharingSeller, "Vintage camera", "FIXED_PRICE", "ACTIVE", 2500L,
                 Instant.now().minus(1, ChronoUnit.HOURS));
-        image(listing, sharingSeller, "primary.png", 0, true);
+        UUID primaryMedia = image(listing, sharingSeller, "primary.png", 0, true);
         image(listing, sharingSeller, "second.png", 1, false);
+        JsonNode card = ok("/api/v1/catalog/listings");
+        assertThat(card.get("content").get(0).get("primaryImageUrl").asText())
+                .isEqualTo("/api/v1/media/" + primaryMedia + "/content");
 
         JsonNode detail = ok("/api/v1/catalog/listings/" + listing);
         assertThat(detail.get("currentHighBid").isNull()).isTrue();
@@ -239,7 +242,7 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
                 Timestamp.from(endsAt));
     }
 
-    private void image(UUID listing, UUID owner, String name, int position, boolean primary) {
+    private UUID image(UUID listing, UUID owner, String name, int position, boolean primary) {
         UUID media = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO media_upload (id, owner_id, storage_path, purpose, content_type, byte_size,
@@ -251,5 +254,6 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
                                            height, position, is_primary)
                 VALUES (?::uuid, ?::uuid, ?, 'image/png', 1024, 800, 600, ?, ?)
                 """, listing.toString(), media.toString(), "catalog/" + name, position, primary);
+        return media;
     }
 }

@@ -30,8 +30,8 @@ public class JdbcCatalogRepository implements CatalogRepository {
             a.start_price_minor, a.reserve_price_minor, a.buy_now_price_minor, a.min_increment_minor,
             a.ends_at, a.status AS auction_status, a.bid_count,
             COALESCE(a.start_price_minor, l.price_minor) AS current_price_minor,
-            (SELECT i.id FROM listing_image i WHERE i.listing_id = l.id
-             ORDER BY i.is_primary DESC, i.position, i.id LIMIT 1) AS primary_image_id
+            (SELECT i.media_id FROM listing_image i WHERE i.listing_id = l.id
+             ORDER BY i.is_primary DESC, i.position, i.id LIMIT 1) AS primary_media_id
             """;
 
     private static final String FROM = """
@@ -164,7 +164,7 @@ public class JdbcCatalogRepository implements CatalogRepository {
                 rs.getString("status"), money(price), money(current), money(start), money(reserve),
                 money(buyNow), money(increment), instant(rs, "ends_at"), rs.getString("auction_status"),
                 rs.getInt("bid_count"), instant(rs, "published_at"),
-                rs.getObject("primary_image_id", UUID.class), rs.getObject("seller_id", UUID.class),
+                rs.getObject("primary_media_id", UUID.class), rs.getObject("seller_id", UUID.class),
                 rs.getString("seller_display_name"), rs.getString("seller_city"),
                 rs.getString("seller_email"), rs.getString("seller_phone"),
                 rs.getBoolean("contact_sharing_enabled"), rs.getObject("category_id", UUID.class),
