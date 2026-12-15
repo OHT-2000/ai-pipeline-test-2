@@ -1,0 +1,119 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "f3b19af28e866780fd15cd240415805e230b22f78b88e8c20941627f57278799",
+  "candidate_commit": "cfd359f7c8c24e7951b659e107293d21e6a631fb",
+  "evidence_commit": "3e12c44",
+  "baseline": "marketplace-v2-baseline-4 / r5 (FEAT-006)",
+  "reviewed_at": "2026-12-15T16:15:00Z",
+  "verdict": "fail",
+  "summary": "The candidate fingerprint matches the assigned value f3b19af2... and the committed check logs are genuine (their test names and line numbers match this candidate; I reproduced the frontend suites). The catalog read slice is well layered and most ACs are implemented correctly: ACTIVE-only search, SOLD/EXPIRED direct-link detail, filters, sort tie-breakers, pagination cap, 400/404 mapping, parameterised SQL and consent-gated contact. One material defect blocks the gate: the anonymous listing-detail response serialises auction.reservePrice with its amount (CatalogViews.AuctionView + CatalogService.auction), which violates the frozen rule RULE-605 and FEAT-007 AC-065 ('never the reserve amount'). No test creates an auction with a reserve, so the invariant is unverified. Secondary minor findings cover browser/test coverage gaps and latent index/current-price issues. Verdict: fail.",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "fail",
+      "evidence": "Verified against FEAT-006 and contracts/api-v1.md section 7: search is restricted to status ACTIVE (JdbcCatalogRepository.java:94-98, activeOnly always true from :53 and :65) so drafts/suspended/archived/sold/expired are excluded (AC-060, AC-066); keyword < 2 characters becomes browse (CatalogService.java:119-121) and the simple-config tsquery uses a prefix on the last token (JdbcCatalogRepository.java:140-153) so title and description match case-insensitively (AC-061); sale mode/price/category/date validation returns MARKETPLACE_INVALID_FILTER (CatalogService.java:113-179); size is capped at 100 and returned capped (CatalogService.java:173) with totalPages arithmetic at :74 (AC-063); sort tie-breakers are newest=created_at desc,id desc; ending_soon=ends_at asc NULLS LAST,id asc; price_asc=price asc,id asc; price_desc=price desc,id desc (JdbcCatalogRepository.java:131-138) (AC-214); postedFrom/postedTo are inclusive UTC day bounds (CatalogService.java:174-176) (AC-215); detail allows ACTIVE/SOLD/EXPIRED plus the owner (CatalogService.java:92-95) and returns 404 MARKETPLACE_NOT_FOUND otherwise (:231-233); seller contact is built only when contact_sharing_enabled (:213-217) (AC-067); canBid/canBuyNow are false for anonymous callers and for the seller's own listing (:102-106) (AC-064/FR-607). However the same detail response emits auction.reservePrice with its amount (CatalogViews.java:31-33; CatalogService.java:110,223-229), violating RULE-605 and FEAT-007 AC-065; see CR-001. currentHighBid/reserveMet/price sorting also use the start price rather than the high bid required by RULE-603 (JdbcCatalogRepository.java:32,134-135), latent until FEAT-007; see CR-005."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "Layering follows FEAT-006 section 5: catalog.api.CatalogController -> catalog.application.CatalogService -> catalog.domain.CatalogRepository port -> catalog.infrastructure.JdbcCatalogRepository adapter, with responses mapped through platform ResultHttpMapper/ProblemDetailsFactory (CatalogController.java:44-53). Read-only: @Transactional(readOnly = true) on search and detail (CatalogService.java:60,85) and no write path. Anonymous scope is limited to GET /api/v1/catalog/** (SecurityConfiguration.java:46). Payload records follow contract section 7 (CatalogViews.java:16-50); rating/commentCount/comments remain placeholders owned by FEAT-008/FEAT-014 as the feature spec requires. The candidate diff 0e10946..cfd359f contains no specifications/, development-plan.json, AGENTS.md or pipeline/ edits (verified with git diff --name-only). The auction summary shape is a scope/contract ambiguity recorded in CR-001, not a layering breach."
+    },
+    {
+      "id": "security",
+      "status": "fail",
+      "evidence": "No SQL injection: every user value is a JDBC bind parameter and ORDER BY comes from a fixed switch (JdbcCatalogRepository.java:51-59,66,72,89,131-138); full-text input is reduced to letters/digits before to_tsquery (:140-153). No XSS: React escapes title/description, no dangerouslySetInnerHTML, and the description uses whitespace-pre-wrap (ListingDetailPage.tsx:228). Anonymous access is GET-only (SecurityConfiguration.java:46). PII is consent-gated (CatalogService.java:213-217) and AC-067 is asserted (Feature006IntegrationTest.java:140-153); no secrets or PII are logged; npm audit --audit-level=high reports 0 vulnerabilities and the committed backend-deps.log is BUILD SUCCESS. Failing item: the public, anonymous detail response discloses the seller's auction reserve amount (CatalogViews.java:31-33; CatalogService.java:110,223-229), a commercially sensitive value that RULE-605 says is never exposed; see CR-001."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V005__catalog_search.sql:4-16 is additive and forward-only: one generated STORED tsvector column built with the immutable two-argument to_tsvector('simple', ...), a GIN index and partial indexes; no existing column, constraint or row is mutated and V004 constraints remain in force. The feature performs no writes (@Transactional(readOnly = true), CatalogService.java:60,85). count() and search() share the same where() predicate and bind list (JdbcCatalogRepository.java:53-67), so totalElements/totalPages agree with the returned page, and LIMIT/OFFSET use a long offset (:54-55). Index/expression coverage is a performance concern, not an integrity defect (CR-004)."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Query budget per request is small: search = categoryExists + count + page query (CatalogService.java:70-73; CatalogRepository.java:12-14) and detail = findListing + findImages (CatalogService.java:87-101); page size is capped at 100 (CatalogService.java:173) and SQL uses LIMIT/OFFSET (JdbcCatalogRepository.java:57-58). Card assembly is in-memory with no per-row queries; the primary image is one correlated subquery per row (JdbcCatalogRepository.java:33-34) bounded by the page size. No N+1 or unbounded collection observed. No benchmark or EXPLAIN at the 50,000-listing target was recorded, and NFR-002 is explicitly a non-gated design target (business-specification.md:158; architecture.md:201-202), so compliance is not claimed. The index/expression mismatch is recorded as CR-004."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Small typed records (CatalogQuery, CatalogListing, CatalogViews) with javadoc on public types; validation is isolated in CatalogService.parse (CatalogService.java:113-179); the SQL column list and FROM clause are centralised (JdbcCatalogRepository.java:24-42); no dead production code, hardcoded data, mock or swallowed exception. The SpotBugs exclusion for JdbcCatalogRepository (backend/config/spotbugs/exclude.xml) follows the existing pattern for other JDBC repositories. Minor smells: where(..., activeOnly) is always called with true (JdbcCatalogRepository.java:53,65,94); CatalogImage carries objectKey/contentType/position that the service never uses (CatalogRepository.java:130-132 vs CatalogService.java:97-101); formatDate is duplicated (ListingCard.tsx:6-11, ListingDetailPage.tsx:22-27); CategoryView adds an id not shown in contract section 7 (CatalogViews.java:22)."
+    },
+    {
+      "id": "tests",
+      "status": "fail",
+      "evidence": "The committed suites are genuine and reproducible: attempt-0005 backend-tests.log shows 4/4 FEAT-006 and backend-regression.log 50/50 with BUILD SUCCESS; frontend-tests 8/8, frontend-tests-full 157/157, frontend-browser 41/41 with the catalog specs at the current line numbers (catalog.spec.ts:121,142,152,163,182). I independently re-ran on this checkout: catalog vitest 8/8, full vitest 157/157, typecheck and lint clean, npm audit --audit-level=high 'found 0 vulnerabilities'. Material gaps: every integration-test auction passes reserveMinor=null (Feature006IntegrationTest.java:58,104,163), so the RULE-605 'never expose the reserve amount' invariant is unverified and CR-001 passed the gate; TEST-610's 360x800 detail case is missing (frontend/e2e/catalog.spec.ts:163-180 sets only 1280x800 while the catalog loop at :121-139 covers both widths) and no sold/expired direct-link browser scenario exists (AC-066); TEST-613 never uses tied values, so the documented id tie-breaker is not exercised (Feature006IntegrationTest.java:94-126); AC-063 totalPages and page>0 are never asserted; AC-215 invalid-date 400 is not asserted; the moderation assertion at Feature006IntegrationTest.java:147 is vacuous because the field never existed."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "backend-regression.log runs FEAT-003 (18), FEAT-004 (10), FEAT-005 (17+1) and FEAT-006 (4) at 50/50 pass; the frontend full suite is 157/157 (I re-ran it) and e2e 41/41, including shell AC-202 which was correctly updated to expect the not-found page for an unknown listing now that the placeholder detail page is replaced (frontend/e2e/shell.spec.ts:334-338). The candidate diff 0e10946..cfd359f contains no specifications/, development-plan.json, AGENTS.md or pipeline/ edits, and no earlier feature source or test was weakened or deleted. Shared code touched: frontend/src/lib/focus.ts:42 no longer reacts to search-only navigation (a deliberate change so the catalog search box keeps focus); the full suite and e2e pass, recorded as a residual risk. Media serving and other feature modules are untouched."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogViews.java:31-33; backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:110,223-229; frontend/src/features/catalog/catalogTypes.ts:22",
+      "evidence": "CatalogViews.AuctionView declares reservePrice and CatalogService.auction(row) passes row.reservePrice() into the public detail payload; JdbcCatalogRepository.java:30 selects a.reserve_price_minor and :159-160 map it. No @JsonIgnore/@JsonInclude or Jackson view/mixin filters it (only the Money module is registered, JacksonConfiguration.java:16), so GET /api/v1/catalog/listings/{id} returns auction.reservePrice with its amount to anonymous callers. RULE-605 (business-rules.md:342-348) states 'Reserve amount itself is never exposed' and FEAT-007 AC-065 says the detail 'exposes the reserve-met flag but never the reserve amount'; FEAT-006 section 1 and section 11 assign the auction panel to FEAT-007, and the only auction shape in contracts/api-v1.md (:118-128) is the seller-only ListingManageView. Every test auction uses reserveMinor=null (Feature006IntegrationTest.java:58,104,163), so the leak is untested.",
+      "impact": "Any anonymous visitor can read the seller's reserve price for an auction listing, which is commercially sensitive and lets bidders game the minimum winning amount. It breaches a frozen business rule and an approved AC, and would force FEAT-007 either to inherit a public field it must remove or to contradict its own AC.",
+      "remediation": "Remove reservePrice (and any amount-bearing reserve field) from the public AuctionView and catalogTypes, exposing only reserveMet, or omit the auction object entirely until FEAT-007 defines the public summary. Add a test that creates an auction with a non-null reserve and asserts the response contains no reserve amount. If the Product Owner intends public exposure, raise a change request against RULE-605/FEAT-007 AC-065 before merging."
+    },
+    {
+      "id": "CR-002",
+      "severity": "minor",
+      "location": "frontend/e2e/catalog.spec.ts:163-189",
+      "evidence": "TEST-610 and FEAT-006 section 11 require the catalog and listing detail at 1280x800 and 360x800 and browser scenarios for a sold listing and a hidden listing. The catalog loop covers both viewports (:121-139), but the detail tests set only 1280x800 (:164) and cover the hidden listing (:182-189) but not a SOLD/EXPIRED direct link (AC-066) or the contact-absent detail state.",
+      "impact": "Responsive overflow/axe regressions on the detail page and the sold/expired direct-link state could pass the browser gate unnoticed.",
+      "remediation": "Add a 360x800 detail run with the same overflow and axe assertions, a SOLD/EXPIRED direct-link scenario that asserts the final-state badge and price, and a contact-absent scenario asserting 'Ask the seller'."
+    },
+    {
+      "id": "CR-003",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:94-126,147; frontend/src/features/catalog/CatalogPage.test.tsx:60-117",
+      "evidence": "sortingAndPostedRange gives every listing a distinct price, created_at and ends_at, so TEST-613's tied-value tie-breaker is never exercised; AC-063's totalPages and page>0 are never asserted; AC-215's invalid-date 400 (e.g. postedFrom=2026-13-01) is not asserted; assertThat(detail.has(\"moderation\")).isFalse() at :147 is vacuously true because no such field ever existed, so AC-064's 'no moderation data' is not really tested; and no test asserts the complete contract field set of a card/detail (rating null, commentCount 0, category slug/name).",
+      "impact": "Regressions in deterministic ordering, page arithmetic, date validation or the contract field set would pass the approved checks.",
+      "remediation": "Add tied-value cases for each sort mode, assert totalPages and a second page, assert an invalid-date 400, replace the vacuous moderation assertion with a check that no moderation/reason field or suspended-reason value is present, and assert the contract field set."
+    },
+    {
+      "id": "CR-004",
+      "severity": "minor",
+      "location": "backend/src/main/resources/db/migration/V005__catalog_search.sql:11-16; backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:112-119,131-138",
+      "evidence": "idx_listing_catalog_price indexes listing(price_minor,id) WHERE status='ACTIVE' AND sale_mode='FIXED_PRICE', but price filters and price_asc/price_desc sort on COALESCE(a.start_price_minor, l.price_minor) across all active sale modes (JdbcCatalogRepository.java:113-118,134-135), so the index cannot serve the expression and its predicate excludes auctions. The newest sort uses created_at (JdbcCatalogRepository.java:136) while the partial catalog index is on published_at (V005:11). idx_auction_catalog_ending covers only SCHEDULED/OPEN (V005:16) while ending_soon sorts every active row. No EXPLAIN or timing at the 50,000-listing target is recorded in the attempt logs.",
+      "impact": "At the design volume price sorting/filtering and newest may scan and sort all active rows. This is a latent, unmeasured risk because NFR-002 is a non-gated design target (business-specification.md:158).",
+      "remediation": "Introduce a maintained or generated current_price_minor on listing with an index on (current_price_minor, id) WHERE status='ACTIVE', add an index supporting created_at for newest, and record an EXPLAIN at target volume or an explicitly accepted deviation."
+    },
+    {
+      "id": "CR-005",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:32,134-135; backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:187-200",
+      "evidence": "current_price_minor is COALESCE(a.start_price_minor, l.price_minor) and currentBid() returns it when bid_count>0, so with bids the response would report the start price as currentHighBid, reserveMet would compare against the start price, and price_asc/price_desc would sort on the start price. RULE-603 defines current price as 'the high bid when present, otherwise the fixed or start price'; the high bid is tracked by auction.current_high_bid_id (schema.sql:222) and is not joined. Latent today because bidding (FEAT-007) is not implemented and bid_count is always 0.",
+      "impact": "Once FEAT-007 accepts bids, currentHighBid, reserveMet and price sorting will be wrong until this projection is rewritten, and the FEAT-006 tests will not catch it.",
+      "remediation": "Join the high bid (auction.current_high_bid_id/bid) to derive the current price, or move this projection into FEAT-007 with an explicit reference and a regression test for bid_count>0."
+    }
+  ],
+  "residual_risks": [
+    "RULE-906 suspended/erased seller: seller contact is gated only by contact_sharing_enabled (JdbcCatalogRepository.java:28-29; CatalogService.java:213-217) with no app_user.status check. AC-067 assigns suspension behaviour to FEAT-010 AC-112, so this is not a FEAT-006 defect, but FEAT-010 must filter suspended sellers.",
+    "Card/list responses also carry seller.contact when sharing is enabled (CatalogService.java:181-185,213-217). Contract section 7 ListingCard permits it, but it widens email/phone exposure to bulk search while ListingCard never renders it; consider omitting contact from cards.",
+    "RULE-602 says 'no internal ids of other users', while contract section 7 ListingCard includes seller.id and the code also returns category.id (CatalogViews.java:19-23). The rule and contract should be reconciled by the PM/architect.",
+    "Catalog responses that can carry email/phone set no Cache-Control header, so consent revocation relies on no intermediary or browser cache serving a stale copy (no server-side cache exists today).",
+    "frontend/src/lib/focus.ts:42 no longer reacts to search-only navigation; this is a global accessibility behaviour change beyond the catalog, although the full suite and e2e pass.",
+    "The e2e suite mocks the API with page.route; the AC-202 assertion for /listings/abc-123 passes because the preview server 404s /api, whereas a real non-UUID id returns 400 (GlobalExceptionHandler.java:118-124) and the page renders the retryable 'Listing unavailable' alert (ListingDetailPage.tsx:116,131-148). Not an AC violation, but the browser gate does not model the real backend for that case.",
+    "rating, commentCount and comments are placeholders (null/0/[]) owned by FEAT-008 and FEAT-014.",
+    "Backend checks (backend-tests, backend-static, backend-deps, backend-regression) could not be re-executed because JDK 21 and Maven are absent in this sandbox; the committed logs were read and their test names/line numbers cross-checked against the candidate source."
+  ],
+  "verification": {
+    "fingerprint_command": "python pipeline/runner/pipeline.py fingerprint -> f3b19af28e866780fd15cd240415805e230b22f78b88e8c20941627f57278799 (matches assigned value)",
+    "checked_out": "3e12c44780a7e12168fbd43305295d713a8585cc (evidence commit; candidate code is cfd359f7c8c24e7951b659e107293d21e6a631fb)",
+    "checks_read": "development/reports/FEAT-006/native-attempt-0005/checks/*.log and *.exit (all exit 0; real Maven/Vitest/Playwright output, catalog spec line numbers match the candidate)",
+    "independently_rerun": [
+      "npm --prefix frontend run test -- --run src/features/catalog -> 8/8 passed",
+      "npm --prefix frontend run test -- --run -> 157/157 passed",
+      "npm --prefix frontend run typecheck -> clean",
+      "npm --prefix frontend run lint -> clean",
+      "npm --prefix frontend audit --audit-level=high -> found 0 vulnerabilities"
+    ],
+    "not_rerun": "backend-tests, backend-static, backend-deps, backend-regression: java/mvn are not installed in this sandbox; the committed Maven logs were read and cross-checked rather than re-executed. e2e was not re-run to avoid overwriting attempt screenshots.",
+    "diff_inspected": "git diff --stat 0e10946..cfd359f7c8c24e7951b659e107293d21e6a631fb (117 files; backend catalog, V005, frontend catalog/detail, tests, spotbugs exclusion, security config, attempt evidence; no specifications/, development-plan.json, AGENTS.md or pipeline/ edits)"
+  }
+}
