@@ -5,7 +5,7 @@
   "baseline_sha256": "7f79139bcfff8e706fb0e82347664e6add457ab48fd7215455df04cff7ddfc1c",
   "branch": "feat/FEAT-005-selling",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-15T11:19:00+00:00",
+  "updated_at": "2026-12-15T13:58:50.331689+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -573,13 +573,13 @@
       "completed_at": "2026-12-15T09:39:57.179587+00:00"
     },
     "FEAT-005": {
-      "status": "blocked",
+      "status": "done",
       "attempts": 1,
       "attempt_dir": "development/reports/FEAT-005/native-attempt-0001",
       "branch": "feat/FEAT-005-selling",
       "base_commit": "e482927",
-      "candidate_sha": "4b068e12baee86ae03c088ea9fded4eb9fab6311",
-      "candidate_sha256": "346fc8619b565fe8045b2c9806073518741930fe14e6ce6096e18ed6e61fb807",
+      "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
+      "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
       "started_at": "2026-12-15T10:18:00+00:00",
       "checks": {
         "frontend-lint": {
@@ -599,7 +599,7 @@
           "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-typecheck.log"
         },
         "backend-deps": {
-          "exit_code": 1,
+          "exit_code": 0,
           "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-deps.log"
         },
         "backend-static": {
@@ -621,6 +621,10 @@
         "frontend-browser": {
           "exit_code": 0,
           "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-browser.log"
+        },
+        "frontend-tests-full": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-tests-full.log"
         }
       },
       "history": [
@@ -637,16 +641,45 @@
           "attempt": 1,
           "candidate_sha": "4b068e12baee86ae03c088ea9fded4eb9fab6311",
           "candidate_sha256": "346fc8619b565fe8045b2c9806073518741930fe14e6ce6096e18ed6e61fb807"
+        },
+        {
+          "event": "completed",
+          "at": "2026-12-15T13:58:50.331689+00:00",
+          "attempt": 1,
+          "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
+          "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
+          "reviews": {
+            "code-reviewer": "pass",
+            "qa-reviewer": "pass",
+            "ux-ui-expert": "pass"
+          }
         }
       ],
-      "blocker": "backend-deps cannot execute (no NVD database; autoUpdate=false), and independent code/QA/UX reviews cannot start until feat/FEAT-005-selling is pushed or a reviewer workspace is authorized.",
+      "blocker": null,
       "notes": [
-        "Implementation committed locally on feat/FEAT-005-selling; not pushed or merged.",
-        "Independent code, QA and UX reviews are still required before completion.",
-        "Backend feature group: 17 tests pass. Backend regression: 44 tests pass. Frontend: lint, typecheck, 148 unit tests, audit, build and 35 Playwright tests pass.",
-        "backend-static passes with dependency-check skipped. backend-deps fails before analysis because no NVD data is present."
+        "Implementation committed on feat/FEAT-005-selling and evidence on review/FEAT-005-evidence.",
+        "All approved checks exit 0 on candidate 4e32078: backend 19 feature tests, 46 regression tests, static/deps, frontend 11 focused and 149 full unit tests, lint, typecheck, audit, build, and 35 Playwright tests.",
+        "Independent reviews all pass: code-reviewer 8/8 checks, qa-reviewer 23/23 ACs, ux-ui-expert AC-049/AC-050.",
+        "Residual minor findings: oversized uploads above the 6 MB servlet cap return MARKETPLACE_PAYLOAD_TOO_LARGE instead of MARKETPLACE_IMAGE_TOO_LARGE; pagination and ACTIVE-delete branches lack direct tests; editor heading copy and images-section invalid styling differ from approved UX copy; NVD import skipped two oversized reference URLs."
       ],
-      "reviews": {}
+      "reviews": {
+        "code-reviewer": {
+          "status": "pass",
+          "conversation_id": "c72730eeeaf843dc8979dc92d918f342",
+          "report": "development/reports/FEAT-005/native-attempt-0001/code-reviewer.json"
+        },
+        "qa-reviewer": {
+          "status": "pass",
+          "conversation_id": "af9761dda6d34ba39ed27acb419803d7",
+          "report": "development/reports/FEAT-005/native-attempt-0001/reviewer.json"
+        },
+        "ux-ui-expert": {
+          "status": "pass",
+          "conversation_id": "e3491235960e4158909027ed1946f1e7",
+          "report": "development/reports/FEAT-005/native-attempt-0001/ux-reviewer.json"
+        }
+      },
+      "completed_at": "2026-12-15T13:58:50.331689+00:00"
     }
   },
   "baseline_revision": "r7",
