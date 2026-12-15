@@ -1,0 +1,125 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "693163492fb656142dbd3c3e6c73bf4241c4ad7bd550e843f71d2c6a5a1cb100",
+  "candidate_commit": "64b2865e84120ac7eeb905f1522375999493b26e",
+  "base_commit": "0e10946",
+  "evidence_commit": "cb57197",
+  "verdict": "fail",
+  "summary": "Anonymous catalog search/detail is well structured (catalog.api/application/domain/infrastructure, read-only, parameterized SQL) and all recorded checks pass (backend-tests 4/4, backend-regression 50/50, frontend-tests 7/7, frontend-tests-full 156/156, frontend-browser 40/40, spotbugs 0 bugs, deps clean). However the candidate has three material defects: (1) zero-bid auction cards/detail misreport price because currentHighBid is populated with the start price while the label keys off currentHighBid truthiness instead of bidCount, contradicting contract 7; (2) a punctuation-only keyword (e.g. query=$$) drives an invalid tsquery and returns 500 MARKETPLACE_INTERNAL_ERROR instead of browse/no-results or 400; (3) commit 64b2865 removed the only published_at date-filter index that FEAT-006 6 and database.md 6 require in V005, leaving AC-215 filters unindexed. Verdict fail on the major findings; backend checks could not be re-executed in this sandbox (no JDK/Maven/PostgreSQL), so results were read from the recorded attempt-0002 logs, which post-date the fix commit.",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "fail",
+      "evidence": "CR-001: CatalogService.java:187-188 currentBid() returns row.currentPrice() for every auction, and JdbcCatalogRepository.java:32 sets current_price_minor=COALESCE(a.start_price_minor, l.price_minor); with bid_count=0 this yields currentHighBid=start price, while contracts/api-v1.md 7 states currentHighBid is null when no bids, and ListingCard.tsx:71-74 / ListingDetailPage.tsx:175-178 pick the label from currentHighBid truthiness, so a new auction renders 'Current bid <start price>'. CR-002: JdbcCatalogRepository.java:139-151 keywordQuery() returns the literal \"''\" when all tokens strip to empty, producing to_tsquery('simple','''') which PostgreSQL rejects, mapped by GlobalExceptionHandler.java:179-184 to a 500 MARKETPLACE_INTERNAL_ERROR (e.g. GET /api/v1/catalog/listings?query=%24%24). CR-004: CatalogService.java search() computes page*size as int with no upper bound, so ?page=30000000&size=100 overflows to a negative OFFSET and also 500s. Visibility/PII/flags themselves are correct (AC-060/064/066/067 verified by Feature006IntegrationTest)."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "Catalog is a read-only vertical slice matching FEAT-006 5: CatalogController -> CatalogService -> CatalogRepository (domain port) -> JdbcCatalogRepository, with records in CatalogViews/CatalogListing/CatalogQuery. No writes, no cross-module reach-through; security boundary added additively in SecurityConfiguration.java:46 (GET /api/v1/catalog/** permitAll). Depends only on platform ClockPort/Result/Money and identity CurrentUser, consistent with ADR-002 (FTS) and NFR-002 intent."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "All user input is bound via JdbcTemplate placeholders (JdbcCatalogRepository.java where()/count()/search()); sort is mapped through a fixed switch (order() lines 131-136) and never concatenated from input; keyword tokens are stripped to letters/digits before tsquery. Anonymous PII is gated by contact_sharing_enabled in CatalogService.seller() (lines 202-206) and verified by Feature006IntegrationTest detailVisibilityContactAndAnonymousFlags (contact present then null after toggling). No moderation fields selected; SecurityConfiguration GET-only permitAll for /catalog/**. spotbugs log: 'BugInstance size is 0'; backend-deps BUILD SUCCESS; frontend-deps '0 vulnerabilities'. Residual: seller email/phone are selected for every card row but only serialized when sharing is enabled."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V005__catalog_search.sql is forward-only/additive: generated STORED search_vector over title/description plus indexes; no column drops or backfill, no writes from the catalog module. DB constraints (listing status/sale-mode checks, auction FKs) are untouched. Detail reads are a single findListing plus findImages (JdbcCatalogRepository.java) with no cross-row mutation. The index-coverage deviation is tracked under performance (CR-003/CR-005), not as an integrity failure."
+    },
+    {
+      "id": "performance",
+      "status": "fail",
+      "evidence": "CR-003: FEAT-006 6 and specifications/database.md 6 require V005 to add a partial index for published_at (date filters); git show 64b2865 deletes 'CREATE INDEX idx_listing_catalog_published ON listing (published_at DESC, id DESC) WHERE status = ''ACTIVE''', and V004 only indexes created_at/category (V004__selling.sql:42-45), so AC-215 postedFrom/postedTo filters are now unindexed. The commit rationale ('duplicate') is wrong: it was not the created_at newest index. CR-005: V005 idx_listing_catalog_price (price_minor,id) WHERE status='ACTIVE' AND sale_mode='FIXED_PRICE' cannot serve the real price query, which filters/sorts on COALESCE(a.start_price_minor, l.price_minor) and applies to auctions (JdbcCatalogRepository.java:121-129,133-134), so price sort/filter is unindexed. No N+1: search does count+search, detail does findListing+findImages, and card()/detail() map from a single row."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Clear layering, small records, no dead code or swallowed exceptions; parse() centralizes validation and returns typed domain errors. Minor notes only: CR-005 (ineffective price index) and CR-007 (V005 idx_auction_catalog_ending overlaps V004 idx_auction_close). spotbugs exclusion added for JdbcCatalogRepository (backend/config/spotbugs/exclude.xml) mirrors existing JDBC adapters, acceptable. MAX_KEYWORD_LENGTH=200 returns 400 for >200-char queries (not in RULE-604) - defensive, noted as residual, not a defect."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Real, passing tests: Feature006IntegrationTest (4 tests) asserts AC-060/061/062/063/064/066/067/214/215 against a real Postgres testcontainer (backend-tests.log: 'Tests run: 4, Failures: 0, Errors: 0'); backend-regression.log: 50/50 incl FEAT-003/004/005; CatalogPage.test.tsx 7 tests (frontend-tests.log 7 passed); frontend-tests-full 156 passed; catalog.spec.ts e2e covers desktop/mobile axe+overflow, URL state, gallery Escape, not-found (frontend-browser.log 40 passed). Gaps that let CR-001/CR-002/CR-004 escape: no test for a zero-bid auction's currentHighBid, punctuation-only keyword, or page bounds (CR-008); and the deep-link '/listings/abc-123' assertion in shell.spec.ts:335 passes only because the dev server 404s an unknown /api path, whereas the real backend returns 400 for a malformed UUID and the page then shows the generic error alert, not not-found (CR-006)."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "backend-regression.log 50/50 (FEAT-003 18, FEAT-004 10, FEAT-005 17+1, FEAT-006 4) and frontend-tests-full 156/156 show earlier features intact; no specifications/, development-plan.json or development/development-state.json changes in 0e10946..64b2865 (verified via git diff --name-only). shell.spec.ts AC-202 assertion was updated to the new not-found behavior (legitimate). One cross-cutting change: frontend/src/lib/focus.ts:42 changed useRouteFocus deps from [pathname, search] to [pathname] so filter typing no longer yanks focus to the H1 - justified for catalog but global; CR-007 records it as residual risk."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:187-188 (currentBid), backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:32, frontend/src/features/catalog/ListingCard.tsx:71-74, frontend/src/features/listings/ListingDetailPage.tsx:175-178",
+      "evidence": "currentBid() returns row.currentPrice() for every AUCTION row; current_price_minor is COALESCE(a.start_price_minor, l.price_minor), so an auction with bid_count=0 returns currentHighBid = start price. contracts/api-v1.md 7 defines currentHighBid as null when no bids. Both card and detail choose 'Current bid' vs 'Starting price' by currentHighBid truthiness (not bidCount), so the 'Starting price' branch is dead and a new auction shows 'Current bid <start price>'.",
+      "impact": "Every auction without bids displays a misleading price label, and if the backend were corrected to return null the card would instead show 'Starting price -' because there is no start-price source. This is a user-visible correctness/contract defect on a core catalog state (AC-068 price rendering).",
+      "remediation": "Populate currentHighBid only when the auction has bids (bid_count>0 / current_high_bid_id present) to match contract 7, and drive the label off bidCount while sourcing the start amount (e.g. detail.auction.startPrice or a new card field) so 'Starting price' shows the real number. Add a zero-bid auction assertion to Feature006IntegrationTest and the card/detail unit tests."
+    },
+    {
+      "id": "CR-002",
+      "severity": "major",
+      "location": "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:139-151 (keywordQuery returns \"''\"), backend/src/main/java/com/marketplace/platform/infrastructure/web/GlobalExceptionHandler.java:179-184",
+      "evidence": "When a >=2-char keyword contains only non-alphanumeric characters (e.g. query=$$, --, .., ()), every token is stripped to empty and keywordQuery returns the literal \"''\", which is bound into 'l.search_vector @@ to_tsquery('simple', ?)'. PostgreSQL raises 'syntax error in tsquery' for an empty/blank tsquery, and the resulting DataAccessException is caught by the generic @ExceptionHandler(Exception.class) and returned as 500 MARKETPLACE_INTERNAL_ERROR. Not executed here (no PostgreSQL in sandbox); conclusion is from code path plus documented to_tsquery semantics.",
+      "impact": "A trivially crafted public query returns HTTP 500 instead of the unfiltered browse page or 400 MARKETPLACE_INVALID_FILTER, violating the API error contract and safe-error expectations; it is cheap to trigger on an anonymous endpoint.",
+      "remediation": "Use plainto_tsquery/websearch_to_tsquery, or guard the empty-lexeme case in parse()/keywordQuery to treat the keyword as absent (browse) or return an empty page; never emit an invalid tsquery. Add a test for a punctuation-only keyword expecting 200 (browse) or 400, never 500."
+    },
+    {
+      "id": "CR-003",
+      "severity": "major",
+      "location": "backend/src/main/resources/db/migration/V005__catalog_search.sql (missing published_at index), introduced by commit 64b2865",
+      "evidence": "specifications/features/FEAT-006.md 6 and specifications/database.md 6 require V005 to create catalog indexes including a published_at index for date filters. git show 64b2865 removes 'CREATE INDEX idx_listing_catalog_published ON listing (published_at DESC, id DESC) WHERE status = ''ACTIVE'''; V004__selling.sql:42-45 only indexes created_at and category_id, so no published_at index remains. The commit message calls it a 'duplicate' of the newest index, but it was the only date-filter index (newest uses created_at).",
+      "impact": "AC-215 postedFrom/postedTo range filters now run without index support (scan/sort of ACTIVE listings), deviating from the approved migration content and NFR-002 query-budget intent at the documented 50k-listing volume.",
+      "remediation": "Restore a partial index supporting the publication-date range (e.g. listing (published_at, id) WHERE status='ACTIVE'), or raise a change request to amend database.md 6 / FEAT-006 6 with owner approval; do not silently drop a spec-required index."
+    },
+    {
+      "id": "CR-004",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java (parse() page/size handling and search() 'query.page() * query.size()')",
+      "evidence": "page is parsed as a non-negative int with no upper bound; search() computes page*size in int arithmetic. page=30000000 with size=100 overflows past Integer.MAX to a negative value, producing 'OFFSET must not be negative' from PostgreSQL, which surfaces as 500 MARKETPLACE_INTERNAL_ERROR via GlobalExceptionHandler.",
+      "impact": "Extreme but valid pagination input yields a 500 rather than a 400 MARKETPLACE_INVALID_FILTER; low-likelihood robustness gap on an anonymous endpoint.",
+      "remediation": "Bound page (e.g. reject when page*size exceeds a sane cap) and/or compute the offset as long; return 400 for out-of-range pagination. Add a boundary test."
+    },
+    {
+      "id": "CR-005",
+      "severity": "minor",
+      "location": "backend/src/main/resources/db/migration/V005__catalog_search.sql:11-14, backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:121-134",
+      "evidence": "idx_listing_catalog_price is on (price_minor, id) WHERE status='ACTIVE' AND sale_mode='FIXED_PRICE', but price filtering/sorting uses COALESCE(a.start_price_minor, l.price_minor) and applies to auctions too, so the index cannot serve the actual predicate. Separately, V005 idx_auction_catalog_ending (ends_at, listing_id) WHERE status IN ('SCHEDULED','OPEN') overlaps V004 idx_auction_close (status, ends_at) WHERE status IN ('OPEN','SCHEDULED').",
+      "impact": "Price sort/filter is unindexed despite an index being added for it, and one redundant auction index adds write/storage overhead.",
+      "remediation": "Index the real current-price expression (or document and accept a scan), and keep a single auction ending-soon index."
+    },
+    {
+      "id": "CR-006",
+      "severity": "minor",
+      "location": "frontend/e2e/shell.spec.ts:334-337, frontend/src/features/listings/ListingDetailPage.tsx:98-100, backend/src/main/java/com/marketplace/catalog/api/CatalogController.java:50",
+      "evidence": "The updated AC-202 assertion expects 'Page not found' for /listings/abc-123. In e2e the catalog API is unmocked, so the dev server returns 404 for the unknown /api path and the page shows not-found; against the real backend the @PathVariable UUID id fails conversion, GlobalExceptionHandler returns 400, and ListingDetailPage only renders NotFoundPage for 404/MARKETPLACE_NOT_FOUND, so it would show the generic 'Listing unavailable' alert instead.",
+      "impact": "The not-found path is verified only for a 404 and the malformed-id case is not exercised against real backend semantics; the deep-link test passes for a reason that does not hold in production.",
+      "remediation": "Add a component/integration test with a 400 response to pin the intended UX, and consider mapping a malformed listing id to the not-found page so the AC-069 contract is consistent."
+    },
+    {
+      "id": "CR-007",
+      "severity": "suggestion",
+      "location": "frontend/src/lib/focus.ts:42",
+      "evidence": "useRouteFocus dependencies changed from [location.pathname, location.search] to [location.pathname], a shared/global behavior change made so catalog filter typing does not re-focus the H1. Justified for the catalog search UX, but it also stops route-focus for any future query-only navigation.",
+      "impact": "Low; affects global focus behavior beyond FEAT-006 and is not covered by a dedicated test.",
+      "remediation": "Document the rationale in the shared hook and add a regression test that filter changes keep focus in the search input while route changes still focus the heading."
+    },
+    {
+      "id": "CR-008",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java, frontend/src/features/catalog/CatalogPage.test.tsx",
+      "evidence": "No test covers a zero-bid auction's currentHighBid (CR-001), a punctuation-only keyword (CR-002), or extreme page/size bounds (CR-004); existing tests assert only the happy-path price and one-character keyword.",
+      "impact": "These boundary defects pass the gate undetected.",
+      "remediation": "Add negative/boundary cases for each to lock the intended behavior."
+    }
+  ],
+  "residual_risks": [
+    "Backend checks could not be re-executed here (no JDK/Maven/PostgreSQL/Docker daemon); correctness of backend evidence relies on the recorded attempt-0002 logs, which are timestamped after commit 64b2865 (15:11-15:12 vs 15:10:55). The logs report 'Nothing to compile - all classes are up to date', consistent with an intermediate compile of the changed sources, but no compile line is captured in the attempt-0002 logs.",
+    "AC-067 'contact null within 60 seconds' depends on no caching in the catalog path; verified there is no cache layer between CatalogService.seller() and app_user, but it is not exercised with a timing test.",
+    "Detail returns rating=null, commentCount=0 and comments=[] as placeholders for FEAT-008/FEAT-014 per FEAT-006 scope; contracts/api-v1.md 7 says detail includes comments, so this is deferred rather than complete.",
+    "MAX_KEYWORD_LENGTH=200 rejects >200-char keywords with 400 although RULE-604 does not specify a length limit; defensive and low risk.",
+    "Owner can view own DRAFT/SUSPENDED/ARCHIVED listings via detail (CatalogService.java:93) - intended, but the status value is then exposed to that owner."
+  ]
+}
