@@ -333,8 +333,8 @@ test('control boundaries and focus rings meet 3:1 in both themes (AC-167)', asyn
 
 test('deep links, protected redirects and role gates (AC-202)', async ({ page }) => {
   await page.goto('/listings/abc-123');
-  await expect(page.getByRole('heading', { level: 1, name: 'Listing' })).toBeVisible();
-  await expect(page.getByText(/abc-123/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  await expect(page).toHaveURL(/\/listings\/abc-123$/);
 
   const deepLink = await page.request.get('/catalog/123');
   expect(deepLink.status()).toBe(200);

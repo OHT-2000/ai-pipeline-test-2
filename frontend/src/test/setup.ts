@@ -2,12 +2,14 @@ import '@testing-library/jest-dom/vitest';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { server } from './server';
+import { clearDependencyFailure } from '../lib/dependencyStatus';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
 
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  clearDependencyFailure();
   document.documentElement.dataset.theme = 'light';
   window.localStorage.clear();
 });

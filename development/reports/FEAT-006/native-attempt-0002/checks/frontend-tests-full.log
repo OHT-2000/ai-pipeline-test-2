@@ -1,0 +1,40 @@
+npm notice run marketplace-frontend@0.1.0 test
+npm notice run vitest --run
+
+ RUN  v5.1.2 /workspace/project/ai-pipeline-test/frontend
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Error: sensitive internals
+    at Boom (/workspace/project/ai-pipeline-test/frontend/src/components/feedback/errorPresentation.test.tsx:73:13)
+    at renderWithHooks (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:20103:13)
+    at beginWork (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/generated/idl/EventListener.js:26:30)
+    at innerInvokeEventListeners (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:402:16)
+    at invokeEventListeners (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:347:3)
+    at HTMLUnknownElementImpl._dispatch (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:9)
+    at HTMLUnknownElementImpl.dispatchEvent (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:152:17)
+Error: sensitive internals
+    at Boom (/workspace/project/ai-pipeline-test/frontend/src/components/feedback/errorPresentation.test.tsx:73:13)
+    at renderWithHooks (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:20103:13)
+    at beginWork (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (/workspace/project/ai-pipeline-test/frontend/node_modules/react-dom/cjs/react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/generated/idl/EventListener.js:26:30)
+    at innerInvokeEventListeners (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:402:16)
+    at invokeEventListeners (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:347:3)
+    at HTMLUnknownElementImpl._dispatch (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:9)
+    at HTMLUnknownElementImpl.dispatchEvent (/workspace/project/ai-pipeline-test/frontend/node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:152:17)
+
+ Test Files  19 passed (19)
+      Tests  156 passed (156)
+   Start at  15:13:28
+   Duration  12.02s (tests 36%, environment 36%, import 13%, setup 13%, transform 2%)
+
+Environment  jsdom was created 19 times · 11.46s total, 36% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

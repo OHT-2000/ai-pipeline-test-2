@@ -1,12 +1,232 @@
-import { useParams } from 'react-router-dom';
-import { PlaceholderPage } from '../../components/pages/PlaceholderPage';
+import { useEffect, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert';
+import { AppLink } from '../../components/ui/AppLink';
+import { Button } from '../../components/ui/Button';
+import { NotFoundPage } from '../../components/pages/NotFoundPage';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { useAuth } from '../../lib/auth';
+import { formatMoneyMinor, isApiError } from '../../lib/errors';
+import { catalogApi } from '../catalog/catalogApi';
+import type { CatalogDetail } from '../catalog/catalogTypes';
+import { ImageGallery } from '../catalog/ImageGallery';
+
+const CONDITION_LABELS: Record<string, string> = {
+  NEW: 'New',
+  LIKE_NEW: 'Like new',
+  GOOD: 'Good',
+  FAIR: 'Fair',
+  FOR_PARTS: 'For parts',
+};
+
+function formatDate(value: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+  return new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(value));
+}
+
+function SellerPanel({ detail }: { detail: CatalogDetail }) {
+  const contact = detail.seller.contact;
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
+  return (
+    <section aria-labelledby="seller-heading" className="rounded-md border border-border bg-surface p-4">
+      <h2 id="seller-heading" className="text-xl">
+        Seller
+      </h2>
+      <p className="mt-2 font-medium">{detail.seller.displayName}</p>
+      {detail.seller.city ? <p className="text-sm text-text-muted">{detail.seller.city}</p> : null}
+      {contact ? (
+        <dl className="mt-3 space-y-1 text-sm">
+          {contact.email ? (
+            <div className="flex flex-wrap gap-1">
+              <dt className="font-medium">Email:</dt>
+              <dd>
+                <a href={`mailto:${contact.email}`} className="focus-ring rounded-sm">
+                  {contact.email}
+                </a>
+              </dd>
+            </div>
+          ) : null}
+          {contact.phone ? (
+            <div className="flex flex-wrap gap-1">
+              <dt className="font-medium">Phone:</dt>
+              <dd>
+                <a href={`tel:${contact.phone}`} className="focus-ring rounded-sm">
+                  {contact.phone}
+                </a>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <p className="text-sm text-text-muted">This seller has not shared contact details.</p>
+          <AppLink to={`/login?returnTo=${encodeURIComponent(returnTo)}`} className="focus-ring rounded-sm">
+            Ask the seller
+          </AppLink>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const [detail, setDetail] = useState<CatalogDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    catalogApi
+      .detail(id)
+      .then((result) => {
+        if (!cancelled) {
+          setDetail(result);
+          document.title = `${result.title} — Marketplace`;
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) {
+          setDetail(null);
+          setError(reason);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, reload]);
+
+  if (!id || (isApiError(error) && (error.status === 404 || error.code === 'MARKETPLACE_NOT_FOUND'))) {
+    return <NotFoundPage />;
+  }
+
+  if (loading) {
+    return (
+      <section className="space-y-4">
+        <h1>Listing</h1>
+        <p className="text-sm text-text-muted">Listing {id}</p>
+        <Skeleton className="h-10 w-2/3" label="Loading listing" />
+        <Skeleton className="h-80 w-full" />
+      </section>
+    );
+  }
+
+  if (error || !detail) {
+    return (
+      <section className="space-y-4">
+        <h1>Listing</h1>
+        <p className="text-sm text-text-muted">Listing {id}</p>
+        <Alert
+          variant="danger"
+          title="Listing unavailable"
+          action={
+            <Button variant="secondary" onClick={() => setReload((value) => value + 1)}>
+              Try again
+            </Button>
+          }
+        >
+          {isApiError(error) ? error.message : 'This listing could not be loaded.'}
+        </Alert>
+      </section>
+    );
+  }
+
+  const returnTo = `${location.pathname}${location.search}`;
+  const statusLabel = detail.status === 'SOLD' ? 'Sold' : detail.status === 'EXPIRED' ? 'Expired' : null;
+
   return (
-    <PlaceholderPage
-      title="Listing"
-      description={`Listing details for ${id ?? 'this item'} arrive with the catalog feature. This page is a shell placeholder.`}
-    />
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <AppLink to="/catalog" className="focus-ring rounded-sm">
+          Back to catalog
+        </AppLink>
+        {statusLabel ? (
+          <span className="rounded-full border border-border px-3 py-1 font-semibold">{statusLabel}</span>
+        ) : null}
+      </div>
+
+      <div className="grid gap-6 desktop:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
+        <ImageGallery title={detail.title} images={detail.images} />
+
+        <div className="space-y-4">
+          <p className="text-sm text-text-muted">{detail.category.name}</p>
+          <h1>{detail.title}</h1>
+          <div className="rounded-md border border-border bg-surface p-4">
+            {detail.saleMode === 'AUCTION' ? (
+              <>
+                <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
+                  {detail.currentHighBid ? 'Current bid' : 'Starting price'}
+                </p>
+                <p className="text-3xl font-semibold">
+                  {detail.currentHighBid
+                    ? formatMoneyMinor(detail.currentHighBid.amountMinor)
+                    : detail.auction
+                      ? formatMoneyMinor(detail.auction.startPrice.amountMinor)
+                      : '—'}
+                </p>
+                {detail.endsAt ? (
+                  <p className="mt-1 text-sm text-text-muted">Ends {formatDate(detail.endsAt)}</p>
+                ) : null}
+                {!detail.reserveMet ? (
+                  <p className="mt-1 text-sm font-medium text-warning">Reserve not met</p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-3xl font-semibold">
+                {detail.price ? formatMoneyMinor(detail.price.amountMinor) : '—'}
+              </p>
+            )}
+          </div>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <dt className="font-medium">Condition</dt>
+              <dd className="text-text-muted">{CONDITION_LABELS[detail.condition] ?? detail.condition}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Posted</dt>
+              <dd className="text-text-muted">{formatDate(detail.postedAt) ?? '—'}</dd>
+            </div>
+          </dl>
+
+          {!isAuthenticated ? (
+            <Alert variant="info" title="Sign in to bid or buy">
+              <AppLink
+                to={`/login?returnTo=${encodeURIComponent(returnTo)}`}
+                className="focus-ring rounded-sm font-medium text-text underline"
+              >
+                Sign in
+              </AppLink>{' '}
+              to bid, buy or contact the seller.
+            </Alert>
+          ) : null}
+
+          <SellerPanel detail={detail} />
+        </div>
+      </div>
+
+      <section aria-labelledby="description-heading" className="max-w-prose space-y-2">
+        <h2 id="description-heading" className="text-2xl">
+          Description
+        </h2>
+        <p className="whitespace-pre-wrap text-text">{detail.description}</p>
+      </section>
+    </section>
   );
 }
