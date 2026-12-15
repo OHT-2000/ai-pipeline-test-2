@@ -15,7 +15,17 @@
       <Class name="com.marketplace.identity.infrastructure.JwtAuthenticationFilter"/>
       <Class name="com.marketplace.identity.infrastructure.OriginCheckFilter"/>
       <Class name="com.marketplace.identity.infrastructure.ProblemWriter"/>
+      <Class name="com.marketplace.access.api.AdminCategoryController"/>
+      <Class name="com.marketplace.access.application.AdminCategoryService"/>
+      <Class name="com.marketplace.access.application.AdminUserService"/>
+      <Class name="com.marketplace.access.infrastructure.AdminBootstrap"/>
+      <Class name="com.marketplace.access.infrastructure.JdbcAccessRepository"/>
+      <Class name="com.marketplace.identity.application.RoleCache"/>
     </Or>
     <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.marketplace.access.infrastructure.JdbcAccessRepository"/>
+    <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
   </Match>
 </FindBugsFilter>

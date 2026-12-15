@@ -4,10 +4,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * Persistence port for identity aggregates and append-only evidence.
  */
+@NamedInterface("identity")
 public interface IdentityRepository {
 
     Optional<Account> findAccountByEmail(String email);

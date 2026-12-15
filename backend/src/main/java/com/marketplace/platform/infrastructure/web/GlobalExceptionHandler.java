@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -156,6 +157,13 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
         return problems.response(
                 DomainError.of(ErrorCode.MARKETPLACE_PAYLOAD_TOO_LARGE, "Request body exceeds the configured limit"),
+                request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return problems.response(
+                DomainError.of(ErrorCode.MARKETPLACE_FORBIDDEN, "You do not have permission to perform this action"),
                 request);
     }
 
