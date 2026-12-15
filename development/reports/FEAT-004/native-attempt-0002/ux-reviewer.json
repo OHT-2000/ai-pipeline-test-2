@@ -1,0 +1,200 @@
+{
+  "feature_id": "FEAT-004",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
+  "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-038",
+      "status": "pass",
+      "evidence": "Playwright (Chromium 156, Vite preview of the e2e build) on /admin/users at 1280x800 and 360x800. Desktop: table caption 'Users with roles, status and last login', six th scope=col headers (Email, Display name, Roles, Status, Last login, Actions), role badges rendered as text USER/ADMIN/SELLER (not colour-only) and status badges as text ACTIVE/SUSPENDED. Typing 'bob' in Search issued GET .../admin/users?query=bob after the 300 ms debounce; the Role select issued role=ADMIN and the Status select issued status=SUSPENDED; pagination showed 'Page 1 of 3' with Previous disabled, then 'Page 2 of 3' after Next issued page=1. At 360px the table is not visible and three cards render with the same badge text. Keyboard only: 5 Tab presses reached 'Edit roles for Bob Seller', Enter opened the dialog, 14 further Tab presses never left the dialog, Escape closed it and focus returned to the trigger button. axe-core (wcag2a/aa, wcag21a/aa, wcag22aa) reported 0 serious/critical violations on the list and with the dialog open. A USER+SELLER session receives the 'No access' page on /admin, /admin/users and /admin/categories with no email, display name or category data in main. Evidence images: ux-admin-users-desktop.png, ux-admin-users-mobile.png, ux-admin-role-editor-desktop.png, ux-no-access-desktop.png; the committed suite was rerun for r6 and passed 27/27, regenerating admin-*.png for the same scenarios."
+    },
+    {
+      "id": "AC-039",
+      "status": "pass",
+      "evidence": "Role editor error matrix exercised with mocked problem+json responses. 403 MARKETPLACE_FORBIDDEN rendered 'Role change failed / You do not have permission to do that.'; 404 MARKETPLACE_NOT_FOUND rendered 'This page or listing is not available.'; 409 MARKETPLACE_LAST_ADMIN rendered 'The last admin cannot be removed.' In all three the existing role badges were unchanged (SELLER retained after 403/404, ADMIN retained after 409), the alert wrapper with tabindex=-1 held focus, the action button was re-enabled for retry, and the static last-admin hint was not duplicated while the error was shown. Duplicate submission: with a 400 ms delayed grant, a real double click produced exactly one POST /api/v1/admin/users/u-bob/roles. Success: the grant added MODERATOR to the dialog and to the table row and rendered a role=status element reading 'moderator granted.' (implicit polite live region); keyboard Enter on 'Grant moderator' and Space on 'Confirm revoke' produced 'moderator granted.' and 'moderator revoked.' with one request each. Evidence images: ux-role-error-403-desktop.png, ux-role-last-admin-desktop.png, ux-role-granted-desktop.png, ux-role-error-mobile.png."
+    },
+    {
+      "id": "AC-175",
+      "status": "pass",
+      "evidence": "At 1280x800 and 360x800 /admin renders links Users, Categories, Banners, Metrics, Audit log and Privacy requests with hrefs /admin/users, /admin/categories, /admin/banners, /admin/metrics, /admin/audit and /admin/privacy. /admin/categories renders a Name/Slug/Sort order/Active/Actions table at desktop and two cards at 360px. The category editor exposes a labelled 'Active' checkbox (checked for the active category; toggling it off produced PUT /admin/categories/cat-1 with active=false). documentElement.scrollWidth equals clientWidth at 1280, 360 and 320 for /admin, /admin/users and /admin/categories. axe-core reported 0 serious/critical violations on /admin and /admin/categories in my run and in the committed suite at both viewports. A non-admin session sees 'No access' on /admin and /admin/categories with no category data. Evidence images: ux-admin-overview-desktop.png, ux-admin-overview-mobile.png, ux-admin-categories-desktop.png, ux-admin-categories-mobile.png, ux-category-error-exists-desktop.png, ux-category-error-in-use-desktop.png."
+    }
+  ],
+  "checks": [
+    {
+      "id": "visual",
+      "status": "pass",
+      "evidence": "18 fresh or r6-regenerated PNGs were opened and inspected at actual pixels, not by filename: desktop 1280x800 (users table, role editor, self-change editor, 403 error, granted, last-admin, categories table, duplicate-slug error, in-use delete error, overview, empty list, list 503, no-access) and mobile 360x800 (users cards, role editor, 409 error, categories cards, overview). Observations: consistent page header and section spacing, one h1 per page, dense but readable admin table with aligned columns, role badges legible with text and distinct borders, error alerts use icon + title + copy and never expose server prose, success announcement is visible text, no clipped or truncated labels, footer and content never overlap, mobile cards keep name/email/badges/status/last-login/action in a clear order."
+    },
+    {
+      "id": "responsive",
+      "status": "pass",
+      "evidence": "documentElement.scrollWidth equals clientWidth for /admin (320/320, 360/360, 1280/1280), /admin/users (320/320, 360/360, 1280/1280) and /admin/categories (320/320, 360/360, 1280/1280). At 360px the data tables are hidden and card lists render instead (3 user cards, 2 category cards); filters stack full width; the role-editor dialog measures 328 px inside a 360 px viewport, stays under 85vh and keeps both actions on one row without clipping. Buttons use the 44 px control height. No sticky element covers content."
+    },
+    {
+      "id": "interactions",
+      "status": "pass",
+      "evidence": "Search debounce, role/status filters and pagination each issued the expected query string and updated the visible result count. Keyboard-only path: Tab reached the row action, Enter opened the role editor, focus stayed inside for 14 Tab presses, Escape closed it and focus returned to the trigger; Enter on 'Grant moderator' and Space on 'Confirm revoke' performed the actions with polite announcements. Category editor: the 'Active' checkbox toggled and saved (PUT active=false), delete requires the inline 'Confirm delete' step, and Cancel dismisses the confirmation. Loading, empty ('No users found' + Clear filters) and list-failure states render without layout shift."
+    },
+    {
+      "id": "error_handling",
+      "status": "pass",
+      "evidence": "Mapped safe copy verified for 403 (MARKETPLACE_FORBIDDEN), 404 (MARKETPLACE_NOT_FOUND), 409 (MARKETPLACE_LAST_ADMIN), 409 (MARKETPLACE_CATEGORY_EXISTS), 409 (MARKETPLACE_CATEGORY_IN_USE) and 503 (MARKETPLACE_DEPENDENCY_UNAVAILABLE). Every failure preserved the current role state or form input, moved focus to the alert container (tabindex=-1), kept the retry action enabled, and showed no raw exception, SQL, class name or server detail. A double click during a pending grant produced one request only. No toast-only error surface was used."
+    },
+    {
+      "id": "accessibility",
+      "status": "pass",
+      "evidence": "axe-core with wcag2a, wcag2aa, wcag21a, wcag21aa and wcag22aa returned zero serious/critical violations on /admin, /admin/users and /admin/categories at desktop and mobile, and on the role editor and category editor dialogs. Manual checks confirmed the table caption and th scope=col, labelled search/role/status controls, accessible names on row actions ('Edit roles for <name>'), role=dialog with aria-modal and a labelled title, focus trap and focus restoration, role=alert for failures, role=status for success, and text (not colour alone) for role and status badges. Automated results supplement and do not by themselves prove WCAG 2.2 AA conformance."
+    },
+    {
+      "id": "console",
+      "status": "pass",
+      "evidence": "Across all 11 scripted scenarios there were 0 pageerror events and 0 unexpected console errors. The only console entries were browser-level 'Failed to load resource' messages for the deliberately mocked 403, 404, 409 and 503 responses; the application rendered its mapped UI for each and logged nothing else."
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-users-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Admin user list at 1280x800, page 2 of 3, three synthetic users with role and status badges",
+      "observation": "Dense table with caption-based semantics, Email/Display name/Roles/Status/Last login/Actions columns aligned, USER/ADMIN/SELLER badges legible with text, ACTIVE/SUSPENDED status text, filter bar above, Previous/Next with 'Page 2 of 3 - 60 users', no clipped text or overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-users-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Admin user list at 360x800 with the same three users",
+      "observation": "Tables replaced by three cards, each showing name, email, badge row, last login and an 'Edit roles for ...' button; filters stack; pagination fits on one row; nothing overflows horizontally."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-role-editor-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Role editor dialog opened by keyboard for Bob Seller at 1280x800",
+      "observation": "Centred modal with title 'Edit roles for Bob Seller', explanatory description, USER/SELLER/ACTIVE badges, email, 'Grant moderator' and 'Grant admin' buttons; visible focus ring on the focused action; backdrop dims the table behind."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/screenshots/admin-role-editor-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Role editor for the signed-in admin (self-change) at 1280x800",
+      "observation": "Info alert 'You cannot change your own role / Ask another admin to change your roles.', both role actions disabled and visibly muted, static last-admin hint present; no enabled destructive action is offered."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-role-error-403-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Grant moderator returns 403 MARKETPLACE_FORBIDDEN",
+      "observation": "Danger alert 'Role change failed / You do not have permission to do that.' above the actions, USER/SELLER/ACTIVE badges unchanged, both actions re-enabled, focus ring on the alert container, no server text exposed."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-role-last-admin-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Revoke admin returns 409 MARKETPLACE_LAST_ADMIN",
+      "observation": "Danger alert 'The last admin cannot be removed.', ADMIN badge still present, static hint not duplicated, 'Revoke admin' still available for retry, focus on the alert."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-role-granted-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Successful moderator grant",
+      "observation": "MODERATOR badge added to the dialog, green status text 'moderator granted.' in a role=status region, button label changed to the danger-styled 'Revoke moderator', table row updated behind the modal."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-role-editor-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Role editor dialog at 360x800",
+      "observation": "Dialog fits inside the 360 px viewport with margins; title, description, badges and both actions visible without scrolling or clipping; text wraps cleanly."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-role-error-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Role editor 409 error at 360x800",
+      "observation": "Error alert wraps to three lines inside the dialog, actions remain on one row and fully visible, no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-categories-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Category administration table at 1280x800 after an active-state change",
+      "observation": "Name/Slug/Sort order/Active/Actions table, 'New category' primary action top-right, active state shown as text, row edit buttons with visible focus ring, no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-categories-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Category administration at 360x800",
+      "observation": "Two cards showing name, slug, 'Order 10 - Active' summary and an 'Edit <name>' button; the 'New category' action wraps below the heading; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-category-error-exists-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Create category with a duplicate slug returns 409 MARKETPLACE_CATEGORY_EXISTS",
+      "observation": "Danger alert 'A category with that name already exists.' above the form; slug 'furniture', name 'Furniture' and sort order preserved; focus on the alert; submit still available."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-category-error-in-use-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Delete category with listings returns 409 MARKETPLACE_CATEGORY_IN_USE",
+      "observation": "Danger alert 'This category has listings and cannot be deleted.' at the top of the editor; edit fields and the 'Active' checkbox still populated; Delete and Save re-enabled; confirmation panel dismissed."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-overview-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Admin overview at 1280x800",
+      "observation": "Six link cards in a three-column grid (Users, Categories, Banners, Metrics, Audit log, Privacy requests) with title and description, no personal data, no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-overview-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Admin overview at 360x800",
+      "observation": "Six link cards stack in one column with readable titles and descriptions, header collapses to menu/account icons, no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-no-access-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Non-admin (USER+SELLER) opening /admin/users",
+      "observation": "No access page with h1 'No access', explanation and 'Go to home' link; no user table, email or category data rendered; Admin navigation item absent."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-users-empty-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Empty search result for the admin user list",
+      "observation": "EmptyState with 'No users found', guidance and a 'Clear filters' action, filters retained above; layout stays stable."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ux-admin-users-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "User list request fails with 503 MARKETPLACE_DEPENDENCY_UNAVAILABLE",
+      "observation": "Page-level alert 'User list unavailable / The service is temporarily unavailable. Your changes were not saved.' plus the shell dependency banner with correlation id and Retry; no raw error text."
+    }
+  ],
+  "findings": [
+    {
+      "id": "UX-001",
+      "severity": "minor",
+      "location": "frontend/src/components/ui/Dialog.tsx:56 (w-[calc(100vw-2rem)] centred modal); specifications/ux-ui/responsive-design.md section 3 'Dialog: mobile full-screen sheet'",
+      "evidence": "At 360x800 the role editor and category editor render as a centred modal 328 px wide with 16 px side margins and a visible backdrop, not the full-screen sheet variant listed in the approved responsive component matrix.",
+      "impact": "No functional or accessibility loss observed: the dialog fits, scrolls within 85vh, traps focus and keeps all controls reachable. The deviation is stylistic and makes the mobile presentation inconsistent with the approved design baseline.",
+      "remediation": "Adopt a full-screen sheet presentation below the tablet breakpoint, or record an explicit Product Owner approved exception in the UX baseline so the component matrix and the implementation agree."
+    },
+    {
+      "id": "UX-002",
+      "severity": "suggestion",
+      "location": "frontend/src/features/admin-users/UserListPage.tsx:79-125 (inline filters) and :197-221 (inline card actions)",
+      "evidence": "At 360px the admin filters remain stacked inline controls and each card exposes a visible 'Edit roles for ...' button, while specifications/ux-ui/responsive-design.md section 2 'Moderation and admin' describes filters in a drawer and row actions in a labelled overflow menu for mobile.",
+      "impact": "The mobile admin screen is longer and denser than the documented pattern; with many users the filters push the list far below the fold. Usability is still acceptable because everything is reachable and keyboard operable.",
+      "remediation": "Either move mobile filters into the existing Drawer component and collapse per-card actions into a labelled overflow menu, or update the responsive baseline to document the inline pattern actually shipped."
+    },
+    {
+      "id": "UX-003",
+      "severity": "suggestion",
+      "location": "frontend/src/features/admin-users/UserListPage.tsx:127-131 together with frontend/src/components/feedback/DependencyBanner.tsx:24",
+      "evidence": "A 503 on the user list renders the shell dependency banner ('Service unavailable', correlation id, Retry) and, directly below, the page alert 'User list unavailable' with the same safe sentence.",
+      "impact": "The same failure is announced twice in one view, which adds noise for screen-reader and low-vision users without adding information.",
+      "remediation": "Suppress the page-level alert when the global dependency banner is already visible, or give the page alert distinct, list-specific recovery copy."
+    }
+  ],
+  "provenance": {
+    "reviewed_commit": "125398d3e5c2f305d45f1f9db43ff5f338d624f8 (r6 candidate) on branch review/FEAT-004-evidence-r6 at 2c60162 (evidence-only commit)",
+    "code_identity_check": "git diff --name-only 0962bb8 125398d lists only AGENTS.md, development/native-progress.json and specification files; no backend, frontend, test or migration file differs, so the reused backend logs from 0962bb8 apply to this candidate.",
+    "fingerprint_check": "pipeline.runner.pipeline.candidate_hash and baseline() recomputed independently in a detached worktree of 125398d returned bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff and 0e27f31e4db5cfda0b9ac979ff79dc91d884f359fd2f4ea448a74af88ae2e35a, matching the supplied candidate and baseline fingerprints. The same values reproduce on the evidence working tree.",
+    "environment": "Chromium 156.0.8078.129 via PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium; Vite preview of the e2e build; no JDK, Maven or Docker required for this visual review.",
+    "evidence_location": "Fresh r6 screenshots were written to development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots/ so the coder's existing screenshots were not overwritten; both directories are inside the attempt folder."
+  },
+  "notes": "Independent UX/UI visual review of FEAT-004 against baseline-4 r6. No application code, tests, specifications or existing evidence were modified; no commit or push was performed. Verdict pass: AC-038, AC-039 and AC-175 were verified with real browser execution and inspected screenshots at desktop 1280x800 and mobile 360x800, with only minor and suggestion findings."
+}
