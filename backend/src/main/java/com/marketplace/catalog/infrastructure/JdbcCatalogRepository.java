@@ -52,7 +52,7 @@ public class JdbcCatalogRepository implements CatalogRepository {
         List<Object> args = new ArrayList<>();
         String where = where(query, args, true);
         args.add(query.size());
-        args.add(query.page() * query.size());
+        args.add((long) query.page() * query.size());
         String order = order(query.sort());
         String sql = "SELECT " + COLUMNS + " " + FROM + " " + where + " ORDER BY " + order
                 + " LIMIT ? OFFSET ?";
@@ -96,9 +96,10 @@ public class JdbcCatalogRepository implements CatalogRepository {
         if (activeOnly) {
             sql.append(" AND l.status = 'ACTIVE'");
         }
-        if (query.keyword() != null) {
+        String keyword = query.keyword() == null ? null : keywordQuery(query.keyword());
+        if (keyword != null) {
             sql.append(" AND l.search_vector @@ to_tsquery('simple', ?)");
-            args.add(keywordQuery(query.keyword()));
+            args.add(keyword);
         }
         if (query.categorySlug() != null) {
             sql.append(" AND c.slug = ?::citext");
@@ -148,7 +149,7 @@ public class JdbcCatalogRepository implements CatalogRepository {
             }
             query.append(clean);
         }
-        return query.isEmpty() ? "''" : query + ":*";
+        return query.isEmpty() ? null : query + ":*";
     }
 
     private CatalogListing mapListing(ResultSet rs, int row) throws SQLException {

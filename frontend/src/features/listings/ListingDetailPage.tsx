@@ -175,7 +175,11 @@ export function ListingDetailPage() {
                   {detail.currentHighBid ? 'Current bid' : 'Starting price'}
                 </p>
                 <p className="text-3xl font-semibold">
-                  {detail.currentHighBid ? formatMoneyMinor(detail.currentHighBid.amountMinor) : '—'}
+                  {detail.currentHighBid
+                    ? formatMoneyMinor(detail.currentHighBid.amountMinor)
+                    : detail.auction
+                      ? formatMoneyMinor(detail.auction.startPrice.amountMinor)
+                      : '—'}
                 </p>
                 {detail.endsAt ? (
                   <p className="mt-1 text-sm text-text-muted">Ends {formatDate(detail.endsAt)}</p>

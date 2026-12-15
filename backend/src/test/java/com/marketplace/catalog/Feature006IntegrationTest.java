@@ -74,6 +74,8 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
         assertThat(search.get("totalElements").asLong()).isEqualTo(2);
         JsonNode shortQuery = ok("/api/v1/catalog/listings?query=c");
         assertThat(shortQuery.get("totalElements").asLong()).isEqualTo(2);
+        JsonNode punctuationOnly = ok("/api/v1/catalog/listings?query=%24%24");
+        assertThat(punctuationOnly.get("totalElements").asLong()).isEqualTo(2);
 
         JsonNode combined = ok("/api/v1/catalog/listings?category=electronics&saleMode=FIXED_PRICE"
                 + "&minPriceMinor=2000&maxPriceMinor=3000");
@@ -133,6 +135,7 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
         image(listing, sharingSeller, "second.png", 1, false);
 
         JsonNode detail = ok("/api/v1/catalog/listings/" + listing);
+        assertThat(detail.get("currentHighBid").isNull()).isTrue();
         assertThat(detail.get("seller").get("contact").get("email").asText()).contains("@example.test");
         assertThat(detail.get("seller").get("contact").get("phone").asText()).isEqualTo("+491234567890");
         assertThat(detail.get("canBid").asBoolean()).isFalse();

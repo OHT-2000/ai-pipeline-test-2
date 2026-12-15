@@ -185,7 +185,7 @@ public class CatalogService {
     }
 
     private static Money currentBid(CatalogListing row) {
-        return "AUCTION".equals(row.saleMode()) ? row.currentPrice() : null;
+        return "AUCTION".equals(row.saleMode()) && row.bidCount() > 0 ? row.currentPrice() : null;
     }
 
     private static boolean reserveMet(CatalogListing row) {

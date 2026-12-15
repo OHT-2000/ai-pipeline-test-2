@@ -68,7 +68,7 @@ export function ListingCard({ card }: { card: CatalogCard }) {
             {card.saleMode === 'AUCTION' ? (
               <>
                 <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-                  {card.currentHighBid ? 'Current bid' : 'Starting price'}
+                  {card.currentHighBid ? 'Current bid' : 'No bids yet'}
                 </p>
                 <p className="text-lg font-semibold">
                   {card.currentHighBid ? formatMoneyMinor(card.currentHighBid.amountMinor) : '—'}
