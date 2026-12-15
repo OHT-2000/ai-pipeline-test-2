@@ -1,0 +1,107 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "f3b19af28e866780fd15cd240415805e230b22f78b88e8c20941627f57278799",
+  "candidate_code_commit": "cfd359f7c8c24e7951b659e107293d21e6a631fb",
+  "evidence_commit": "3e12c44",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-060",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.catalogVisibilitySearchFiltersAndPaging (backend-tests.log: 'Tests run: 4, Failures: 0, Errors: 0') seeds ACTIVE fixed-price, ACTIVE auction, DRAFT, SUSPENDED, ARCHIVED and SOLD listings and asserts GET /api/v1/catalog/listings returns totalElements=2 with exactly the two ACTIVE ids; query=cam also returns only those 2. JdbcCatalogRepository.where() hard-codes 'AND l.status = ''ACTIVE''' for both search and count. Independently reran the catalog unit suite (8/8 passed) and catalog e2e suite (6/6 passed) against this candidate."
+    },
+    {
+      "id": "AC-061",
+      "status": "pass",
+      "evidence": "catalogVisibilitySearchFiltersAndPaging: query=cam -> 2 title matches; one-character query=c -> the same unfiltered page (totalElements=2, HTTP 200, no error); punctuation-only query=%24%24 -> 2. searchMatchesDescription asserts query=HONEST matches a listing whose title 'Old item' does not contain the word, proving description matching, and query=zzzz -> 0. CatalogService.parse() trims and nulls keywords shorter than 2 characters; JdbcCatalogRepository.keywordQuery() builds to_tsquery('simple', token:*) over title/description, which lowercases (RULE-604)."
+    },
+    {
+      "id": "AC-062",
+      "status": "pass",
+      "evidence": "catalogVisibilitySearchFiltersAndPaging: category=electronics&saleMode=FIXED_PRICE&minPriceMinor=2000&maxPriceMinor=3000 returns exactly the single ACTIVE fixed-price listing, proving AND semantics. assertInvalid() confirms HTTP 400 with code MARKETPLACE_INVALID_FILTER for saleMode=NOT_A_MODE, minPriceMinor=-1, inverted posted range, sort=bogus and category=missing-category. CatalogService.parse() validates every filter and JdbcCatalogRepository.where() adds each predicate with AND."
+    },
+    {
+      "id": "AC-063",
+      "status": "pass",
+      "evidence": "catalogVisibilitySearchFiltersAndPaging asserts default page=0, size=20, totalElements=2 and that size=500 is capped to size=100. CatalogService caps pageSize with Math.min(pageSize, MAX_SIZE=100); CatalogPage serialises page, size, totalElements and totalPages; JdbcCatalogRepository.search() uses LIMIT ? OFFSET ? with the capped size, so a response can never exceed 100 items."
+    },
+    {
+      "id": "AC-064",
+      "status": "pass",
+      "evidence": "detailVisibilityContactAndAnonymousFlags: after UPDATE app_user SET contact_sharing_enabled=false the anonymous detail returns seller.contact=null, detail.has('moderation')==false, canBid=false, canBuyNow=false, description present and images.size()=2. CatalogViews.DetailView has no moderation field; SellerView.contact is populated only when contact_sharing_enabled; CatalogService sets canBid/canBuyNow false when actor==null. My browser check with contact=null rendered no email text."
+    },
+    {
+      "id": "AC-066",
+      "status": "pass",
+      "evidence": "The default catalog excludes non-ACTIVE rows (AC-060 test seeds SOLD and returns totalElements=2). detailVisibilityContactAndAnonymousFlags confirms GET /catalog/listings/{id} for a SOLD listing returns status=SOLD and price.amountMinor=1800, and for an EXPIRED auction returns status=EXPIRED. JdbcCatalogRepository.search/count force status='ACTIVE'; CatalogService.detail allows only ACTIVE/SOLD/EXPIRED for non-owners and returns MARKETPLACE_NOT_FOUND otherwise."
+    },
+    {
+      "id": "AC-067",
+      "status": "pass",
+      "evidence": "detailVisibilityContactAndAnonymousFlags: with contact_sharing_enabled=true the anonymous detail returns seller.contact.email containing '@example.test' and phone '+491234567890'; immediately after UPDATE app_user SET contact_sharing_enabled=false the next GET returns seller.contact=null (read live per request, no cache). e2e detail shows jane@example.test and +491234567890. My browser check with contact=null shows 'This seller has not shared contact details.' and 'Ask the seller' with no email."
+    },
+    {
+      "id": "AC-068",
+      "status": "pass",
+      "evidence": "Committed frontend-browser.log: 41/41 passed, including desktop 1280x800 and mobile 360x800 catalog with no horizontal overflow and no serious/critical axe findings, plus the detail gallery/Escape case. I independently reran catalog e2e (6/6) and catalog unit (8/8), then ran my own Playwright+axe checks: detail at 1280x800 and 360x800 had scrollWidth=clientWidth (1280/360) and 0 serious/critical violations; the full-size dialog was absent before activation, opened by keyboard Enter on 'Open image 1 of 2 full size', closed with Escape and returned focus to that opener; loading skeleton (aria-label 'Loading listings'), empty state, no-results + Clear filters, URL filter state and posted-range URL state all behaved as specified. Screenshots: reviewer-screenshots/catalog-desktop.png, catalog-mobile.png, listing-detail-desktop.png, listing-detail-mobile.png."
+    },
+    {
+      "id": "AC-069",
+      "status": "pass",
+      "evidence": "e2e 'shows a safe not-found page for a hidden listing' and unit 'renders the not-found page for a hidden or unknown listing' (404 MARKETPLACE_NOT_FOUND) render the 'Page not found' page. Unit 'shows a safe invalid-filter alert with a clear action' and my browser run of /catalog?sort=bogus show the 'Filters not valid' alert plus a Clear filters action. SellerPanel renders email/phone only when seller.contact is present; my contact=null browser check shows 'This seller has not shared contact details.' + 'Ask the seller' and no email. Unit 'shows the sign-in prompt and ask-the-seller action when contact is private' and my browser check show 'Sign in to bid or buy' while title, price and description remain visible. Screenshots: reviewer-screenshots/invalid-filter-desktop.png, contact-absent-desktop.png."
+    },
+    {
+      "id": "AC-214",
+      "status": "pass",
+      "evidence": "sortingAndPostedRange asserts exact deterministic order for price_asc, price_desc and newest, and that ending_soon returns the ending auction first; sort=bogus returns 400 MARKETPLACE_INVALID_FILTER. JdbcCatalogRepository.order() maps newest=created_at DESC,id DESC; ending_soon=ends_at ASC NULLS LAST,id ASC; price_asc/price_desc=COALESCE(a.start_price_minor,l.price_minor) ASC/DESC with l.id ASC/DESC as the stable tiebreaker, matching RULE-603."
+    },
+    {
+      "id": "AC-215",
+      "status": "pass",
+      "evidence": "sortingAndPostedRange: postedFrom=postedTo=2026-03-10 returns exactly the listing published that day (inclusive upper bound via toDate.plusDays(1).atStartOfDay(UTC)-1ns), postedFrom only returns 3, and an inverted range returns 400 MARKETPLACE_INVALID_FILTER. CatalogService.parse() catches DateTimeParseException for malformed dates. SearchFilters binds postedFrom/postedTo to the URL; my browser run of /catalog?postedFrom=2026-03-01&postedTo=2026-03-10 kept both input values and sent both parameters, and unit/e2e tests assert URL filter state."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:117-150 (sortingAndPostedRange) and :76-86 (catalogVisibilitySearchFiltersAndPaging)",
+      "evidence": "Sort orders are asserted with distinct values, so the id tiebreaker is never exercised with equal sort keys; AC-063 asserts size=100 but not totalPages or that content.length stays <=100.",
+      "impact": "Tiebreaker determinism and the totalPages/content-cap contract are proven only by code inspection, so a future regression in tie ordering or page bounds could pass unnoticed. No current functional defect.",
+      "remediation": "Add a case with two listings sharing price/created_at to assert the id tiebreaker, and assert totalPages and content.size()<=100 for size=500."
+    },
+    {
+      "id": "QA-002",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:145-150 (sortingAndPostedRange)",
+      "evidence": "AC-215 invalid-date coverage uses an inverted range only; no request sends a malformed date such as postedFrom=not-a-date.",
+      "impact": "The DateTimeParseException -> 400 MARKETPLACE_INVALID_FILTER path is covered by code inspection but not by an executed test.",
+      "remediation": "Add an assertInvalid('/api/v1/catalog/listings?postedFrom=not-a-date') case."
+    },
+    {
+      "id": "QA-003",
+      "severity": "suggestion",
+      "location": "frontend/e2e/catalog.spec.ts:163-190 (listing detail)",
+      "evidence": "The committed detail e2e renders only at 1280x800; the catalog loop covers both 1280x800 and 360x800, but there is no mobile listing-detail case.",
+      "impact": "AC-068 requires detail rendering at 360x800; I verified it independently (scrollWidth=360, axe 0 serious/critical), but the committed gate would not catch a mobile-detail regression.",
+      "remediation": "Add a 360x800 listing-detail e2e case with overflow and axe assertions."
+    },
+    {
+      "id": "QA-004",
+      "severity": "suggestion",
+      "location": "frontend/e2e/shell.spec.ts:334-337",
+      "evidence": "The AC-202 deep-link test expectation for /listings/abc-123 changed from the placeholder 'Listing' heading to 'Page not found'.",
+      "impact": "This is a legitimate consequence of FEAT-006 making listing detail perform a real fetch, and the role-gate/redirect assertions in the same test are retained; only the placeholder assertion was replaced.",
+      "remediation": "No change required. Optionally add a dedicated authenticated listing-detail deep-link e2e so positive deep-link rendering stays covered."
+    },
+    {
+      "id": "QA-005",
+      "severity": "suggestion",
+      "location": "development/native-progress.json (features.FEAT-006)",
+      "evidence": "Progress state still records FEAT-006 as attempt 1 / status blocked with candidate 1ef7c98 (sha256 c596782e...) while the reviewed candidate is attempt 5 (cfd359f, sha256 f3b19af2...); baseline_sha256 is 7f79139b..., while the current baseline fingerprint is reported as 329185f1... .",
+      "impact": "Coordinator/runtime state drift; it does not affect candidate correctness or any acceptance criterion, but must be reconciled before the feature is marked done.",
+      "remediation": "Coordinator updates native-progress/development state to the reviewed candidate after all gates pass; reviewers must not edit this state."
+    }
+  ]
+}
