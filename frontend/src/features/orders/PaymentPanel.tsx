@@ -11,7 +11,6 @@ type Action = 'pay' | 'cancel' | 'confirm';
 
 const TERMINAL_PAYMENT_CODES = new Set([
   'MARKETPLACE_PAYMENT_WINDOW_CLOSED',
-  'MARKETPLACE_SELF_PURCHASE',
   'MARKETPLACE_INVALID_STATE_TRANSITION',
   'MARKETPLACE_IDEMPOTENCY_CONFLICT',
 ]);
@@ -105,11 +104,13 @@ export function PaymentPanel({
         </div>
       ) : null}
 
-      {order.status === 'AWAITING_PAYMENT' && !paymentBlocked ? (
+      {order.status === 'AWAITING_PAYMENT' ? (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setAction('pay')} busy={busy}>
-            Pay now
-          </Button>
+          {!paymentBlocked ? (
+            <Button onClick={() => setAction('pay')} busy={busy}>
+              Pay now
+            </Button>
+          ) : null}
           <Button variant="secondary" onClick={() => setAction('cancel')} busy={busy}>
             Cancel order
           </Button>

@@ -1,0 +1,105 @@
+{
+  "feature_id": "FEAT-008",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "941a5452ebaf54a643a169aecb0e68d688b06730036be98cc8eb9f8f27133db2",
+  "verdict": "fail",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "fail",
+      "evidence": "Backend behavior was traced against FR-801..FR-813 and the ACs: TradingService.java:50-87 creates one order and marks the listing SOLD, :195-238 performs the conditional AWAITING_PAYMENT->PAID transition before writing payment/ledger, :247-267 cancels only unpaid orders, :342-375 expire/auto-complete exactly once, :383-405 gates contact on PAID/COMPLETED plus counterparty ACTIVE (RULE-906), and :307-335 enforces one rating per COMPLETED order. The 9 feature tests pass (backend-tests.log: Tests run: 9, Failures: 0, Errors: 0), including AC-091/092/094/095/096/097/098/150/151/152/184/185/186/187/218. However, the delivered frontend purchase path is not correct: frontend/src/features/orders/ordersApi.ts:14-27 stores one idempotency UUID in sessionStorage under marketplace:idempotency:order:<listingId> and returns it on every later call, and :30-36 always sends that key for POST /orders. The backend IdempotencyFilter.java:101-131 stores every response below 500 (including 201 and 409) and :133-148 replays it for the same actor/key/endpoint/body hash. After TradingService.cancel/expireOrders returns a fixed-price listing to ACTIVE (JdbcOrderRepository.java:140-149), ListingDetailPage.tsx:158-168 can call ordersApi.create again with the same key, so the buyer receives the stored body of the old CANCELLED/EXPIRED order (or a stored 409 ALREADY_SOLD from a previous attempt) instead of a new AWAITING_PAYMENT order. This is recorded as CR-101 and means AC-185/AC-186 and RULE-808 ('does not block a later order') are not satisfied end-to-end in the UI even though the API-level tests pass with fresh keys."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "The feature keeps the approved trading boundaries: trading/api/OrderController.java delegates to trading/application/TradingService.java and TradingViews/TradingPage, the domain ports are OrderRepository/OrderRow/ListingOrderInfo, and trading/infrastructure/JdbcOrderRepository.java plus TradingScheduler.java implement persistence and scheduling; no HTTP/controller logic leaks into the adapter. The migration is the additive forward-only V006__orders_payments_ratings.sql. The candidate diff a5eb3ed..HEAD touches only backend/frontend code, tests, V006 and attempt evidence; no specifications/, development/development-plan.json, AGENTS.md, pipeline/ or .agents/ edits (verified with git diff --name-only). One approved design element is absent: FEAT-008 section 5 and ADR-007 specify a PaymentGateway port with a SimulatedGateway implementation and a Ledger domain type, but no PaymentGateway/SimulatedGateway/Ledger type exists and TradingService.java:234-236 / JdbcOrderRepository.java:151-165 hardcode provider='SIMULATED' and ledger rows. This is tracked as minor CR-102, not a boundary violation that affects current behavior. backend-static.log reports 0 Checkstyle violations and SpotBugs BugInstance size 0."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "All order endpoints require a bearer token (SecurityConfiguration.java:60-62 covers /api/v1/orders/**) and the controller rejects a null principal. Authorization is server-side: TradingService.java:172-186 returns 404 for unrelated readers, :247-267 and :276-297 restrict cancel/confirm to the buyer, :195-238 rejects the seller with MARKETPLACE_SELF_PURCHASE and unrelated users with 404, and :307-335 allows only the buyer to rate. Counterparty email/phone are only projected for PAID/COMPLETED when the counterparty account is ACTIVE (TradingService.java:383-405), matching RULE-906 ('a suspended or erased account never exposes contact details'). Idempotency rows are scoped by actor id (IdempotencyFilter.java:103,170-173; JdbcIdempotencyStore.java:23-52). JdbcOrderRepository.java uses bound parameters throughout, errors are static problem documents, and no secrets or sensitive values are logged. frontend-deps.log reports 0 vulnerabilities; backend-deps.log exits 0 but OSS Index is disabled for missing credentials and the NVD analyzer finished in 0 seconds, so backend dependency assurance is limited and not claimed as a full scan."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V006__orders_payments_ratings.sql enforces the required invariants: chk_order_parties (buyer <> seller), chk_order_total (total = item + fee), chk_order_paid_at/chk_order_completed_at, the partial unique uq_order_active_listing on (listing_id) for AWAITING_PAYMENT/PAID/COMPLETED (so cancelled/expired orders do not block resale), uq_payment_captured (one CAPTURED per order), ledger_entry UNIQUE (order_id, account, direction), order_rating order_id UNIQUE with stars 1..5, and append-only reject_mutation triggers on ledger_entry and order_rating (V006:70-77). TradingService.pay/cancel/confirm/expire use conditional status updates (JdbcOrderRepository.java:113-125) inside @Transactional methods, so a concurrent pay/cancel/expire can transition an order only once and financial rows are written only after the PAID transition succeeds (TradingService.java:220-236). The AC-218 test asserts direct UPDATE/DELETE on ledger_entry fails and a replay creates no second payment or ledger row (Feature008IntegrationTest.java:93-134). One interpretation gap is recorded as suggestion CR-104: the ledger writes buyer DEBIT and seller CREDIT only, whereas RULE-804/ADR-007 also describe a platform credit of the fee (fee = 0); the zero-sum invariant still holds with two entries."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Order list pagination is bounded: TradingService.java:149-162 rejects negative page/size, caps size at 100 and guards page*pageSize overflow; JdbcOrderRepository.java:68-90 uses LIMIT/OFFSET with idx_order_buyer/idx_order_seller. Detail uses one joined query (ORDER_SELECT, JdbcOrderRepository.java:24-64). Expiry and auto-completion jobs process at most 100 rows per run (TradingService.java:342-375) and are backed by idx_order_expiry/idx_order_completion. V006 provides indexes for buyer, seller, expiry, completion and rating listing. The catalog rating aggregate adds two correlated subqueries per listing row (JdbcCatalogRepository.java:31-38,168-180); idx_rating_listing supports them and the page is bounded, so this is recorded as suggestion CR-105 rather than a defect. No benchmark or load-test claim is made."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "The feature is split into small, readable types (OrderController, TradingService, TradingViews, TradingPage, OrderRepository, OrderRow, JdbcOrderRepository, TradingScheduler) with Javadoc and records for projections. The review-fix pass is localized and each prior CR/QA/UX item has a corresponding code change. Residual debt is recorded: unused OrderStatus/OrderOrigin enums and unused OrderRepository.ratingAverage/ratingCount methods (CR-103); a broad DataIntegrityViolationException catch in TradingService.java:75-85,113-122 that maps every integrity failure to ALREADY_SOLD (CR-106); and the missing PaymentGateway/Ledger types (CR-102). No placeholder or mock payment behavior exists in production code and no exceptions are silently swallowed without a Result mapping. The catalog commentCount remains 0 until FEAT-014, which is pre-existing behavior, not a FEAT-008 regression."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Actual logs were read, not only file presence. backend-tests.log shows 9 FEAT-008 tests run against Postgres with 0 failures/errors/skips and the new coverage for cross-order idempotency, seller payment, suspended contact, auction cancel/expiry and expired payment; backend-regression.log shows 59 tests passing across FEAT-003/004/005/006/008; frontend-tests.log shows 4 orders unit tests passing; frontend-browser.log shows 50 Playwright tests passing, including the 360x800 rating check and the safe 409 action-state assertion. FlywayMigrationTest was updated to expect V001-V006, and no existing test was deleted, disabled or weakened. The remaining gap is that no unit or e2e test exercises ordersApi.create's key lifecycle (the e2e orders spec mocks the API and the backend tests use fresh keys), which is why the CR-101 regression is not caught; remediation is specified in CR-101."
+    },
+    {
+      "id": "regression",
+      "status": "fail",
+      "evidence": "Cross-feature regression evidence is clean: backend-regression.log runs FEAT-003, FEAT-004, FEAT-005, FEAT-006 and FEAT-008 together (59 tests, 0 failures), frontend-browser.log runs 50 shell/orders tests, V006 is additive, and Feature005IntegrationTest/Feature006IntegrationTest were updated only to satisfy the new V006 columns and TRUNCATE dependencies. No earlier feature code was overwritten and no specification/plan files changed. However, the attempt-2 CR-010 fix is itself a behavioral regression relative to attempt 1: attempt 1's ordersApi.ts generated a new UUID per call, while the current ordersApi.ts:14-27 persists one key per listing in sessionStorage and never clears it. Combined with IdempotencyFilter replay, this breaks the re-buy flow after cancel/expire or after a transient ALREADY_SOLD 409, so the attempt-2 fix regresses a path that attempt 1 supported. This is CR-101."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-101",
+      "severity": "major",
+      "location": "frontend/src/features/orders/ordersApi.ts:14-27,30-36,50-56; frontend/src/features/listings/ListingDetailPage.tsx:158-168; backend/src/main/java/com/marketplace/platform/infrastructure/web/IdempotencyFilter.java:101-148; backend/src/main/java/com/marketplace/platform/infrastructure/persistence/JdbcIdempotencyStore.java:22-53",
+      "evidence": "idempotencyKey(scope) reads and writes sessionStorage under marketplace:idempotency:${scope} and returns the existing value on every later call; nothing removes it on success, on a 4xx/5xx response, or when an order reaches a terminal state. ordersApi.create uses scope order:<listingId> and ordersApi.pay uses payment:<orderId>. IdempotencyFilter reserves (actor, key, endpoint, bodyHash) and, for any later request with the same actor/key/endpoint/bodyHash, replays the stored response for every status below 500 (IdempotencyFilter.java:106-122,133-148; JdbcIdempotencyStore.java:23-38,40-53). TradingService.cancel and expireOrders return a fixed-price listing to ACTIVE via restoreListing (TradingService.java:265,353; JdbcOrderRepository.java:140-149), and CatalogService.canBuyNow is true again for an ACTIVE listing, so ListingDetailPage.tsx:165 calls ordersApi.create a second time with the same key. The stored 201 body is the original order (now CANCELLED/EXPIRED), and a previous 409 ALREADY_SOLD is also stored and replayed. This is a regression from attempt 1, whose ordersApi.ts generated a fresh UUID per call. No test covers two sequential buys of the same listing through ordersApi.create; the e2e orders spec mocks the API and the backend tests use fresh keys.",
+      "impact": "A buyer cannot re-buy a fixed-price listing after cancelling or letting an order expire in the same browser tab: the UI navigates to the stale cancelled/expired order instead of creating a new AWAITING_PAYMENT order. A buyer who once received 409 MARKETPLACE_ALREADY_SOLD is also permanently stuck for that listing in the session even after the blocking order is cancelled. This violates RULE-808 ('the cancelled/expired order remains historical and does not block a later order') and AC-185/AC-186 in the delivered UI, although the backend API passes those ACs when called with fresh keys.",
+      "remediation": "Generate a new idempotency key per purchase attempt instead of per listing/session (for example create the key when the user confirms Buy now and keep it only for that in-flight attempt), or clear the stored key when the create request completes successfully and whenever it returns a non-2xx response or the order reaches CANCELLED/EXPIRED. Keep double-submit protection with an in-flight/disabled guard rather than a permanent stored key. Add a unit or e2e test that buys the same listing twice after cancel and after expiry and asserts two distinct orders, plus a retry after a 409 ALREADY_SOLD that later clears."
+    },
+    {
+      "id": "CR-102",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trading/ (no PaymentGateway/SimulatedGateway/Ledger type); backend/src/main/java/com/marketplace/trading/application/TradingService.java:234-236; backend/src/main/java/com/marketplace/trading/infrastructure/JdbcOrderRepository.java:151-165",
+      "evidence": "FEAT-008 section 5 lists trading.domain (Order, Payment, Ledger, Rating, PaymentGateway port) and trading.infrastructure (SimulatedGateway, repositories, scheduler), and ADR-007 states that PaymentGateway is an interface with one SimulatedGateway implementation so a real provider can be added without changing the order aggregate. A repository-wide search finds no PaymentGateway, SimulatedGateway or Ledger type; TradingService.pay writes the payment and ledger through OrderRepository, and insertPayment hardcodes provider='SIMULATED' in SQL.",
+      "impact": "The approved extension point is absent, so adding a real provider later would require changing the service/aggregate rather than swapping an adapter. Current simulated behavior is correct, so there is no functional defect in this scope.",
+      "remediation": "Introduce the PaymentGateway port and a SimulatedGateway adapter (and a Ledger domain type if the ledger is to be a domain concept), or record an explicit approved deviation from ADR-007/FEAT-008 section 5 in the change-control process."
+    },
+    {
+      "id": "CR-103",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trading/domain/OrderStatus.java; backend/src/main/java/com/marketplace/trading/domain/OrderOrigin.java; backend/src/main/java/com/marketplace/trading/domain/OrderRepository.java:45-47; backend/src/main/java/com/marketplace/trading/infrastructure/JdbcOrderRepository.java:201-215",
+      "evidence": "OrderStatus and OrderOrigin are declared but never referenced anywhere in main or test code; TradingService uses a Set<String> STATUSES and raw strings such as AWAITING_PAYMENT/PAID/BUY_NOW/AUCTION_WIN. OrderRepository.ratingAverage and ratingCount are implemented in JdbcOrderRepository but have no caller (the catalog uses JdbcCatalogRepository's own subqueries).",
+      "impact": "The state machine is stringly typed, so a typo in a status or origin is a runtime bug that the enums would have prevented, and the unused repository methods add dead code to the persistence port.",
+      "remediation": "Use the enums for the status set, transition methods and origin arguments (or remove the enums), and remove the unused aggregate methods or wire them into a caller."
+    },
+    {
+      "id": "CR-104",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/trading/application/TradingService.java:234-236; backend/src/main/resources/db/migration/V006__orders_payments_ratings.sql:49-58",
+      "evidence": "RULE-804 and ADR-007 describe ledger entries as buyer debit total, seller credit total - fee, and platform credit fee (fee = 0). The implementation writes only BUYER DEBIT total and SELLER CREDIT total; the AC-091/AC-218 test asserts the signed sum is zero with exactly two ledger entries.",
+      "impact": "The ledger does not literally match the documented entry set, so a future non-zero fee would require a code and test change. No current financial inconsistency exists because fee is 0 and the zero-sum invariant holds.",
+      "remediation": "Either document the fee-0 interpretation explicitly or write the PLATFORM credit entry (including 0 when fee = 0) and update the test expectation."
+    },
+    {
+      "id": "CR-105",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:31-38,168-180",
+      "evidence": "The catalog SELECT adds two correlated subqueries per row, (SELECT avg(r.stars) FROM order_rating r WHERE r.listing_id = l.id) and (SELECT count(*) ...), for both cards and detail. idx_rating_listing supports them and page size is bounded at 100.",
+      "impact": "Two extra index scans per listing row are acceptable for the POC but could add up on larger catalog pages or if the aggregate is reused in other queries.",
+      "remediation": "Use a single aggregate join/subquery that returns both average and count, or a maintained aggregate if the catalog grows."
+    },
+    {
+      "id": "CR-106",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/trading/application/TradingService.java:75-85,113-122",
+      "evidence": "create and createAuctionWin catch every DataIntegrityViolationException and return MARKETPLACE_ALREADY_SOLD. The pre-checks make the unique uq_order_active_listing violation the expected case, but other V006 constraints (chk_order_parties, chk_order_total, item price range) would also be reported as a sale conflict.",
+      "impact": "A different integrity failure would be mislabelled to the client and would not be visible in logs as an integrity problem, slowing diagnosis.",
+      "remediation": "Catch the specific unique-violation (constraint uq_order_active_listing) or inspect the SQLState/constraint name, map other violations to a validation or internal error, and log the unexpected ones."
+    }
+  ],
+  "residual_risks": [
+    "The idempotency_key table stores response_body JSONB for order and payment responses, which can include counterparty email/phone after payment. specifications/database.md assigns a 24-hour retention delete job to FEAT-013 (FR-1308), which is not implemented yet; FEAT-013 must cover this PII and the growing table.",
+    "FEAT-007 must invoke TradingService.createAuctionWin after the auction closes and must not create duplicate orders. createAuctionWin does not verify auction status, the winning amount against the high bid/reserve, or that the listing sale mode is AUCTION; it relies on the caller and on markListingSold returning false for non-ACTIVE listings.",
+    "ListingDetailPage.tsx calls POST /api/v1/orders for buy-now, while contracts/api-v1.md section 8 defines the buyer-facing buy-now endpoint as POST /listings/{id}/buy-now (FEAT-007). Reconcile the two when FEAT-007 lands so the auction buy-now semantics are applied in one place.",
+    "backend-deps.log exits 0 but OSS Index is disabled and the NVD analyzer finished in 0 seconds, so backend dependency-vulnerability assurance is limited by the environment; frontend npm audit reports 0 vulnerabilities.",
+    "The review was performed in /workspace/project/ai-pipeline-test at HEAD 8b42dee; the candidate fingerprint 941a5452... was reproduced with pipeline.candidate_hash, but the exact coder working tree was not independently rebuilt here. The check logs are the coder's attempt-0002 logs."
+  ]
+}

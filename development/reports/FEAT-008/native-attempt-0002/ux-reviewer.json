@@ -1,0 +1,287 @@
+{
+  "feature_id": "FEAT-008",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha256": "941a5452ebaf54a643a169aecb0e68d688b06730036be98cc8eb9f8f27133db2",
+  "verdict": "fail",
+  "acceptance": [
+    {
+      "id": "AC-088",
+      "status": "pass",
+      "evidence": "Orders list and order detail rendered in Chromium (Playwright, mocked APIs) at 1280x800 and 360x800. List: h1 'Orders', Purchases/Sales toggle, Status select, per-card OrderStatusBadge ('Awaiting payment', 'Paid'), total in tabular numerals, 'Payment due Dec 17, 2026, 12:00 PM' for AWAITING_PAYMENT and 'Simulated payment — no money moves' for PAID cards. Detail: 'Item price' 25,00 €, 'Fee' 0,00 €, 'Total' 25,00 €, 'Simulated payment — no money moves.' in both the Order total card and the Payment panel, 'Payment due', and state-correct actions (Pay now + Cancel order for AWAITING_PAYMENT, Confirm receipt for PAID, 'This order is complete.' for COMPLETED). Contact details were absent before payment ('Contact details become available after the order is paid.' and no email/phone text in the DOM) and appeared with email/phone immediately after the mocked capture. document.documentElement.scrollWidth <= clientWidth+1 at both viewports in every state captured; axe (wcag2a/2aa/21a/21aa/22aa) reported zero serious/critical violations on all orders and rating states (20 analyzed states)."
+    },
+    {
+      "id": "AC-099",
+      "status": "pass",
+      "evidence": "409 MARKETPLACE_PAYMENT_WINDOW_CLOSED: page shows 'The payment window has closed. The order can no longer be paid.' under 'Payment action failed', the badge stays 'Awaiting payment', the Pay now button is removed (count 0), a 'Reload order' button is offered, and focus moved to the alert (document.activeElement text contains the message). 403 MARKETPLACE_SELF_PURCHASE: 'You cannot buy or pay for your own listing.', Pay now removed, Reload order offered, state kept. 503 write failure: 'The service is temporarily unavailable. Your changes were not saved.', no automatic retry and no dependency banner for the write, Pay now removed, Reload order offered, exactly 1 payment request recorded. Double payment prevention: with a 1.2 s delayed capture the dialog confirm and the page buttons switched to aria-busy/disabled and the recorded request count stayed at 1 after a forced second click. Success: 'Payment captured. This order is now paid.' is rendered inside an aria-live='polite' region, the badge changes to 'Paid', Pay now disappears and Confirm receipt plus counterparty contact appear."
+    },
+    {
+      "id": "AC-152",
+      "status": "pass",
+      "evidence": "Catalog cards: the rated card renders '★ 4.5 out of 5 (2 ratings)' (star glyph aria-hidden, visible text equivalent, aria-label 'Rated 4.5 out of 5 from 2 ratings'); the unrated card renders 'No ratings yet' instead of zero stars. Listing detail (/listings/:id) renders the same '★ 4.5 out of 5 (2 ratings)' text under the title. Verified at 1280x800 and 360x800 with no horizontal overflow and zero axe serious/critical violations."
+    },
+    {
+      "id": "AC-153",
+      "status": "pass",
+      "evidence": "The rating form appears only for the buyer of a COMPLETED unrated order (canRate=true); with buyer id 'other-user' or canRate=false the 'Rate this purchase' heading and all order actions are absent. 'Submit rating' is disabled until a star is chosen (verified disabled -> enabled). Stars are buttons in a fieldset with legend 'Your rating', accessible names '1 star'...'5 stars', aria-pressed state and a visible focus ring; keyboard Enter (desktop) and Space (mobile) selected the star and enabled submit. Success at 1280x800 and 360x800: the form is replaced by 'Rating saved / Thanks — your rating was saved.' plus 'You rated this purchase 4 out of 5 on ...' inside aria-live='polite'. Duplicate at 360x800: the form is replaced by 'Rating not saved / You already rated this order.' with focus moved to the alert. axe reported zero serious/critical violations in idle, keyboard-selected, success and duplicate states."
+    }
+  ],
+  "checks": [
+    {
+      "id": "visual",
+      "status": "pass",
+      "evidence": "Inspected 27 captured PNGs. Clear hierarchy (30px page title, 20px section headings, 14px body), consistent card surfaces and borders, money in tabular numerals with the project's '25,00 €' format, status badges readable as text and not colour alone, destructive confirm styled red, spinners during in-flight actions. One visual inconsistency remains in the loading/error state of the order detail page (see finding)."
+    },
+    {
+      "id": "responsive",
+      "status": "pass",
+      "evidence": "At 360x800 the orders list, empty state, order detail (AWAITING_PAYMENT with Pay now + Cancel order side by side), payment dialogs and rating form all reflow into a single column with the People/Contact details cards moving below the main column, and the header collapses to the drawer. scrollWidth never exceeded clientWidth+1 on any captured state at 360x800 or 1280x800; the two-column desktop grid renders at 1280x800."
+    },
+    {
+      "id": "interactions",
+      "status": "fail",
+      "evidence": "Most order interactions behaved correctly: Purchases/Sales are buttons in role=group with aria-pressed true/false that refetch with role=buyer|role=seller and keep URL state; the Status select (accessible name 'Status') refetches with status=PAID and updates the URL; Pay/Cancel/Confirm each open a ConfirmDialog whose initial focus is the dismiss button, Escape closes and returns focus to the trigger, and the destructive cancel dialog names the listing and ignores backdrop clicks; rating stars are keyboard operable and submit stays disabled until a star is chosen; the rating form is absent for non-buyers. FAILURE on the buy-now entry point (/listings/:id -> /orders/:id): after an order is cancelled the listing returns to ACTIVE, but clicking Buy now again re-sends the cached Idempotency-Key. In the browser run the two distinct Buy now attempts sent keys ['1c1909e8-d1eb-4608-9af7-733e274af14e','1c1909e8-d1eb-4608-9af7-733e274af14e'] with identical body {\"listingId\":\"listing-1\"}, and IdempotencyFilter replays the stored 201 body for the same actor+key+endpoint+body, so the app navigated back to the cancelled order /orders/order-1 and no new order was created (screenshots ux-review-buyagain-1-cancelled-desktop.png and ux-review-buyagain-2-second-buy-desktop.png)."
+    },
+    {
+      "id": "error_handling",
+      "status": "pass",
+      "evidence": "Mapped safe copy only, no raw problem detail or stack traces: 409 payment window, 403 self purchase, 503 dependency unavailable, 409 duplicate rating. Order state is preserved on every payment failure (badge remains 'Awaiting payment'), unsafe retry is not offered on writes (no auto-retry, no dependency banner for POST), a safe 'Reload order' action is offered, failure alerts receive focus (tabIndex=-1 plus focus() verified via document.activeElement), and the orders-list load failure shows 'Orders unavailable' with a working 'Try again' that recovers to the list."
+    },
+    {
+      "id": "accessibility",
+      "status": "pass",
+      "evidence": "axe-core 4.10 (@axe-core/playwright, tags wcag2a/2aa/21a/21aa/22aa) run on 20 distinct states (list desktop/mobile, seller list, empty, list error, detail awaiting desktop/mobile, pay dialog, cancel dialog, 409, 403, 5xx, in-flight, rating idle/keyboard/success desktop+mobile, duplicate, non-buyer, catalog and listing ratings desktop+mobile): zero serious and zero critical violations. Manual checks: labelled select, fieldset/legend for stars, aria-pressed toggles, aria-live='polite' success announcements, role='alert' for danger alerts, visible focus rings on buttons/links/stars, dialog focus trap with Escape, status conveyed by text as well as badge styling. No full WCAG conformance is claimed from automated results alone."
+    },
+    {
+      "id": "console",
+      "status": "pass",
+      "evidence": "Console and pageerror listeners were attached to every scenario. No application console errors and no uncaught page errors were recorded. The only console 'error' entries were Chromium's own network log lines ('Failed to load resource: ... 409/403/503') produced by the intentionally mocked non-2xx responses; they are transport noise, not application logging. React emitted no key/prop warnings in the orders or rating flows."
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-orders-list-buyer-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Buyer orders list with AWAITING_PAYMENT and PAID orders at 1280x800",
+      "observation": "h1 'Orders', subtitle 'Purchases and sales with simulated payment.', Purchases/Sales toggle with Purchases pressed, Status select, two cards with status badges, totals 25,00 € / 12,00 €, 'Payment due Dec 17, 2026, 12:00 PM' and 'Simulated payment — no money moves'; global footer states payments are simulated. No overflow."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-orders-list-status-filter-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Status filter set to Paid at 1280x800",
+      "observation": "Select shows 'Paid', only the PAID card remains, the request contained status=PAID and the URL kept status=PAID; layout and alignment unchanged."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-orders-list-buyer-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Buyer orders list at 360x800",
+      "observation": "Header collapses to the drawer; Status select and toggle stack above the cards; each card stacks title/counterparty/date, badge, total and due time vertically with 'View order' left aligned. No horizontal scroll."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-orders-list-seller-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Sales (seller) view at 360x800",
+      "observation": "Sales renders as the pressed state, the card caption switches to 'Buyer: Buyer One' and only the seller-side order is listed; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-awaiting-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Order detail AWAITING_PAYMENT at 1280x800 with Pay now focused",
+      "observation": "Back to orders plus 'Awaiting payment' badge, h1 title, 'Order total' card with Item price/Fee/Total and 'Simulated payment — no money moves.', 'Payment and delivery' with Payment due/Paid/Completed, Payment panel with simulated label plus Pay now and Cancel order, right column People and 'Contact details become available after the order is paid.' with no contact data. Focus ring visible on Pay now."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-awaiting-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Order detail AWAITING_PAYMENT at 360x800",
+      "observation": "All sections stack into one column; Pay now and Cancel order remain side by side and fully visible; People and Contact details move below; no horizontal overflow and axe clean."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-pay-dialog-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Pay confirmation dialog",
+      "observation": "Modal titled 'Pay for this order?' explaining 'This is a simulated payment. No money moves and the order will be marked paid.'; focus sits on the dismiss button (visible ring); background dimmed and inert."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-cancel-dialog-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Cancel confirmation dialog",
+      "observation": "Destructive dialog names the listing ('Cancel the order for Vintage camera?'), explains that the listing is released and the order stays in history, red 'Cancel order' confirm; a backdrop click did not close it while Escape did."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-paid-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Order detail after a successful simulated payment",
+      "observation": "'Paid' badge, 'Updated / Payment captured. This order is now paid.' success alert, Pay now replaced by Confirm receipt, Contact details now shows the seller email and phone, 'Payment: Simulated · Captured'."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-409-terminal-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Terminal 409 MARKETPLACE_PAYMENT_WINDOW_CLOSED after Pay now",
+      "observation": "'Payment action failed' alert with 'The payment window has closed. The order can no longer be paid.', Pay now removed, only 'Reload order' offered, badge still 'Awaiting payment' and totals unchanged; the alert has keyboard focus."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-payment-403-desktop.png",
+      "viewport": "desktop",
+      "scenario": "403 MARKETPLACE_SELF_PURCHASE on payment",
+      "observation": "Safe mapped copy 'You cannot buy or pay for your own listing.', Pay now removed, Reload order offered, order state and contact gating unchanged."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-5xx-desktop.png",
+      "viewport": "desktop",
+      "scenario": "503 write failure on payment",
+      "observation": "'The service is temporarily unavailable. Your changes were not saved.', no automatic retry or dependency banner for the write, Pay now removed, Reload order offered, badge still 'Awaiting payment'."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-pay-in-flight-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Pay request in flight (1.2 s mocked delay)",
+      "observation": "Dialog confirm and page buttons show spinners with aria-busy and disabled styling, so a second submit is impossible; only one payment request reached the server."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-rating-form-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Rating form idle at 1280x800",
+      "observation": "'Rate this purchase' section with fieldset legend 'Your rating', five unselected stars and a visibly disabled 'Submit rating'."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-rating-keyboard-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Star chosen with the keyboard (Enter on '5 stars')",
+      "observation": "Five stars filled, aria-pressed=true on '5 stars', focus ring drawn around the selected star, 'Submit rating' now enabled."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-rating-success-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Rating success at 1280x800",
+      "observation": "Form removed; 'Rating saved / Thanks — your rating was saved.' and 'Your rating / You rated this purchase 5 out of 5 on Dec 15, 2026, 3:00 PM.' announcements; page remains axe clean."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-rating-form-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Rating form at 360x800",
+      "observation": "Stars fit on one row inside the card, submit disabled and dimmed, no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-rating-success-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Rating success at 360x800 (Space selected '4 stars')",
+      "observation": "Success and 'Your rating' announcements stack below the payment card, the stars are removed with the form, no overflow, axe clean."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-rating-duplicate-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Duplicate rating (409 MARKETPLACE_DUPLICATE_RATING) at 360x800",
+      "observation": "'Rating not saved / You already rated this order.' replaces the form, the alert holds focus, layout stable with no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-catalog-ratings-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Catalog cards with and without ratings at 1280x800",
+      "observation": "Rated card shows '★ 4.5 out of 5 (2 ratings)' with a text equivalent and aria-label; unrated card shows 'No ratings yet' rather than zero stars."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-catalog-ratings-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Catalog cards at 360x800",
+      "observation": "Rating text and 'No ratings yet' fit on the card row beside the price without leaving the card; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-listing-rating-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail rating at 1280x800",
+      "observation": "'★ 4.5 out of 5 (2 ratings)' shown directly under the listing title, before the price block."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-listing-rating-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Listing detail rating at 360x800",
+      "observation": "Same rating line under the title in the stacked layout, no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-orders-empty-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Empty purchases state at 360x800",
+      "observation": "'No purchases yet' empty state with explanation and 'Browse the catalog' link; the toggle and filter remain usable."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-orders-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Orders list load failure (503)",
+      "observation": "Global 'Service unavailable' banner with correlation id and Retry plus the page-level 'Orders unavailable' alert with 'Try again'; the two messages repeat the same copy (see finding) and retry recovers the list."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-non-buyer-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Order detail viewed by a non-buyer (completed order)",
+      "observation": "No Payment panel, no Pay now/Confirm receipt and no rating form; People and Contact details render because the order is COMPLETED."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-order-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Order detail load failure (500)",
+      "observation": "'Order unavailable' alert with 'Try again', but the 'Order' h1 renders at 16px instead of the 30px page-title size used by the loaded page (see finding)."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-buyagain-1-cancelled-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Order after the buyer cancels it (listing returns to ACTIVE)",
+      "observation": "Order shows the 'Cancelled' badge and 'Updated / Order cancelled.' while the listing is ACTIVE again in the catalog, so a new purchase should be possible; this is the starting point of the repeat buy-now check."
+    },
+    {
+      "path": "development/reports/FEAT-008/native-attempt-0002/screenshots/ux-review-buyagain-2-second-buy-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Buy now again on the same listing after cancellation",
+      "observation": "After clicking Buy now on the re-activated listing the app lands on the same '/orders/order-1' page still showing the 'Cancelled' order and 'This order was cancelled.'; no new order was created because the second request reused the cached idempotency key and the backend replayed the original 201 response."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "location": "frontend/src/features/orders/ordersApi.ts:14-27,30-36 (idempotencyKey('order:<listingId>')) used by frontend/src/features/listings/ListingDetailPage.tsx:158-170 (buyNow)",
+      "evidence": "idempotencyKey(scope) returns the value cached in sessionStorage under 'marketplace:idempotency:<scope>' on every later call and never clears it, so the order-create key is fixed per listing for the whole tab session. Verified in Chromium: buying listing-1, cancelling the order so the listing is ACTIVE again, then clicking Buy now a second time sent the same key twice ('1c1909e8-d1eb-4608-9af7-733e274af14e' for both requests) with the identical body {\"listingId\":\"listing-1\"}; IdempotencyFilter (backend/src/main/java/com/marketplace/platform/infrastructure/web/IdempotencyFilter.java:112-148) replays the stored 201 body when actor, key, endpoint and request hash match, and the app then navigated to the old /orders/order-1 which renders 'Cancelled' with 'This order was cancelled.' (ux-review-buyagain-1-cancelled-desktop.png, ux-review-buyagain-2-second-buy-desktop.png). No new order was created.",
+      "impact": "A buyer can never buy the same listing twice in one browser session: after cancelling (or after an unpaid order expires) and with the listing ACTIVE again, Buy now silently replays the finished order, the user is dropped on a cancelled/expired order page and no purchase happens. This breaks the visible resale journey the feature exposes (buy now -> cancel/expire -> buy again) and gives no error or explanation, so the user believes the purchase failed for unknown reasons.",
+      "remediation": "Scope the order-create idempotency key to the attempt rather than the listing: generate a fresh key for each buy-now submission (for example per click or per listing+attempt counter) and remove the stored key once the create request has completed, keeping key persistence only for genuine retry-after-network-failure of the same submission; add a browser test that cancels an order and then buys the same listing again and asserts a new order id."
+    },
+    {
+      "severity": "minor",
+      "location": "frontend/src/features/orders/OrderDetailPage.tsx:77,87",
+      "evidence": "The loading and error branches render <h1>Order</h1> without the shared page-title class while the loaded branch uses <h1 className=\"text-3xl\">. Measured computed font-size in the error state is 16px (Tailwind preflight inherits the body size) versus 30px for the loaded order title and for the Orders list h1; captured in ux-review-order-error-desktop.png.",
+      "impact": "The previous UX-007 finding (consistent page-title size) is only partly fixed: while an order is loading or has failed to load the page title collapses to body size, breaking the title hierarchy in a state users see on failures and making the page look unstyled next to the rest of the app.",
+      "remediation": "Apply the shared page-title class (text-3xl) to the loading and error h1 elements in OrderDetailPage so all three branches render the same title size; the equivalent loading/error h1 in ListingDetailPage has the same gap."
+    },
+    {
+      "severity": "minor",
+      "location": "frontend/src/features/orders/PaymentPanel.tsx:108-122",
+      "evidence": "Pay now and Cancel order are rendered in one block gated by order.status === 'AWAITING_PAYMENT' && !paymentBlocked, so any terminal payment error hides both. After the 409, 403 and 503 mocks the page shows only 'Reload order' (ux-review-order-409-terminal-desktop.png, ux-review-order-payment-403-desktop.png, ux-review-order-5xx-desktop.png) while the badge still reads 'Awaiting payment'.",
+      "impact": "A buyer whose payment attempt failed for a reason unrelated to cancellation (self-purchase, transient 5xx) loses the legitimate Cancel order action and must reload first; nothing in the UI indicates that cancelling is still possible.",
+      "remediation": "Keep Cancel order available in states where cancellation is still legal (403 self-purchase, 5xx) and hide only the unsafe Pay now action, or state explicitly that the order must be reloaded before further actions."
+    },
+    {
+      "severity": "minor",
+      "location": "frontend/src/features/orders/OrdersPage.tsx:119-131 (with frontend/src/lib/apiClient.ts:199-207)",
+      "evidence": "A 503 on the orders list raises both the global dependency banner ('Service unavailable', correlation id, Retry) and the page alert ('Orders unavailable', 'Try again') with identical copy, as captured in ux-review-orders-error-desktop.png; the page alert is not focused, so keyboard focus stays where it was.",
+      "impact": "Two identical error messages and two retry buttons compete for attention, and keyboard/screen-reader users are not moved to the failure; the duplicate recovery affordances make the intended next step ambiguous.",
+      "remediation": "Render a single failure message for read errors (or differentiate the page copy from the global banner) and move focus to the page-level alert container, as the payment and rating panels already do."
+    },
+    {
+      "severity": "suggestion",
+      "location": "frontend/src/features/orders/PaymentPanel.tsx:143-153 and frontend/src/components/ui/ConfirmDialog.tsx:91",
+      "evidence": "The destructive dialog offers a dismiss button labelled 'Cancel' next to the red confirm button labelled 'Cancel order' (ux-review-order-cancel-dialog-desktop.png).",
+      "impact": "Two adjacent buttons whose labels both begin with 'Cancel' are easy to misread in a destructive confirmation, increasing the chance of cancelling by mistake or of hesitating.",
+      "remediation": "Label the dismiss action with its outcome ('Keep order') so the two choices read unambiguously."
+    },
+    {
+      "severity": "suggestion",
+      "location": "frontend/src/features/orders/OrderDetailPage.tsx:169-191",
+      "evidence": "After a successful rating the page shows two stacked announcements: 'Rating saved / Thanks — your rating was saved.' and 'Your rating / You rated this purchase 4 out of 5 on Dec 15, 2026, 3:00 PM.' (ux-review-order-rating-success-desktop.png, ux-review-order-rating-success-mobile.png).",
+      "impact": "Duplicated confirmation adds vertical noise on a 360 px screen and repeats the same information twice to screen readers.",
+      "remediation": "Show one confirmation that combines the thanks with the recorded stars and date, and keep the persistent 'Your rating' summary for later visits."
+    },
+    {
+      "severity": "suggestion",
+      "location": "frontend/src/features/orders/OrdersPage.tsx:174-183",
+      "evidence": "AWAITING_PAYMENT cards show only 'Payment due ...' in the card footer while the simulated-payment wording on the list comes from the page subtitle and the global footer; PAID and other cards do show 'Simulated payment — no money moves' (ux-review-orders-list-buyer-desktop.png).",
+      "impact": "The simulated-money label is not attached to the most actionable card, so a buyer scanning an awaiting-payment card sees the due date without the adjacent simulated-payment reassurance; AC-088 is still satisfied at page level.",
+      "remediation": "Render the simulated-payment label on every card (for example beside the due date) or move it into one clearly positioned list-level notice above the cards."
+    }
+  ]
+}

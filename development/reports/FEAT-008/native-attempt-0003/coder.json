@@ -1,0 +1,13 @@
+{
+  "feature_id": "FEAT-008",
+  "role": "coding-agent",
+  "status": "implemented",
+  "summary": "Attempt 3 fixes the attempt-2 code and QA blocker: idempotency keys are now cleared after a completed create/payment or a terminal 4xx, while retained after an unknown 5xx/network outcome so a retry can replay the committed result. Added focused tests for key reuse and rotation, kept Cancel order available after a blocked payment, and made loading/error order titles use the page-title size.",
+  "files": [
+    "frontend/src/features/orders/ordersApi.ts",
+    "frontend/src/features/orders/ordersApi.test.ts",
+    "frontend/src/features/orders/PaymentPanel.tsx",
+    "frontend/src/features/orders/OrderDetailPage.tsx"
+  ],
+  "checks": "development/reports/FEAT-008/native-attempt-0003/checks.md"
+}

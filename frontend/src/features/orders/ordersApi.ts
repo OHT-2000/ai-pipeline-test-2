@@ -1,4 +1,5 @@
 import { apiClient } from '../../lib/apiClient';
+import { isApiError } from '../../lib/errors';
 import type { OrderPage, OrderRole, OrderStatus, OrderView, RatingResponse } from './orderTypes';
 
 function randomUuid(): string {
@@ -26,12 +27,37 @@ function idempotencyKey(scope: string): string {
   }
 }
 
+function clearIdempotencyKey(scope: string): void {
+  try {
+    sessionStorage.removeItem(`marketplace:idempotency:${scope}`);
+  } catch {
+    // Session storage can be unavailable in hardened browser modes.
+  }
+}
+
+async function withIdempotency<T>(scope: string, request: (key: string) => Promise<T>): Promise<T> {
+  const key = idempotencyKey(scope);
+  try {
+    const result = await request(key);
+    clearIdempotencyKey(scope);
+    return result;
+  } catch (error) {
+    // Keep the key after an unknown outcome so a retry can replay the committed result.
+    if (isApiError(error) && error.status >= 400 && error.status < 500) {
+      clearIdempotencyKey(scope);
+    }
+    throw error;
+  }
+}
+
 export const ordersApi = {
   create(listingId: string): Promise<OrderView> {
-    return apiClient.post<OrderView>(
-      '/orders',
-      { listingId },
-      { headers: { 'Idempotency-Key': idempotencyKey(`order:${listingId}`) } },
+    return withIdempotency(`order:${listingId}`, (key) =>
+      apiClient.post<OrderView>(
+        '/orders',
+        { listingId },
+        { headers: { 'Idempotency-Key': key } },
+      ),
     );
   },
 
@@ -48,10 +74,12 @@ export const ordersApi = {
   },
 
   pay(id: string): Promise<OrderView> {
-    return apiClient.post<OrderView>(
-      `/orders/${id}/payment`,
-      {},
-      { headers: { 'Idempotency-Key': idempotencyKey(`payment:${id}`) } },
+    return withIdempotency(`payment:${id}`, (key) =>
+      apiClient.post<OrderView>(
+        `/orders/${id}/payment`,
+        {},
+        { headers: { 'Idempotency-Key': key } },
+      ),
     );
   },
 

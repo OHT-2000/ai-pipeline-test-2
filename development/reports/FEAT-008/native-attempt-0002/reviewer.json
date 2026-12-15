@@ -1,0 +1,160 @@
+{
+  "feature_id": "FEAT-008",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "941a5452ebaf54a643a169aecb0e68d688b06730036be98cc8eb9f8f27133db2",
+  "candidate_commit": "8b42dee00cc63925cf9a2299614d534a89ad4589",
+  "evidence_folder": "development/reports/FEAT-008/native-attempt-0002",
+  "verdict": "fail",
+  "acceptance": [
+    {
+      "id": "AC-090",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.buyNowCreatesOrderAndReplays (backend/src/test/java/com/marketplace/trading/Feature008IntegrationTest.java:61-91) POSTs /api/v1/orders for an ACTIVE fixed-price listing priced 2500 and asserts 201, status=AWAITING_PAYMENT, origin=BUY_NOW, itemPrice.amountMinor=2500, fee.amountMinor=0, total.amountMinor=2500, paymentDueAt between now+47h and now+49h, and listing.status=SOLD read back with SQL. TradingService.create (TradingService.java:51-87) derives price from the listing, inserts fee 0, paymentDueAt=now+48h (PAYMENT_WINDOW at line 29) and calls markListingSold. I reran the suite myself (mvn -B -f backend/pom.xml test -Dgroups=feature-008): 'Tests run: 9, Failures: 0, Errors: 0, Skipped: 0' plus BUILD SUCCESS, matching logs/backend-tests.log."
+    },
+    {
+      "id": "AC-091",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.paymentLedgerAndReplay (lines 93-134) pays an AWAITING_PAYMENT order and asserts 200, status=PAID, payment.provider=SIMULATED, payment.status=CAPTURED, count(payment)=1, count(ledger_entry)=2 and sum(CASE direction WHEN 'DEBIT' THEN amount_minor ELSE -amount_minor END)=0 for the order. TradingService.pay (lines 234-236) inserts one CAPTURED payment with provider SIMULATED and the BUYER DEBIT / SELLER CREDIT ledger pair; V006__orders_payments_ratings.sql constrains provider to SIMULATED and creates uq_payment_captured per order. Executed and passing in logs/backend-tests.log and in my own rerun."
+    },
+    {
+      "id": "AC-092",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.paymentLedgerAndReplay (lines 116-128) replays the payment with the same Idempotency-Key and asserts 200 with count(payment) still 1 and count(ledger_entry) still 2. IdempotencyFilter.doFilterInternal (backend/src/main/java/com/marketplace/platform/infrastructure/web/IdempotencyFilter.java:106-148) reserves the key, and on conflict replays the stored body/status when endpoint and body hash match; JdbcIdempotencyStore.reserve uses 'on conflict (user_id, key) do nothing' so the handler is not executed again. Reuse of the same key on another order's payment endpoint returns 409 MARKETPLACE_IDEMPOTENCY_CONFLICT with that order still AWAITING_PAYMENT and payment count 1 (lines 121-128)."
+    },
+    {
+      "id": "AC-093",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.selfPurchaseAndAlreadySold (lines 136-156) asserts the seller buying their own listing returns 403 with code MARKETPLACE_SELF_PURCHASE, and that the seller paying the buyer's order on their own listing also returns 403 MARKETPLACE_SELF_PURCHASE. TradingService.create lines 62-64 and TradingService.pay lines 202-204 return MARKETPLACE_SELF_PURCHASE before any write. Executed and passing."
+    },
+    {
+      "id": "AC-094",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.expiryReleasesListingAndAllowsResale (lines 158-190) moves payment_due_at into the past, then pays: asserts 409 with code MARKETPLACE_PAYMENT_WINDOW_CLOSED and that marketplace_order.status is still AWAITING_PAYMENT (no payment written). It then runs the expiry job and pays the now-EXPIRED order: asserts 409 MARKETPLACE_PAYMENT_WINDOW_CLOSED again and count(payment)=0, so an already-EXPIRED order stays unpaid. TradingService.pay lines 208-233 return PAYMENT_WINDOW_CLOSED when status is EXPIRED or now is after paymentDueAt and only call updateStatus(AWAITING_PAYMENT->PAID) otherwise. This is the previously reported QA-001/CR-006 defect and it is fixed and executed, not just described in review-fixes.md."
+    },
+    {
+      "id": "AC-095",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.expiryReleasesListingAndAllowsResale asserts trading.expireOrders() returns 1 on the first run and 0 on the second (exactly once), the order becomes EXPIRED, the fixed-price listing returns to ACTIVE, and a later buy-now succeeds so the expired order no longer blocks the listing. auctionOrderRestoresExpiredListing (lines 325-348) drives an AUCTION order past its window and asserts the auction listing becomes EXPIRED. TradingService.expireOrders (lines 342-358) only transitions rows still in AWAITING_PAYMENT; JdbcOrderRepository.restoreListing (lines 141-149) updates the listing only 'where id = ? and status = SOLD', so moderation states are preserved (CR-004 fix)."
+    },
+    {
+      "id": "AC-096",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.cancelBeforePaymentOnly (lines 192-215) asserts cancelling an unpaid order returns 200 status=CANCELLED, the listing is ACTIVE again, a second buy-now returns 201, and cancelling the paid order returns 409. auctionOrderRestoresExpiredListing (lines 327-337) asserts cancelling an AUCTION_WIN order sets the listing to EXPIRED. TradingService.cancel (lines 247-267) refuses any non-AWAITING_PAYMENT order with MARKETPLACE_INVALID_STATE_TRANSITION and calls restoreListing after the guarded status update; cancelled rows are retained as history."
+    },
+    {
+      "id": "AC-097",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.confirmationAndAutoCompletion (lines 217-246) asserts confirm-receipt returns 200 status=COMPLETED with a non-null completedAt, a second confirmation returns 200 COMPLETED, and after backdating paid_at by 15 days trading.autoCompleteOrders() moves the order to COMPLETED. TradingService.confirm (lines 276-297) returns the existing view when already COMPLETED and otherwise performs a guarded PAID->COMPLETED update; autoCompleteOrders (lines 365-375) uses the same guarded update, so completedAt is written once."
+    },
+    {
+      "id": "AC-098",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.visibilityAndContactGating (lines 248-279) asserts the buyer and seller can read the order, an unrelated user gets 404, buyer/seller lists each return totalElements 1 while the unrelated user's list is 0, counterpartyContact is null before payment, and after payment both parties see the counterparty email. It additionally suspends the seller and asserts the buyer's counterpartyContact becomes null. TradingService.detail (lines 172-186) hides the order from non-participants and TradingService.toView (lines 383-405) only builds a contact block when status is PAID/COMPLETED and the counterparty account is ACTIVE (CR-005 fix)."
+    },
+    {
+      "id": "AC-088",
+      "status": "pass",
+      "evidence": "frontend/e2e/orders.spec.ts:116-155 renders /orders and /orders/:id at 1280x800 and 360x800 and asserts the h1, listing title, status badge text 'Awaiting payment', formatted total (25,00), 'Payment due', 'Item price', 'Fee', 'Simulated payment - no money moves.', the Confirm receipt action for a PAID order, the counterparty email after payment, document.scrollWidth <= clientWidth+1 (no horizontal overflow) and zero serious/critical axe violations. logs/frontend-browser.log shows 50/50 passed including both viewports; I inspected screenshots/order-payment-window-closed-desktop.png (status badge, Item price/Fee/Total breakdown, simulated-payment label, payment due, no contact details before PAID) and screenshots/order-rating-mobile.png (360 px layout, no overflow)."
+    },
+    {
+      "id": "AC-099",
+      "status": "pass",
+      "evidence": "For 409 MARKETPLACE_PAYMENT_WINDOW_CLOSED, frontend/e2e/orders.spec.ts:184-209 and OrdersPage.test.tsx:103-121 assert the mapped copy 'The payment window has closed. The order can no longer be paid.', that the 'Pay now' button is removed (no double payment), that 'Reload order' is offered, and that the 'Awaiting payment' state is preserved; screenshots/order-payment-window-closed-desktop.png shows the focused danger alert, no Pay now and the Reload order action. PaymentPanel.tsx:12-17,76-78,108-122 puts PAYMENT_WINDOW_CLOSED, SELF_PURCHASE, INVALID_STATE_TRANSITION, IDEMPOTENCY_CONFLICT and any status >= 500 into the terminal set that hides Pay now/Cancel order and shows Reload order, while safe errors leave the actions available. Success path: orders.spec.ts:157-182 asserts the polite aria-live announcement 'Payment captured. This order is now paid.', status PAID and contact details revealed. The 5xx and 403 branches are verified by code inspection only and the 403 branch is unreachable from the UI because PaymentPanel returns null for non-buyers (line 49-51); see QA-004."
+    },
+    {
+      "id": "AC-150",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.ratingRulesAndAggregate (lines 281-323) pays and completes an order, POSTs /orders/{id}/rating with stars 5 and asserts 201 with stars 5, then asserts the order detail returns rating.stars 5 and canRate=false, and the catalog card for the listing returns rating.average 5.0 and rating.count 1. TradingService.rate (lines 307-335) inserts one rating row and returns the response; TradingService.toView sets canRate only for the buyer of a COMPLETED order without a rating (lines 393-394)."
+    },
+    {
+      "id": "AC-151",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.ratingRulesAndAggregate asserts rating an AWAITING_PAYMENT order returns 409 MARKETPLACE_RATING_NOT_ALLOWED, stars 0 returns 400, a non-buyer receives 403 MARKETPLACE_FORBIDDEN (the CR-007/QA-007 fix, asserted by code not just status), and a second rating returns 409 MARKETPLACE_DUPLICATE_RATING. TradingService.rate lines 309-333 validate 1..5, check buyer identity, COMPLETED status and existing rating, and map the order_rating unique constraint to DUPLICATE_RATING. The out-of-range upper bound (stars=6) is not exercised by a test; the same guard (stars > 5) rejects it, see QA-006."
+    },
+    {
+      "id": "AC-153",
+      "status": "pass",
+      "evidence": "frontend/e2e/orders.spec.ts:213-241 rates as the buyer of a COMPLETED unrated order at the project default 1280x800 viewport using the keyboard (focus '5 stars', press Enter), asserts the success message and that the form is removed. orders.spec.ts:243-257 renders at 360x800 and asserts 'Submit rating' is disabled before a star is chosen, enabled after selecting, no horizontal overflow and no serious/critical axe violations. orders.spec.ts:259-275 asserts the duplicate message 'You already rated this order.'; RatingForm.tsx:36-39,50-57 replaces the form after a duplicate (UX-008). The form is rendered only when the server-computed canRate is true (OrderDetailPage.tsx:169-177), which is buyer + COMPLETED + no rating. logs/frontend-browser.log records all three tests passing; screenshots/order-rating-mobile.png shows the 360 px form with five labelled stars and the submit button, screenshots/order-rating-success-desktop.png the success state."
+    },
+    {
+      "id": "AC-152",
+      "status": "pass",
+      "evidence": "API: CatalogService.rating (CatalogService.java:202-205) returns null when ratingCount is 0 and otherwise RatingView(average,count); JdbcCatalogRepository builds rating_average/rating_count subqueries over order_rating and returns null average when there are no rows. Feature008IntegrationTest.ratingRulesAndAggregate asserts card rating.average 5.0 / count 1 and detail rating.count 1, with commentCount independently 0 (QA-004 fix, CatalogService detail/card now pass rating(row), 0). UI: I rendered the built app and inspected it - /catalog showed 'Rated camera' with '4.5 out of 5 (2 ratings)' and 'Unrated tripod' with 'No ratings yet' (not zero stars); /listings/listing-1 (SOLD) showed '4.5 out of 5 (2 ratings)' and /listings/listing-2 showed 'No ratings yet'. ListingCard.tsx:85-99 and ListingDetailPage.tsx:191-203 render a star glyph with aria-hidden plus a text equivalent and an aria-label, and the unrated branch renders 'No ratings yet'. No automated UI assertion exists for either state (QA-002); note also that catalog search only returns ACTIVE listings (JdbcCatalogRepository line 99) while a rated listing is normally SOLD, so card ratings are only observable on an ACTIVE relisted listing - a spec/product observation for the PM, not a code defect."
+    },
+    {
+      "id": "AC-184",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.buyNowCreatesOrderAndReplays (lines 68-90) asserts a POST /api/v1/orders without Idempotency-Key returns 400 with code MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED, and that replaying the same key and body returns 201 with the same order id while count(marketplace_order) stays 1. The filter is enabled for /api/v1/orders and /api/v1/orders/*/payment in application.yml (marketplace.idempotency.enabled default true) and IdempotencyFilter returns MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED before the handler runs."
+    },
+    {
+      "id": "AC-185",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.expiryReleasesListingAndAllowsResale (lines 186-189) creates a second buy-now after the first order expired and asserts the new order is AWAITING_PAYMENT while count(marketplace_order) for the listing is 2, i.e. the expired row is retained as history. V006 declares CREATE UNIQUE INDEX uq_order_active_listing ON marketplace_order (listing_id) WHERE status IN ('AWAITING_PAYMENT','PAID','COMPLETED'), so at most one active order exists; create() also re-checks hasActiveOrder (TradingService.java:65-67) and deletes the freshly inserted order when markListingSold loses the race (lines 79-85). The browser-level repeat purchase is broken by QA-001, which affects this flow through the UI even though the endpoint behaves correctly."
+    },
+    {
+      "id": "AC-186",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.cancelBeforePaymentOnly (lines 200-207) cancels the order, asserts the listing returns to ACTIVE and that a second buy-now returns 201, and asserts the first order row is retained as CANCELLED history (the cancelled row is no longer active for uq_order_active_listing). TradingService.cancel only updates AWAITING_PAYMENT rows and restoreListing only touches a SOLD listing. The API contract is verified, but the same repeat purchase through the listing page is answered with a replayed stale order because the frontend reuses one Idempotency-Key per listing - see QA-001 (major)."
+    },
+    {
+      "id": "AC-187",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.selfPurchaseAndAlreadySold (lines 147-155) creates a first order and asserts a second buy-now returns 409 MARKETPLACE_ALREADY_SOLD with count(marketplace_order)=1, so no second order is created. TradingService.create returns ALREADY_SOLD when the listing is SOLD (lines 56-60), when hasActiveOrder is true (65-67) or when the guarded markListingSold affects no row (79-85, CR-003 fix); V006 uq_order_active_listing is the database backstop."
+    },
+    {
+      "id": "AC-218",
+      "status": "pass",
+      "evidence": "Feature008IntegrationTest.paymentLedgerAndReplay (lines 130-133) asserts that direct SQL 'UPDATE ledger_entry SET amount_minor = 1' and 'DELETE FROM ledger_entry' both fail with a message containing 'append-only'. V006 creates trg_ledger_no_update / trg_ledger_no_delete calling reject_mutation(), defined in V001__platform_foundation.sql:7-13 as RAISE EXCEPTION '% is append-only'. The same test asserts the retried payment leaves count(payment)=1 and count(ledger_entry)=2 and that the signed ledger sum for the order is 0, backed by UNIQUE (order_id, account, direction)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "major",
+      "location": "frontend/src/features/orders/ordersApi.ts:14-27 (idempotencyKey('order:<listingId>') persisted in sessionStorage and never removed), consumed by frontend/src/features/listings/ListingDetailPage.tsx:158-170 (buyNow)",
+      "evidence": "The helper returns a key cached under 'marketplace:idempotency:order:<listingId>' and only calls sessionStorage.getItem/setItem - 'grep -rn sessionStorage frontend/src' shows no removeItem anywhere, so the same key is reused for every buy-now of that listing for the life of the tab. Reproduced in a real browser against the built e2e bundle with a backend-faithful stub: two separate Buy now clicks on /listings/listing-1 (separated by a navigation, i.e. two distinct purchases) both sent 'POST /api/v1/orders key=c8af6f27-a9f8-4fc2-94ca-51c660af10bc body={\"listingId\":\"listing-1\"}'; with the backend's replay semantics (JdbcIdempotencyStore.reserve 'on conflict (user_id, key) do nothing' + IdempotencyFilter.replay for equal endpoint and body hash, exercised by Feature008IntegrationTest.paymentLedgerAndReplay lines 116-119) the second call replayed the first order, and the app navigated to /orders/order-1 with no new order created. Attempt 1 generated a fresh key per request (git diff 7d0f233..HEAD of ordersApi.ts), so this is a regression introduced by the CR-010 fix.",
+      "impact": "After a buyer cancels an order (AC-186) or an unpaid order expires (AC-185), a second Buy now on the same listing in the same tab returns the stale order and creates nothing, so the buyer cannot re-purchase without opening a new tab or session; a cached 4xx (for example a stored ALREADY_SOLD) is likewise replayed for the rest of the session. The failure is silent - the user lands on an old cancelled/expired order.",
+      "remediation": "Rotate the idempotency key per purchase attempt: create it when the user starts a buy-now and delete it from sessionStorage once a definitive response arrives (2xx or terminal 4xx), or scope it to a per-attempt id instead of the listing id. Add a UI test that two consecutive buy-now attempts on the same listing send different Idempotency-Keys and create two orders; today no test exercises the Buy now button at all."
+    },
+    {
+      "id": "QA-002",
+      "severity": "minor",
+      "location": "frontend/src/features/catalog/ListingCard.tsx:85-99 and frontend/src/features/listings/ListingDetailPage.tsx:191-203; no assertions in frontend/e2e/catalog.spec.ts or frontend/src/features/catalog/CatalogPage.test.tsx",
+      "evidence": "The strings 'No ratings yet' and 'out of 5' appear only in the two source files; the catalog e2e and unit fixtures set rating: null but never assert the rendered rating text, and no test covers the rated branch. The behaviour is correct when rendered (I verified '4.5 out of 5 (2 ratings)' and 'No ratings yet' on /catalog and on both listing detail pages), but it has no executed regression guard.",
+      "impact": "A regression in the rating copy or in the unrated branch (for example rendering '0.0 out of 5' instead of 'No ratings yet') would not be caught by any gate.",
+      "remediation": "Add e2e/unit assertions for both the rated and unrated card and detail states, including the accessible name, and capture a catalog screenshot in the attempt folder."
+    },
+    {
+      "id": "QA-003",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/platform/IdempotencyFilterIntegrationTest.java:78-89",
+      "evidence": "The new 'RULE-105: the same key on a different endpoint returns 409' test lives in a class annotated only @Tag(\"feature-001\") (and AbstractIntegrationTest adds feature-001). logs/backend-regression.log runs only the FEAT-003/004/005/006/008 classes and the test name does not appear in any attempt-0002 log (grep count 0), so the FEAT-008 gate never executes it.",
+      "impact": "The regression guard written for CR-001 is dead code for this feature; the behaviour itself is still covered by the executed cross-order case in Feature008IntegrationTest.paymentLedgerAndReplay, so the risk is limited to lost coverage.",
+      "remediation": "Tag IdempotencyFilterIntegrationTest with 'regression' (or move the cross-endpoint case into the feature-008 suite) so the check actually runs."
+    },
+    {
+      "id": "QA-004",
+      "severity": "minor",
+      "location": "frontend/src/features/orders/PaymentPanel.tsx:12-17,76-78,118-122",
+      "evidence": "Every executed UI test covers only the 409 MARKETPLACE_PAYMENT_WINDOW_CLOSED path (orders.spec.ts:184-209, OrdersPage.test.tsx:103-121). No test returns a 5xx or MARKETPLACE_SELF_PURCHASE. Reading the code, status >= 500 and the terminal codes set paymentBlocked, which hides Pay now and offers Reload order, but that branch has no observed test evidence, and the 403 branch is unreachable from the UI because PaymentPanel returns null when the viewer is not the buyer (lines 49-51).",
+      "impact": "The 5xx half of AC-099 rests on code inspection only; a regression that re-enabled retry after a server error would pass every gate.",
+      "remediation": "Add a 5xx case asserting Pay now disappears, Reload order is offered and no second request is sent; for the 403 branch, either document it as defence in depth or remove it from the UI evidence for AC-099."
+    },
+    {
+      "id": "QA-005",
+      "severity": "suggestion",
+      "location": "frontend/src/features/orders/PaymentPanel.tsx:37-41",
+      "evidence": "paymentBlocked is cleared only by the effect keyed on order.id. 'Reload order' triggers a refetch in OrderDetailPage that produces a new order object with the same id, so the effect does not run and the Pay now button never returns for that order after a transient 5xx until the page is reloaded.",
+      "impact": "A buyer who hits a transient server error has to reload the whole page to retry, which is more disruptive than the AC requires.",
+      "remediation": "Reset paymentBlocked when a reload successfully returns an order that is still AWAITING_PAYMENT and within its window."
+    },
+    {
+      "id": "QA-006",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/trading/Feature008IntegrationTest.java:298-302",
+      "evidence": "AC-151 requires a star value outside 1-5 to return 400; the test only submits stars=0. TradingService.rate (line 309) rejects both bounds with DomainError.validation, so the upper bound is implemented but unasserted.",
+      "impact": "Low; the same guard covers the upper bound, but the explicit AC wording is only half exercised.",
+      "remediation": "Add a stars=6 assertion next to the stars=0 case."
+    }
+  ]
+}

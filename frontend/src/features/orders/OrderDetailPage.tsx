@@ -74,7 +74,7 @@ export function OrderDetailPage() {
   if (loading) {
     return (
       <section className="space-y-4">
-        <h1>Order</h1>
+        <h1 className="text-3xl">Order</h1>
         <Skeleton className="h-8 w-1/2" label="Loading order" />
         <Skeleton className="h-64 w-full" label="Loading order" />
       </section>
@@ -84,7 +84,7 @@ export function OrderDetailPage() {
   if (error || !order) {
     return (
       <section className="space-y-4">
-        <h1>Order</h1>
+        <h1 className="text-3xl">Order</h1>
         <Alert
           variant="danger"
           title="Order unavailable"
