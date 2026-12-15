@@ -1,0 +1,110 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "c596782ea03a10168ab6e8f6fb943cf5ff1b21e7b0c5792f05251e1fba3a8763",
+  "verdict": "pass",
+  "candidate_commit": "1ef7c9839457dea6bdcaabcaf5d6aa69ec4e62ba",
+  "evidence_commit": "e31caeb",
+  "summary": "Independent read-only review of FEAT-006 public catalog, search and listing detail at candidate 1ef7c98. Fingerprint recomputed and matched. Diff 0e10946..1ef7c98 is scoped to backend catalog module, V005 migration, security matcher, frontend catalog/detail UI and tests; no specifications, development-plan.json, AGENTS.md or pipeline edits. All recorded checks exited 0 and their logs show success (backend feature tests 4/0 failures, backend regression 50/0, frontend catalog 7/0, full frontend 156/0, e2e 40/0, lint/typecheck/build/deps clean). Implementation matches FEAT-006 AC-060..069, AC-214 and AC-215 and contract api-v1.md section 7. Findings are minor/suggestion only and do not violate an approved acceptance criterion.",
+  "environment_notes": "This review sandbox has no JDK/Maven and no frontend node_modules, so backend and frontend checks were not independently re-executed here. Evidence is the recorded attempt logs (read in full) cross-checked against the actual candidate code, tests and migration. No code, tests, specs, plan or reports were modified.",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "CatalogService.search/detail (CatalogService.java:63-110) implement AC-060 (ACTIVE-only search via JdbcCatalogRepository.where activeOnly, :96), AC-061 (keyword<2 chars -> null at :116-121; FTS to_tsquery('simple') over title/description at JdbcCatalogRepository.java:100), AC-062 (categoryExists :123, saleMode set :127, non-negative/inverted price :135-145, 400 MARKETPLACE_INVALID_FILTER), AC-063 (DEFAULT_SIZE=20, MAX_SIZE=100 cap at :31,:173, response includes page/size/totalElements/totalPages at CatalogPage.java), AC-066 (PUBLIC_STATUSES ACTIVE/SOLD/EXPIRED at :35, detail owner gate :93), AC-214 (SORTS validation :159, deterministic tie-breakers id ASC/DESC in JdbcCatalogRepository.order :130-137), AC-215 (inclusive UTC boundaries via atStartOfDay and plusDays(1).minusNanos(1) :174-176, inverted range :152). Feature006IntegrationTest.java exercises visibility, filters, size=500 cap, all four sorts, inclusive same-day range and 400/404 codes; backend-tests.log shows Tests run: 4, Failures: 0, Errors: 0. Residual edge cases CR-001/CR-002 are minor and not tied to an AC.",
+      "notes": "AC-064/067 anonymous detail: seller contact only when contactSharingEnabled (CatalogService.seller :214); canBid/canBuyNow false for anonymous/owner (:104-106); no moderation fields in DetailView. Verified by detailVisibilityContactAndAnonymousFlags test."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "Layering matches FEAT-006 section 5: CatalogController (catalog.api) -> CatalogService (catalog.application) -> CatalogRepository/CatalogListing/CatalogQuery (catalog.domain) -> JdbcCatalogRepository (catalog.infrastructure). Read-only: @Transactional(readOnly = true) on search/detail (CatalogService.java:75,86); no write methods or state mutation. Response records CatalogViews match contract api-v1.md section 7 ListingCard/ListingDetail field sets (id,title,primaryImageUrl,saleMode,price,currentHighBid,bidCount,endsAt,timeRemainingSeconds,postedAt,rating,commentCount,reserveMet,seller,category + description/condition/images/auction/comments/canBid/canBuyNow). ListingDetailPage reuses the pre-existing /listings/:id route in app/routes.tsx. No specifications/development-plan.json/AGENTS.md/pipeline changes in the diff (verified with git diff --name-only).",
+      "notes": "Frontend detail lives in features/listings rather than the proposed features/catalog path; acceptable reuse of the existing route, not a boundary violation."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "Anonymous PII gating: CatalogService.seller (:213-217) only builds ContactView when row.contactSharingEnabled(), so email/phone are absent (contact=null) otherwise (AC-064/067); contact is read fresh per request so a disabled setting reflects on the next response (well within AC-067 60s). Anonymous/owner action flags forced false (CatalogService.java:104-106). SQL injection: all filters are bound parameters in JdbcCatalogRepository.where (:96-121); sort is mapped through a fixed switch, never concatenated from user input (order :130-137); FTS input sanitized to letters/numbers in keywordQuery (:140-155). Errors are RFC7807 problem documents with a stable code and fixed copy, no stack traces (ProblemDetailsFactory.document). New matcher is GET-only: SecurityConfiguration.java:46 permits GET /api/v1/catalog/**. No secrets, no sensitive logging (CorrelationIdFilter logs route/status/duration only). Dependency scans: frontend-deps.log 'found 0 vulnerabilities'; backend-deps.log BUILD SUCCESS (NVD CVE analyzer ran; OSS Index/dotnet analyzers skipped for credentials/runtime, a non-blocking coverage gap).",
+      "notes": "Broad catalog GET permitAll is a forward-risk only; see CR-005. seller.id exposure is explicitly required by contract section 7 and RULE-602 is otherwise respected (no moderation data, no other-user internal ids beyond contract-defined seller.id)."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V005__catalog_search.sql is forward-only and additive: one generated STORED tsvector column and four CREATE INDEX statements (GIN on search_vector, partial published_at, partial price, partial auction ends_at); it does not alter or drop existing columns. Migration timestamp config uses 'simple' consistently for both the generated column (V005:4-8) and the query (JdbcCatalogRepository.java:100), so index and query are compatible. Reads are read-only transactions; joins rely on existing FK relationships (listing.category_id -> category, listing.seller_id -> app_user, auction.listing_id -> listing, listing_image.listing_id). category.slug is citext UNIQUE (V003:8) so the ?::citext equality in categoryExists/where is index-supported. No write path, so no locking/atomicity/rollback concerns in this slice.",
+      "notes": "Generated-column ADD triggers a one-time table rewrite; acceptable for the local POC (Q-009) and additive/forward-only."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Bounded query counts: search issues exactly two statements (count + paged select, CatalogService.java:81-84) and detail issues two (findListing + findImages, CatalogService.java:88,96); no N+1 (primary image via correlated subquery in the single search select, JdbcCatalogRepository.COLUMNS :30-35; all images via one query). Index support: GIN idx_listing_search for FTS, idx_listing_catalog_published (published_at DESC,id DESC) WHERE ACTIVE for newest, existing V004 idx_listing_category (category_id,created_at DESC) WHERE ACTIVE for category, idx_auction_catalog_ending for ending_soon, and LIMIT/OFFSET bounds result size. NFR-002 is an approved non-gated design target and no AC claims compliance. Residual risk CR-003: price filter/sort uses the COALESCE(a.start_price_minor,l.price_minor) expression that the partial price_minor index cannot serve directly.",
+      "notes": "No load test or EXPLAIN captured; recorded request durations in backend logs are single-digit ms for seeded rows."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Small, intention-revealing units: CatalogService parse/build separation, private helpers (card, seller, category, auction, reserveMet, remaining, primaryImage), immutable records for domain/views, and a dedicated JdbcCatalogRepository. No TODO/FIXME/placeholder/mock in production catalog code (only a UI placeholder attribute on the search input). No dead code or swallowed exceptions: parse returns typed DomainError; not-found returns Result.err. SpotBugs exclusion for JdbcCatalogRepository (backend/config/spotbugs/exclude.xml) follows the existing pattern for other JDBC repositories. Frontend components are focused (CatalogPage, SearchFilters, ListingCard, ImageGallery, ListingDetailPage) and reuse shared UI primitives (Alert, Drawer, EmptyState, Skeleton, Dialog). Minor: where(...,activeOnly) is always called with true, a small unused-flexibility smell.",
+      "notes": "No unnecessary abstraction demanded; readability acceptable per NFR-003."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Backend: Feature006IntegrationTest.java (tagged feature-006, regression) has 4 meaningful tests covering AC-060/061/062/063 (visibility, keyword, combined filters, size=500->100), AC-214/215 (all four sorts with tie-breakers, inclusive same-day posted range, inverted range 400), AC-064/066/067/069 (anonymous no-contact -> contact, sharing toggle -> null, SOLD/EXPIRED direct link, DRAFT/SUSPENDED/ARCHIVED/unknown 404, images, no moderation field) and description case-insensitive match; backend-tests.log: Tests run 4, Failures 0. Frontend: CatalogPage.test.tsx has 7 tests (URL state, no-results + clear, invalid-filter alert, empty state, detail gallery + Escape close, private-contact sign-in/ask-seller, 404 not-found); frontend-tests.log: 7 passed. Full frontend suite 156 passed (frontend-tests-full.log); e2e 40 passed including catalog.spec.ts and updated shell.spec.ts (frontend-browser.log). No tests deleted, skipped or disabled; only shell.spec deep-link assertion legitimately updated to the new not-found behavior. Gaps noted in CR-004 (no totalPages assertion, no invalid-date-format case).",
+      "notes": "Recorded runs used real Testcontainers Postgres and Playwright; not re-executed in this sandbox (no JDK/Maven/node_modules)."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "backend-regression.log: Tests run 50, Failures 0, Errors 0, coverage checks met (includes FEAT-003 identity 18 and prior features). frontend-tests-full.log: 156 passed. frontend-browser.log: 40 passed including shell AC-013/016/011/017/012/167/202/166 and listings authoring, so earlier features still work. Diff does not touch earlier feature code except the shared focus.ts dependency and the shell deep-link assertion, both explained (CR-006 / updated NotFound behavior). No specifications, development-plan.json, AGENTS.md or pipeline files changed; no unrelated work overwritten. Security matcher change is additive GET-only.",
+      "notes": "focus.ts no longer refocuses/announces on query-only navigation; catalog supplies its own aria-live result count. Recorded as CR-006 suggestion, not a spec violation."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:187 (currentBid) and backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:32 (current_price_minor); rendered by frontend/src/features/catalog/ListingCard.tsx:56-61",
+      "evidence": "currentBid() returns row.currentPrice() for AUCTION, and current_price_minor = COALESCE(a.start_price_minor, l.price_minor). For an auction with bid_count = 0 the value is the start price (non-null), whereas contract api-v1.md section 7 documents ListingCard.currentHighBid as 'auction, null when no bids'. ListingCard.tsx chooses the 'Current bid' label whenever currentHighBid is truthy, so the 'Starting price' branch is unreachable for auctions.",
+      "impact": "Catalog auction cards show 'Current bid <start price>' with zero bids, which can mislead buyers and contradicts the documented card contract. Auction display is assigned to FEAT-007 by FEAT-006 sections 1 and 5, and no FEAT-006 acceptance criterion asserts currentHighBid, so this is not an AC failure.",
+      "remediation": "Return null currentHighBid when bid_count == 0 (and let the card show 'Starting price'), or explicitly defer the auction card fields to FEAT-007 and label accordingly. Add an assertion to the feature-006 card test."
+    },
+    {
+      "id": "CR-002",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:162-173 and backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:55",
+      "evidence": "page is parsed as int with only a 'pageNumber < 0' guard (no upper bound), and the offset is computed as int query.page() * query.size(). An extreme request such as ?page=200000000 (default size 20) overflows to a negative int, which is bound as a negative OFFSET and makes PostgreSQL raise an error, surfacing as a 500 rather than a 400 or an empty page.",
+      "impact": "An anonymous caller can trigger an unhandled 500 with a single query string. Normal client use (the UI only increments page by 1) is unaffected, and no acceptance criterion covers page bounds, so severity is minor.",
+      "remediation": "Compute the offset as long (or cap page against a sane maximum) and return MARKETPLACE_INVALID_FILTER for out-of-range pagination instead of letting a DB error escape."
+    },
+    {
+      "id": "CR-003",
+      "severity": "suggestion",
+      "location": "backend/src/main/resources/db/migration/V005__catalog_search.sql:13 and backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:112,116,133,134",
+      "evidence": "Price filtering and price sorting compare/sort on the expression COALESCE(a.start_price_minor, l.price_minor), but idx_listing_catalog_price is a partial index on plain price_minor restricted to sale_mode='FIXED_PRICE'; a btree on price_minor cannot serve the COALESCE expression, and auction rows have no price index at all.",
+      "impact": "At the proposed 50 000-listing volume a price filter/sort may fall back to a scan + sort. NFR-002 is an approved non-gated design target with no perf check in baseline-4, so this is not an AC failure, only a scalability risk.",
+      "remediation": "Add an expression index on COALESCE(a.start_price_minor, l.price_minor) WHERE l.status='ACTIVE', or split fixed-price and auction price paths, and confirm with EXPLAIN/load test when a perf gate is introduced."
+    },
+    {
+      "id": "CR-004",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java (catalogVisibilitySearchFiltersAndPaging, sortingAndPostedRange)",
+      "evidence": "AC-063 requires the response to expose totalPages and AC-215 requires an invalid date to return 400, but the feature test asserts size/totalElements only (no totalPages assertion) and tests only an inverted posted range, not a malformed date string such as postedFrom=not-a-date.",
+      "impact": "Two documented acceptance details are exercised only indirectly, slightly weakening regression protection for future changes.",
+      "remediation": "Add an assertion on totalPages for the capped/paged response and an assertInvalid case for a malformed postedFrom/postedTo value."
+    },
+    {
+      "id": "CR-005",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/identity/infrastructure/SecurityConfiguration.java:46",
+      "evidence": "The new rule permits every GET under /api/v1/catalog/** (.requestMatchers(HttpMethod.GET, \"/api/v1/catalog/**\").permitAll()). Today only public catalog GETs exist, but the matcher is broader than the endpoints implemented.",
+      "impact": "A future authenticated or owner-scoped GET added under /api/v1/catalog could silently become anonymously reachable. Not a current defect because the only catalog GETs are public by contract.",
+      "remediation": "Scope the matcher to the concrete public paths (for example /api/v1/catalog/listings and /api/v1/catalog/listings/*) or add a test asserting non-public catalog paths remain protected when introduced."
+    },
+    {
+      "id": "CR-006",
+      "severity": "suggestion",
+      "location": "frontend/src/lib/focus.ts:42 (useRouteFocus effect deps) with frontend/src/features/catalog/CatalogPage.tsx:185",
+      "evidence": "The shared useRouteFocus effect no longer depends on location.search, so query-only navigations (pagination or filter changes) no longer move focus to the main heading or update the route announcer text. The catalog compensates with its own aria-live result-count region (CatalogPage.tsx:185).",
+      "impact": "Minor accessibility trade-off: screen-reader users are not told via the route announcer that the result set changed when paginating, though the aria-live count still announces totals. The change fixes the worse prior behavior of stealing focus on every debounced filter keystroke.",
+      "remediation": "Keep the focus fix but explicitly announce result-count/page changes (already partly present) and add a test covering pagination announcement; document the intentional search-dependency removal."
+    }
+  ]
+}
