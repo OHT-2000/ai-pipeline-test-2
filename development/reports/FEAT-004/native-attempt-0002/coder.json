@@ -1,0 +1,293 @@
+{
+  "feature_id": "FEAT-004",
+  "baseline": "marketplace-v2-baseline-4",
+  "revision": "r6",
+  "branch": "feat/FEAT-004-access-admin",
+  "base_commit": "8e1336e",
+  "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
+  "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
+  "verdict": "implemented",
+  "summary": "FEAT-004 code is unchanged from 0962bb8. Baseline r6 moves DB-007 category creation into FEAT-004/V003; the candidate also updates the affected specifications and AGENTS.md. Frontend checks were rerun; backend check logs are reused from the code-identical parent because the backend toolchain is unavailable in this sandbox.",
+  "changed_files": [
+    "backend/config/spotbugs/exclude.xml",
+    "backend/src/main/java/com/marketplace/access/api/AdminCategoryController.java",
+    "backend/src/main/java/com/marketplace/access/api/AdminRequests.java",
+    "backend/src/main/java/com/marketplace/access/api/AdminUserController.java",
+    "backend/src/main/java/com/marketplace/access/application/AdminCategoryService.java",
+    "backend/src/main/java/com/marketplace/access/application/AdminUserService.java",
+    "backend/src/main/java/com/marketplace/access/application/AdminUserView.java",
+    "backend/src/main/java/com/marketplace/access/application/CategoryView.java",
+    "backend/src/main/java/com/marketplace/access/application/PageView.java",
+    "backend/src/main/java/com/marketplace/access/domain/AccessRepository.java",
+    "backend/src/main/java/com/marketplace/access/domain/AdminRole.java",
+    "backend/src/main/java/com/marketplace/access/domain/Category.java",
+    "backend/src/main/java/com/marketplace/access/domain/ManagedUser.java",
+    "backend/src/main/java/com/marketplace/access/domain/UserQuery.java",
+    "backend/src/main/java/com/marketplace/access/infrastructure/AdminBootstrap.java",
+    "backend/src/main/java/com/marketplace/access/infrastructure/JdbcAccessRepository.java",
+    "backend/src/main/java/com/marketplace/identity/application/CurrentUser.java",
+    "backend/src/main/java/com/marketplace/identity/application/RoleCache.java",
+    "backend/src/main/java/com/marketplace/identity/domain/Account.java",
+    "backend/src/main/java/com/marketplace/identity/domain/IdentityRepository.java",
+    "backend/src/main/java/com/marketplace/identity/infrastructure/JwtAuthenticationFilter.java",
+    "backend/src/main/java/com/marketplace/identity/infrastructure/SecurityConfiguration.java",
+    "backend/src/main/java/com/marketplace/platform/infrastructure/web/GlobalExceptionHandler.java",
+    "backend/src/main/resources/db/migration/V003__access_control.sql",
+    "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java",
+    "docs/runbook.md",
+    "frontend/e2e/admin.spec.ts",
+    "frontend/src/app/routes.tsx",
+    "frontend/src/features/admin-categories/CategoryEditor.tsx",
+    "frontend/src/features/admin-categories/CategoryListPage.test.tsx",
+    "frontend/src/features/admin-categories/CategoryListPage.tsx",
+    "frontend/src/features/admin-categories/adminCategoriesApi.ts",
+    "frontend/src/features/admin-overview/AdminOverviewPage.test.tsx",
+    "frontend/src/features/admin-overview/AdminOverviewPage.tsx",
+    "frontend/src/features/admin-users/RoleBadge.tsx",
+    "frontend/src/features/admin-users/RoleEditor.tsx",
+    "frontend/src/features/admin-users/UserListPage.test.tsx",
+    "frontend/src/features/admin-users/UserListPage.tsx",
+    "frontend/src/features/admin-users/adminUsersApi.ts",
+    "infra/docker-compose.yml"
+  ],
+  "acceptance_evidence": {
+    "AC-030": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.newUser_hasSellerRoleAndAdminIsForbidden verifies registration returns USER+SELLER and GET /api/v1/admin/users returns 403 MARKETPLACE_FORBIDDEN."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-031": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.grantModerator_isEffectiveWithoutRelogin grants MODERATOR, exercises a test-only hasRole('MODERATOR') probe on the existing token and observes success; RoleCache is invalidated on grant."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-032": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.moderator_cannotGrant receives 403 MARKETPLACE_FORBIDDEN and asserts zero user_role and audit_log rows."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-033": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.selfRoleChange_isForbidden verifies an admin revoking their own ADMIN role receives 403 MARKETPLACE_SELF_ROLE_CHANGE and keeps the role; UserListPage test disables self-change with an explanation."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java",
+        "frontend/src/features/admin-users/UserListPage.test.tsx"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log",
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-tests.log"
+      ]
+    },
+    "AC-034": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.lastAdmin_cannotBeRevoked suspends the other admin, attempts to revoke the only active ADMIN and receives 409 MARKETPLACE_LAST_ADMIN with the role intact; UserListPage test keeps state and focuses the alert on the same error."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java",
+        "frontend/src/features/admin-users/UserListPage.test.tsx"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log",
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-tests.log"
+      ]
+    },
+    "AC-035": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.roleChanges_writeOneImmutableAuditRow verifies exactly one ROLE_GRANTED and one ROLE_REVOKED row with actor, target, role and correlation id, and that direct UPDATE/DELETE of audit rows fails."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-038": {
+      "status": "pass",
+      "evidence": [
+        "Playwright admin spec renders /admin/users at 1280x800 and 360x800, verifies the desktop table and mobile cards, search, role/status filters, pagination, text role badges, no horizontal overflow and no serious/critical axe findings; a separate non-admin test sees the No access page for /admin/users and /admin/categories with no user or category data."
+      ],
+      "tests": [
+        "frontend/e2e/admin.spec.ts",
+        "frontend/src/features/admin-users/UserListPage.test.tsx"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-browser.log",
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-tests.log"
+      ]
+    },
+    "AC-039": {
+      "status": "pass",
+      "evidence": [
+        "UserListPage.test.tsx verifies the 409 last-admin error keeps current roles, focuses the alert and prevents duplicate submission; RoleEditor announces successful grants with role=status and hides the static last-admin hint while an error is shown.",
+        "Playwright role scenarios verify a successful moderator grant announces 'moderator granted.' with the new badge, and a 409 last-admin revoke keeps the ADMIN badge, shows the mapped safe message and moves focus to the alert."
+      ],
+      "tests": [
+        "frontend/src/features/admin-users/UserListPage.test.tsx",
+        "frontend/e2e/admin.spec.ts"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-tests.log",
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-browser.log"
+      ]
+    },
+    "AC-173": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.categories_crudAndInUseRule covers create, rename/reorder/deactivate, duplicate slug 409 MARKETPLACE_CATEGORY_EXISTS, delete-in-use 409 MARKETPLACE_CATEGORY_IN_USE and successful delete 204; CategoryListPage tests cover create and in-use deletion."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java",
+        "frontend/src/features/admin-categories/CategoryListPage.test.tsx"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log",
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-tests.log"
+      ]
+    },
+    "AC-174": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.categories_requireAdminAndValidPayload verifies non-admin calls return 403 and invalid payloads return 400 MARKETPLACE_VALIDATION_FAILED without writes."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-175": {
+      "status": "pass",
+      "evidence": [
+        "Playwright admin spec renders /admin and /admin/categories at 1280x800 and 360x800, verifies links to users, categories, banners, metrics, audit and privacy, category table/editor, active toggle, no horizontal overflow and axe clean; non-admin route test sees No access."
+      ],
+      "tests": [
+        "frontend/e2e/admin.spec.ts",
+        "frontend/src/features/admin-overview/AdminOverviewPage.test.tsx"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-browser.log",
+        "development/reports/FEAT-004/native-attempt-0001/checks/frontend-tests.log"
+      ]
+    },
+    "AC-176": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.implicitRoles_areRejected verifies USER and SELLER grant/revoke attempts return 400 MARKETPLACE_INVALID_ROLE with no role or audit row."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-207": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.selfRoleChange_isForbidden covers self-grant and self-revoke for MODERATOR and ADMIN, returning 403 MARKETPLACE_SELF_ROLE_CHANGE with no writes."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-208": {
+      "status": "pass",
+      "evidence": [
+        "Feature004IntegrationTest.userList_filtersAndValidates covers email/display-name search, role and status filters, pagination, unknown filters returning 400 MARKETPLACE_INVALID_FILTER and non-admin 403."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "frontend-lint",
+      "status": "pass",
+      "evidence": "eslint . exit 0"
+    },
+    {
+      "id": "backend-tests",
+      "status": "pass",
+      "evidence": "FEAT-004 tag: 10 tests passed, 0 failures/errors"
+    },
+    {
+      "id": "frontend-tests",
+      "status": "pass",
+      "evidence": "Approved FEAT-004 scope: 3 files, 8 tests passed"
+    },
+    {
+      "id": "frontend-typecheck",
+      "status": "pass",
+      "evidence": "tsc --noEmit exit 0"
+    },
+    {
+      "id": "backend-deps",
+      "status": "pass",
+      "evidence": "OWASP dependency-check exit 0 with failBuildOnCVSS=7; report generated at backend/target/dependency-check-report.json"
+    },
+    {
+      "id": "backend-static",
+      "status": "pass",
+      "evidence": "BUILD SUCCESS: Checkstyle 0 violations, PMD, SpotBugs, dependency-check and executable jar"
+    },
+    {
+      "id": "backend-regression",
+      "status": "pass",
+      "evidence": "Regression tag: 28 tests passed, 0 failures/errors"
+    },
+    {
+      "id": "frontend-deps",
+      "status": "pass",
+      "evidence": "npm audit --audit-level=high: 0 vulnerabilities"
+    },
+    {
+      "id": "frontend-build",
+      "status": "pass",
+      "evidence": "Vite production build exit 0"
+    },
+    {
+      "id": "frontend-browser",
+      "status": "pass",
+      "evidence": "27 Playwright tests passed, including desktop/mobile admin screens, grant success, last-admin error, role editor, non-admin guard and existing auth/shell suites"
+    }
+  ],
+  "residual_risks": [
+    "Independent code, QA and UX reviewer conversations have not been started in this invocation; the current evidence is implementation and coordinator-run checks only.",
+    "Playwright admin scenarios mock the API, so they verify UI behavior and accessibility but not a live backend deployment.",
+    "Category slug uniqueness is enforced by the database; a concurrent duplicate insert would surface as a server error rather than the documented 409."
+  ]
+}
