@@ -1,0 +1,98 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "693163492fb656142dbd3c3e6c73bf4241c4ad7bd550e843f71d2c6a5a1cb100",
+  "verdict": "pass",
+  "reviewed_candidate_commit": "64b2865e84120ac7eeb905f1522375999493b26e",
+  "reviewed_base_commit": "0e10946",
+  "reviewed_evidence_commit": "cb57197",
+  "attempt": "development/reports/FEAT-006/native-attempt-0002",
+  "checks_reviewed": {
+    "backend-tests": "exit 0; Feature006IntegrationTest 4 tests, Failures 0, BUILD SUCCESS",
+    "backend-regression": "exit 0; 50 tests, Failures 0, BUILD SUCCESS",
+    "backend-static": "exit 0; BUILD SUCCESS",
+    "backend-deps": "exit 0; BUILD SUCCESS",
+    "frontend-lint": "exit 0; eslint clean",
+    "frontend-typecheck": "exit 0; tsc clean",
+    "frontend-tests": "exit 0; 7/7 catalog unit tests pass",
+    "frontend-tests-full": "exit 0; 156/156 pass",
+    "frontend-build": "exit 0; built index-DPkVapO7.js (matches reviewer local build of same candidate)",
+    "frontend-browser": "exit 0; 40/40 Playwright pass incl. catalog.spec.ts tests 13-17",
+    "frontend-deps": "exit 0; 0 vulnerabilities"
+  },
+  "acceptance": [
+    {
+      "id": "AC-060",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.catalogVisibilitySearchFiltersAndPaging seeds 2 ACTIVE listings plus DRAFT/SUSPENDED/ARCHIVED/SOLD and asserts GET /api/v1/catalog/listings totalElements==2 with ids exactly the two ACTIVE ids (log: backend-tests.log 'Tests run: 4, Failures: 0'). JdbcCatalogRepository.where() unconditionally appends \"AND l.status = 'ACTIVE'\" for both search() and count()."
+    },
+    {
+      "id": "AC-061",
+      "status": "pass",
+      "evidence": "Same test: GET ?query=cam returns totalElements==2 (matches title) and ?query=c returns totalElements==2 (one-char treated as no keyword/browse). searchMatchesDescription asserts ?query=HONEST (uppercase) matches a listing whose title is 'Old item' via description, proving case-insensitive title+description search; ?query=zzzz returns 0. CatalogService.parse() nulls keywords shorter than 2 chars; V005 builds tsvector with title weight A / description weight B; JdbcCatalogRepository.keywordQuery() uses to_tsquery('simple', ... :*) which is case-insensitive with last-token prefix (RULE-604)."
+    },
+    {
+      "id": "AC-062",
+      "status": "pass",
+      "evidence": "catalogVisibilitySearchFiltersAndPaging asserts ?category=electronics&saleMode=FIXED_PRICE&minPriceMinor=2000&maxPriceMinor=3000 returns exactly the single matching ACTIVE fixed-price id (AND semantics). assertInvalid() confirms 400 + code MARKETPLACE_INVALID_FILTER for saleMode=NOT_A_MODE, minPriceMinor=-1, postedFrom>postedTo, sort=bogus and category=missing-category. JdbcCatalogRepository.where() combines every filter with 'AND'; CatalogService.parse() rejects unknown category/sale mode, negative/inverted price, and inverted dates."
+    },
+    {
+      "id": "AC-063",
+      "status": "pass",
+      "evidence": "catalogVisibilitySearchFiltersAndPaging asserts GET ?size=500 returns size==100 and that page/size/totalElements are present (page 0, size 20 default, totalElements 2). CatalogService caps pageSize via Math.min(pageSize, MAX_SIZE=100); CatalogPage record carries page, size, totalElements, totalPages. CatalogPage.tsx renders 'Page X of Y' pagination from these fields."
+    },
+    {
+      "id": "AC-064",
+      "status": "pass",
+      "evidence": "detailVisibilityContactAndAnonymousFlags: anonymous GET detail with contact sharing ON returns seller.contact.email/phone and canBid==false, canBuyNow==false; after UPDATE app_user SET contact_sharing_enabled=false the next anonymous response has seller.contact == null; assertion detail.has(\"moderation\") == false (no moderation data); description present. CatalogService.detail(): otherUser false for anonymous => canBid/canBuyNow false; seller() returns contact only when contactSharingEnabled. CatalogViews.DetailView has no moderation field."
+    },
+    {
+      "id": "AC-066",
+      "status": "pass",
+      "evidence": "detailVisibilityContactAndAnonymousFlags: SOLD detail returns status 'SOLD' with price.amountMinor 1800; EXPIRED auction detail returns status 'EXPIRED'. catalogVisibilitySearchFiltersAndPaging confirms a SOLD listing is absent from default catalog (totalElements 2, only ACTIVE ids). CatalogService.detail() permits statuses in PUBLIC_STATUSES {ACTIVE,SOLD,EXPIRED}; search() is ACTIVE-only."
+    },
+    {
+      "id": "AC-067",
+      "status": "pass",
+      "evidence": "detailVisibilityContactAndAnonymousFlags: sharing ON => anonymous detail returns seller.contact.email (contains '@example.test') and phone '+491234567890'; flipping contact_sharing_enabled=false in the DB makes the very next request return seller.contact == null (no caching layer; each request re-queries via JdbcCatalogRepository.findListing, so the change takes effect well within 60 s per RULE-906). SellerPanel in ListingDetailPage.tsx renders email/phone only when seller.contact is present."
+    },
+    {
+      "id": "AC-068",
+      "status": "pass",
+      "evidence": "Catalog: e2e tests 13-14 (frontend-browser.log) render /catalog at 1280x800 and 360x800 asserting 'Catalog' heading, 'Vintage camera'/'Camera auction' cards, 'Current bid', no horizontal overflow (scrollWidth<=clientWidth+1) and no serious/critical axe findings; mobile opens the focus-trapped Filters drawer. Detail: e2e test 16 renders /listings/listing-1 at 1280x800 asserting gallery thumbnails ('View image 2'), contact, opens full-size dialog on click, Escape hides it, no overflow, axe clean. Reviewer's own Chromium inspection of /listings/listing-1 at 360x800 (screenshot development/reports/FEAT-006/native-attempt-0002/reviewer-listing-detail-mobile-360x800.png) confirmed: heading, email, phone, thumbnail and price '25,00 EUR' visible; scrollWidth 360 == clientWidth 360 (no overflow); full-size dialog absent before click (count 0) -> visible on click -> count 0 after Escape; focus restored to 'Open image 1 of 2 full size'; axe zero violations; no console errors. Unit CatalogPage.test.tsx covers filter state in URL (sort=price_asc, query=camera), loading skeleton markup, empty state 'No listings yet', no-results 'No listings match these filters.' with Clear filters, and invalid-filter alert."
+    },
+    {
+      "id": "AC-069",
+      "status": "pass",
+      "evidence": "Unit CatalogPage.test.tsx 'renders the not-found page for a hidden or unknown listing' (404 MARKETPLACE_NOT_FOUND -> 'Page not found'); e2e test 17 shows 'Page not found' for /listings/listing-hidden. 'shows a safe invalid-filter alert with a clear action' asserts role=alert 'One or more filters are not valid.' plus a Clear filters button. 'shows the sign-in prompt and ask-the-seller action when contact is private' asserts 'This seller has not shared contact details.' + 'Ask the seller' link + 'Sign in to bid or buy' while the listing heading 'Vintage camera' remains rendered (content not hidden)."
+    },
+    {
+      "id": "AC-214",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.sortingAndPostedRange sets explicit created_at values and asserts price_asc => [cheap, ending, expensive], price_desc => [expensive, ending, cheap], newest => [expensive, ending, cheap] (created_at desc per RULE-603), ending_soon first == ending (ends_at asc). assertInvalid confirms ?sort=bogus returns 400 MARKETPLACE_INVALID_FILTER. JdbcCatalogRepository.order() applies deterministic id tiebreakers (created_at desc,id desc; ends_at asc nulls last,id asc; price asc,id asc; price desc,id desc)."
+    },
+    {
+      "id": "AC-215",
+      "status": "pass",
+      "evidence": "sortingAndPostedRange asserts postedFrom=postedTo=2026-03-10 returns only the listing published that day (inclusive both boundaries), postedFrom-only returns 3, and inverted range postedFrom=2026-03-10&postedTo=2026-03-09 returns 400. CatalogService.parse() converts postedTo to end-of-day (plusDays(1) minus nanos) for inclusivity and rejects from>to and unparseable dates (DateTimeParseException -> MARKETPLACE_INVALID_FILTER). CatalogPage.test.tsx asserts filter state (sort=price_asc, query=camera) is written to the URL; CatalogPage.tsx persists all FILTER_KEYS incl. postedFrom/postedTo via useSearchParams."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "suggestion",
+      "location": "frontend/e2e/catalog.spec.ts (listing detail describe block)",
+      "evidence": "The repository Playwright suite exercises the listing detail page only at 1280x800; the 360x800 detail render required by AC-068 is not codified as an e2e test (the coder screenshots are catalog-desktop, catalog-mobile, listing-detail-desktop only). This reviewer verified the 360x800 detail via an ad-hoc Chromium run this session.",
+      "impact": "No automated regression guard for mobile listing detail rendering/axe/overflow; a future change could silently break the mobile detail layout.",
+      "remediation": "Add a 360x800 Playwright case for /listings/:id covering content visibility, no horizontal overflow, axe and full-size-gallery open/Escape/focus-restore."
+    },
+    {
+      "id": "QA-002",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java (order/where COALESCE(a.start_price_minor, l.price_minor))",
+      "evidence": "Price sort and price-range filters use the auction start price (COALESCE(start_price_minor, price_minor)), not the current high bid. RULE-603 defines 'current price' as the high bid when present, otherwise fixed/start price. FEAT-006 has no bids yet (bidding is FEAT-007), so current behavior matches the rule today.",
+      "impact": "When FEAT-007 introduces bids, price sort/filter must switch to the high bid or catalog ordering will diverge from RULE-603.",
+      "remediation": "Track as a FEAT-007 follow-up to compute current price from the high bid in the catalog projection."
+    }
+  ]
+}
