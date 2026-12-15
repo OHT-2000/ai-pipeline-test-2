@@ -3,9 +3,9 @@
   "mode": "native",
   "baseline_id": "marketplace-v2-baseline-4",
   "baseline_sha256": "7f79139bcfff8e706fb0e82347664e6add457ab48fd7215455df04cff7ddfc1c",
-  "branch": "feat/FEAT-005-selling",
+  "branch": "feat/FEAT-006-catalog",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-15T13:58:50.331689+00:00",
+  "updated_at": "2026-12-15T14:53:07.554356+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -680,6 +680,86 @@
         }
       },
       "completed_at": "2026-12-15T13:58:50.331689+00:00"
+    },
+    "FEAT-006": {
+      "status": "blocked",
+      "attempts": 1,
+      "attempt_dir": "development/reports/FEAT-006/native-attempt-0001",
+      "branch": "feat/FEAT-006-catalog",
+      "base_commit": "0e10946",
+      "candidate_sha": "1ef7c9839457dea6bdcaabcaf5d6aa69ec4e62ba",
+      "candidate_sha256": "c596782ea03a10168ab6e8f6fb943cf5ff1b21e7b0c5792f05251e1fba3a8763",
+      "started_at": "2026-12-15T14:15:00+00:00",
+      "checks": {
+        "frontend-lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/frontend-lint.log"
+        },
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/backend-tests.log"
+        },
+        "frontend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/frontend-tests.log"
+        },
+        "frontend-typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/frontend-typecheck.log"
+        },
+        "backend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/backend-deps.log"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/backend-static.log"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/backend-regression.log"
+        },
+        "frontend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/frontend-deps.log"
+        },
+        "frontend-build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/frontend-build.log"
+        },
+        "frontend-browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/frontend-browser.log"
+        },
+        "frontend-tests-full": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-006/native-attempt-0001/checks/frontend-tests-full.log"
+        }
+      },
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-15T14:15:00+00:00",
+          "attempt": 1,
+          "branch": "feat/FEAT-006-catalog",
+          "base_commit": "0e10946"
+        },
+        {
+          "event": "candidate_committed",
+          "at": "2026-12-15T14:53:07.554356+00:00",
+          "attempt": 1,
+          "candidate_sha": "1ef7c9839457dea6bdcaabcaf5d6aa69ec4e62ba",
+          "candidate_sha256": "c596782ea03a10168ab6e8f6fb943cf5ff1b21e7b0c5792f05251e1fba3a8763"
+        }
+      ],
+      "reviews": {},
+      "blocker": "Independent code/QA/UX review is pending: the candidate branch is local-only and no push/review authorization was given. Baseline fingerprint drift also needs reconciliation before a done claim (native-progress records 7f79139b..., current baseline() is 329185f1...).",
+      "notes": [
+        "FEAT-006 implementation and evidence are committed locally on feat/FEAT-006-catalog at 1ef7c98; nothing was pushed.",
+        "All approved checks exit 0: backend 4 feature tests and 50 regression tests, backend static/deps, frontend 7 focused and 156 full unit tests, lint, typecheck, audit, build, and 40 Playwright tests with axe/desktop/mobile screenshots.",
+        "Screenshots: catalog-desktop.png, catalog-mobile.png and listing-detail-desktop.png under the attempt folder.",
+        "No same-session role pass is recorded as independent review."
+      ]
     }
   },
   "baseline_revision": "r7",
