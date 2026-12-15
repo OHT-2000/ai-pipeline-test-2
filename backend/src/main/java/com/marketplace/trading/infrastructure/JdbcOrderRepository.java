@@ -25,8 +25,9 @@ public class JdbcOrderRepository implements OrderRepository {
             select o.id, o.listing_id, l.title, o.buyer_id, b.display_name as buyer_name,
                    o.seller_id, s.display_name as seller_name, s.email as seller_email,
                    s.phone_e164 as seller_phone, b.email as buyer_email, b.phone_e164 as buyer_phone,
-                   o.origin, o.sale_mode, o.item_price_minor, o.fee_minor,
-                   o.total_minor, o.status, o.payment_due_at, o.paid_at, o.completed_at, o.created_at,
+                   b.status as buyer_status, s.status as seller_status, o.origin, o.sale_mode,
+                   o.item_price_minor, o.fee_minor, o.total_minor, o.status, o.payment_due_at,
+                   o.paid_at, o.completed_at, o.created_at,
                    p.provider, p.status as payment_status, p.captured_at, r.stars, r.created_at as rated_at
             from marketplace_order o
             join listing l on l.id = o.listing_id
@@ -124,11 +125,16 @@ public class JdbcOrderRepository implements OrderRepository {
     }
 
     @Override
-    public void markListingSold(UUID listingId, Instant soldAt) {
-        jdbc.update("""
+    public boolean markListingSold(UUID listingId, Instant soldAt) {
+        return jdbc.update("""
                 update listing set status = 'SOLD', sold_at = ?, updated_at = ?, version = version + 1
                 where id = ? and status = 'ACTIVE'
-                """, timestamp(soldAt), timestamp(soldAt), listingId);
+                """, timestamp(soldAt), timestamp(soldAt), listingId) == 1;
+    }
+
+    @Override
+    public void deleteOrder(UUID orderId) {
+        jdbc.update("DELETE FROM marketplace_order WHERE id = ?", orderId);
     }
 
     @Override
@@ -138,7 +144,7 @@ public class JdbcOrderRepository implements OrderRepository {
                 set status = ?, sold_at = null,
                     expired_at = case when ? then ? else expired_at end,
                     updated_at = ?, version = version + 1
-                where id = ?
+                where id = ? and status = 'SOLD'
                 """, auction ? "EXPIRED" : "ACTIVE", auction, timestamp(now), timestamp(now), listingId);
     }
 
@@ -214,7 +220,8 @@ public class JdbcOrderRepository implements OrderRepository {
                 rs.getObject("buyer_id", UUID.class), rs.getString("buyer_name"),
                 rs.getObject("seller_id", UUID.class), rs.getString("seller_name"),
                 rs.getString("seller_email"), rs.getString("seller_phone"), rs.getString("buyer_email"),
-                rs.getString("buyer_phone"), rs.getString("origin"),
+                rs.getString("buyer_phone"), rs.getString("buyer_status"), rs.getString("seller_status"),
+                rs.getString("origin"),
                 rs.getString("sale_mode"), Money.eur(rs.getLong("item_price_minor")),
                 Money.eur(rs.getLong("fee_minor")), Money.eur(rs.getLong("total_minor")),
                 rs.getString("status"), instant(rs, "payment_due_at"), instant(rs, "paid_at"),

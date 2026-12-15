@@ -51,10 +51,11 @@ public interface IdempotencyStore {
     /**
      * Stored response record.
      *
+     * @param endpoint request endpoint the key was first used for
      * @param requestHash hash of the original request body
      * @param status HTTP status of the original response
      * @param body serialized original response body
      */
-    record StoredResponse(String requestHash, int status, String body) {
+    record StoredResponse(String endpoint, String requestHash, int status, String body) {
     }
 }

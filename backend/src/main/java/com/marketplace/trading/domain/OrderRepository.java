@@ -24,7 +24,9 @@ public interface OrderRepository {
     boolean updateStatus(UUID orderId, String expectedStatus, String newStatus, Instant paidAt,
             Instant completedAt, Instant cancelledAt, String cancelReason);
 
-    void markListingSold(UUID listingId, Instant soldAt);
+    boolean markListingSold(UUID listingId, Instant soldAt);
+
+    void deleteOrder(UUID orderId);
 
     void restoreListing(UUID listingId, boolean auction, Instant now);
 

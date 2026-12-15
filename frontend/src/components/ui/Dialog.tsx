@@ -12,6 +12,7 @@ export interface DialogProps {
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
   closeLabel?: string;
+  preventOutsideClose?: boolean;
   onOpenAutoFocus?: ComponentProps<typeof RadixDialog.Content>['onOpenAutoFocus'];
 }
 
@@ -30,6 +31,7 @@ export function Dialog({
   footer,
   size = 'md',
   closeLabel = 'Close dialog',
+  preventOutsideClose = false,
   onOpenAutoFocus,
 }: DialogProps) {
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -40,6 +42,11 @@ export function Dialog({
         <RadixDialog.Overlay className="fixed inset-0 z-dialog bg-overlay" />
         <RadixDialog.Content
           aria-modal="true"
+          onInteractOutside={(event) => {
+            if (preventOutsideClose) {
+              event.preventDefault();
+            }
+          }}
           onOpenAutoFocus={(event) => {
             restoreFocusRef.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;

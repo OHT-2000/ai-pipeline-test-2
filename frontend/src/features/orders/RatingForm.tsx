@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { isApiError } from '../../lib/errors';
@@ -11,6 +11,14 @@ export function RatingForm({ orderId, onRated }: { orderId: string; onRated: (ra
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recorded, setRecorded] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.focus();
+    }
+  }, [error]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,6 +34,9 @@ export function RatingForm({ orderId, onRated }: { orderId: string; onRated: (ra
       setNotice('Thanks — your rating was saved.');
     } catch (reason: unknown) {
       setError(reason);
+      if (isApiError(reason) && reason.code === 'MARKETPLACE_DUPLICATE_RATING') {
+        setRecorded(true);
+      }
     } finally {
       setBusy(false);
     }
@@ -36,12 +47,14 @@ export function RatingForm({ orderId, onRated }: { orderId: string; onRated: (ra
       <h2 id="rating-heading" className="text-xl">
         Rate this purchase
       </h2>
-      <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        <RatingStars value={stars} onChange={setStars} disabled={busy} />
-        <Button type="submit" busy={busy}>
-          Submit rating
-        </Button>
-      </form>
+      {!recorded ? (
+        <form className="space-y-3" onSubmit={(event) => void submit(event)}>
+          <RatingStars value={stars} onChange={setStars} disabled={busy} />
+          <Button type="submit" busy={busy} disabled={stars < 1}>
+            Submit rating
+          </Button>
+        </form>
+      ) : null}
       {notice ? (
         <div aria-live="polite">
           <Alert variant="success" title="Rating saved">
@@ -50,9 +63,11 @@ export function RatingForm({ orderId, onRated }: { orderId: string; onRated: (ra
         </div>
       ) : null}
       {error ? (
-        <Alert variant="danger" title="Rating not saved">
-          {isApiError(error) ? error.message : error instanceof Error ? error.message : 'Try again.'}
-        </Alert>
+        <div ref={errorRef} tabIndex={-1} className="focus-ring rounded-md">
+          <Alert variant="danger" title="Rating not saved">
+            {isApiError(error) ? error.message : error instanceof Error ? error.message : 'Try again.'}
+          </Alert>
+        </div>
       ) : null}
     </section>
   );

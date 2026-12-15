@@ -113,7 +113,7 @@ export function OrderDetailPage() {
         <div className="space-y-4">
           <div>
             <p className="text-sm text-text-muted">Order {order.id}</p>
-            <h1>{order.listingTitle}</h1>
+            <h1 className="text-3xl">{order.listingTitle}</h1>
             <p className="mt-1 text-sm text-text-muted">
               {order.origin === 'AUCTION_WIN' ? 'Auction win' : 'Buy now'} · Created{' '}
               {formatDate(order.createdAt)}
@@ -164,7 +164,7 @@ export function OrderDetailPage() {
             </dl>
           </section>
 
-          <PaymentPanel order={order} onUpdated={setOrder} />
+          <PaymentPanel order={order} onUpdated={setOrder} onReload={() => setReload((value) => value + 1)} />
 
           {order.canRate ? (
             <RatingForm

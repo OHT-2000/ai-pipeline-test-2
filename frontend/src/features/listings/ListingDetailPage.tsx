@@ -195,7 +195,8 @@ export function ListingDetailPage() {
                 detail.rating.count === 1 ? 'rating' : 'ratings'
               }`}
             >
-              <span aria-hidden="true">★</span> {detail.rating.average.toFixed(1)} ({detail.rating.count})
+              <span aria-hidden="true">★</span> {detail.rating.average.toFixed(1)} out of 5 (
+              {detail.rating.count} {detail.rating.count === 1 ? 'rating' : 'ratings'})
             </p>
           ) : (
             <p className="text-sm text-text-muted">No ratings yet</p>

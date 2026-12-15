@@ -76,7 +76,10 @@ public class TradingService {
             repository.insertOrder(orderId, listing.listingId(), actor.id(), listing.sellerId(), "BUY_NOW",
                     listing.saleMode(), price.amountMinor(), 0L, price.amountMinor(),
                     now.plus(PAYMENT_WINDOW), now);
-            repository.markListingSold(listing.listingId(), now);
+            if (!repository.markListingSold(listing.listingId(), now)) {
+                repository.deleteOrder(orderId);
+                return Result.err(ErrorCode.MARKETPLACE_ALREADY_SOLD, "This listing has already been sold");
+            }
         } catch (DataIntegrityViolationException ex) {
             return Result.err(ErrorCode.MARKETPLACE_ALREADY_SOLD, "This listing has already been sold");
         }
@@ -110,7 +113,10 @@ public class TradingService {
         try {
             repository.insertOrder(orderId, listingId, buyerId, listing.sellerId(), "AUCTION_WIN", "AUCTION",
                     winningAmount.amountMinor(), 0L, winningAmount.amountMinor(), now.plus(PAYMENT_WINDOW), now);
-            repository.markListingSold(listingId, now);
+            if (!repository.markListingSold(listingId, now)) {
+                repository.deleteOrder(orderId);
+                return Result.err(ErrorCode.MARKETPLACE_ALREADY_SOLD, "This listing has already been sold");
+            }
         } catch (DataIntegrityViolationException ex) {
             return Result.err(ErrorCode.MARKETPLACE_ALREADY_SOLD, "This listing has already been sold");
         }
@@ -144,6 +150,9 @@ public class TradingService {
             return invalidFilter("Pagination values are out of range");
         }
         int pageSize = Math.min(size, MAX_SIZE);
+        if (page > Integer.MAX_VALUE / pageSize) {
+            return invalidFilter("Pagination values are out of range");
+        }
         boolean seller = cleanedRole.equals("seller");
         long total = repository.countOrders(actor.id(), seller, cleanedStatus);
         List<TradingViews.OrderSummary> content = repository
@@ -199,24 +208,32 @@ public class TradingService {
         if ("PAID".equals(order.status()) || "COMPLETED".equals(order.status())) {
             return Result.ok(toView(order, actor.id(), false));
         }
+        Instant now = clock.now();
+        if ("EXPIRED".equals(order.status()) || now.isAfter(order.paymentDueAt())) {
+            return Result.err(ErrorCode.MARKETPLACE_PAYMENT_WINDOW_CLOSED,
+                    "The payment window has closed");
+        }
         if (!"AWAITING_PAYMENT".equals(order.status())) {
             return Result.err(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
                     "This order can no longer be paid");
         }
-        Instant now = clock.now();
-        if (now.isAfter(order.paymentDueAt())) {
-            return Result.err(ErrorCode.MARKETPLACE_PAYMENT_WINDOW_CLOSED,
-                    "The payment window has closed");
+        boolean updated = repository.updateStatus(order.id(), "AWAITING_PAYMENT", "PAID", now, null, null,
+                null);
+        if (!updated) {
+            OrderRow current = repository.findOrder(order.id()).orElse(order);
+            if ("PAID".equals(current.status()) || "COMPLETED".equals(current.status())) {
+                return Result.ok(toView(current, actor.id(), false));
+            }
+            if ("EXPIRED".equals(current.status()) || now.isAfter(current.paymentDueAt())) {
+                return Result.err(ErrorCode.MARKETPLACE_PAYMENT_WINDOW_CLOSED,
+                        "The payment window has closed");
+            }
+            return Result.err(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
+                    "This order can no longer be paid");
         }
         repository.insertPayment(order.id(), UUID.randomUUID().toString(), order.total().amountMinor(), now);
         repository.insertLedger(order.id(), "BUYER", "DEBIT", order.total().amountMinor());
         repository.insertLedger(order.id(), "SELLER", "CREDIT", order.total().amountMinor());
-        boolean updated = repository.updateStatus(order.id(), "AWAITING_PAYMENT", "PAID", now, null, null,
-                null);
-        if (!updated) {
-            return Result.err(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
-                    "This order can no longer be paid");
-        }
         return view(actor, order.id());
     }
 
@@ -299,7 +316,7 @@ public class TradingService {
         }
         OrderRow order = found.orElseThrow();
         if (!order.buyerId().equals(actor.id())) {
-            return Result.err(ErrorCode.MARKETPLACE_NOT_OWNER, "Only the buyer can rate this order");
+            return Result.err(ErrorCode.MARKETPLACE_FORBIDDEN, "Only the buyer can rate this order");
         }
         if (!"COMPLETED".equals(order.status())) {
             return Result.err(ErrorCode.MARKETPLACE_RATING_NOT_ALLOWED,
@@ -367,9 +384,9 @@ public class TradingService {
         boolean paid = "PAID".equals(row.status()) || "COMPLETED".equals(row.status());
         TradingViews.ContactView contact = null;
         if (paid && !admin) {
-            if (row.buyerId().equals(viewerId)) {
+            if (row.buyerId().equals(viewerId) && "ACTIVE".equals(row.sellerStatus())) {
                 contact = new TradingViews.ContactView(row.sellerEmail(), row.sellerPhone());
-            } else if (row.sellerId().equals(viewerId)) {
+            } else if (row.sellerId().equals(viewerId) && "ACTIVE".equals(row.buyerStatus())) {
                 contact = new TradingViews.ContactView(row.buyerEmail(), row.buyerPhone());
             }
         }

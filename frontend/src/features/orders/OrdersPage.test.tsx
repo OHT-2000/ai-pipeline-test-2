@@ -116,6 +116,8 @@ describe('orders (AC-088, AC-090, AC-098, AC-099, AC-150, AC-153)', () => {
 
     expect(await screen.findByText('The payment window has closed. The order can no longer be paid.')).toBeInTheDocument();
     expect(screen.getAllByText('Awaiting payment').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Pay now' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reload order' })).toBeInTheDocument();
   });
 
   it('shows the rating form only for an eligible buyer and saves one rating', async () => {
@@ -140,6 +142,7 @@ describe('orders (AC-088, AC-090, AC-098, AC-099, AC-150, AC-153)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Rate this purchase' })).toBeInTheDocument();
     const browser = userEvent.setup();
+    expect(screen.getByRole('button', { name: 'Submit rating' })).toBeDisabled();
     await browser.click(screen.getByRole('button', { name: '5 stars' }));
     await browser.click(screen.getByRole('button', { name: 'Submit rating' }));
 

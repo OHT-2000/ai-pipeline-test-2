@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.marketplace.support.AbstractIntegrationTest;
 import com.marketplace.support.HttpTestClient;
 import com.marketplace.support.HttpTestClient.Response;
+import com.marketplace.platform.domain.Money;
 import com.marketplace.trading.application.TradingService;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -117,6 +118,15 @@ class Feature008IntegrationTest extends AbstractIntegrationTest {
         assertThat(count("payment")).isEqualTo(1);
         assertThat(count("ledger_entry")).isEqualTo(2);
 
+        UUID otherListing = listing(seller.id(), "FIXED_PRICE", 3000L, "ACTIVE");
+        JsonNode otherOrder = json(createOrder(buyer.token(), otherListing, UUID.randomUUID().toString()));
+        Response crossOrder = pay(buyer.token(), otherOrder.get("id").asText(), key);
+        assertThat(crossOrder.status()).as(crossOrder.body()).isEqualTo(409);
+        assertThat(code(crossOrder)).isEqualTo("MARKETPLACE_IDEMPOTENCY_CONFLICT");
+        assertThat(jdbc.queryForObject("SELECT status FROM marketplace_order WHERE id = ?::uuid",
+                String.class, otherOrder.get("id").asText())).isEqualTo("AWAITING_PAYMENT");
+        assertThat(count("payment")).isEqualTo(1);
+
         assertThatThrownBy(() -> jdbc.update("UPDATE ledger_entry SET amount_minor = 1"))
                 .hasMessageContaining("append-only");
         assertThatThrownBy(() -> jdbc.update("DELETE FROM ledger_entry"))
@@ -135,6 +145,10 @@ class Feature008IntegrationTest extends AbstractIntegrationTest {
         assertThat(code(self)).isEqualTo("MARKETPLACE_SELF_PURCHASE");
 
         assertThat(createOrder(buyer.token(), listing, UUID.randomUUID().toString()).status()).isEqualTo(201);
+        JsonNode buyerOrder = json(get("/api/v1/orders?role=buyer", bearer(buyer.token()))).get("content").get(0);
+        Response sellerPay = pay(seller.token(), buyerOrder.get("id").asText(), UUID.randomUUID().toString());
+        assertThat(sellerPay.status()).as(sellerPay.body()).isEqualTo(403);
+        assertThat(code(sellerPay)).isEqualTo("MARKETPLACE_SELF_PURCHASE");
         Response second = createOrder(buyer.token(), listing, UUID.randomUUID().toString());
         assertThat(second.status()).as(second.body()).isEqualTo(409);
         assertThat(code(second)).isEqualTo("MARKETPLACE_ALREADY_SOLD");
@@ -163,6 +177,11 @@ class Feature008IntegrationTest extends AbstractIntegrationTest {
                 String.class, order.get("id").asText())).isEqualTo("EXPIRED");
         assertThat(jdbc.queryForObject("SELECT status FROM listing WHERE id = ?::uuid", String.class,
                 listing.toString())).isEqualTo("ACTIVE");
+
+        Response afterExpiry = pay(buyer.token(), order.get("id").asText(), UUID.randomUUID().toString());
+        assertThat(afterExpiry.status()).as(afterExpiry.body()).isEqualTo(409);
+        assertThat(code(afterExpiry)).isEqualTo("MARKETPLACE_PAYMENT_WINDOW_CLOSED");
+        assertThat(count("payment")).isZero();
 
         JsonNode second = json(createOrder(buyer.token(), listing, UUID.randomUUID().toString()));
         assertThat(second.get("status").asText()).isEqualTo("AWAITING_PAYMENT");
@@ -253,6 +272,10 @@ class Feature008IntegrationTest extends AbstractIntegrationTest {
         assertThat(paidView.get("counterpartyContact").get("email").asText()).contains("@example.test");
         JsonNode sellerView = json(get("/api/v1/orders/" + id, bearer(seller.token())));
         assertThat(sellerView.get("counterpartyContact").get("email").asText()).contains("@example.test");
+
+        jdbc.update("UPDATE app_user SET status = 'SUSPENDED' WHERE id = ?::uuid", seller.id().toString());
+        JsonNode suspendedView = json(get("/api/v1/orders/" + id, bearer(buyer.token())));
+        assertThat(suspendedView.get("counterpartyContact").isNull()).isTrue();
     }
 
     @Test
@@ -276,6 +299,7 @@ class Feature008IntegrationTest extends AbstractIntegrationTest {
         assertThat(invalid.status()).as(invalid.body()).isEqualTo(400);
         Response nonBuyer = rate(unrelated.token(), id, 5);
         assertThat(nonBuyer.status()).as(nonBuyer.body()).isEqualTo(403);
+        assertThat(code(nonBuyer)).isEqualTo("MARKETPLACE_FORBIDDEN");
 
         Response rated = rate(buyer.token(), id, 5);
         assertThat(rated.status()).as(rated.body()).isEqualTo(201);
@@ -292,8 +316,35 @@ class Feature008IntegrationTest extends AbstractIntegrationTest {
         JsonNode card = json(get("/api/v1/catalog/listings?query=camera", Map.of()));
         assertThat(card.get("content").get(0).get("rating").get("average").asDouble()).isEqualTo(5.0);
         assertThat(card.get("content").get(0).get("rating").get("count").asInt()).isEqualTo(1);
+        assertThat(card.get("content").get(0).get("commentCount").asInt()).isZero();
         JsonNode detail = json(get("/api/v1/catalog/listings/" + listing, Map.of()));
         assertThat(detail.get("rating").get("count").asInt()).isEqualTo(1);
+        assertThat(detail.get("commentCount").asInt()).isZero();
+    }
+
+    @Test
+    @DisplayName("AC-095, AC-096: auction order cancellation and expiry restore the auction listing to EXPIRED")
+    void auctionOrderRestoresExpiredListing() {
+        Registered seller = register("seller");
+        Registered buyer = register("buyer");
+        UUID cancelledListing = listing(seller.id(), "AUCTION", 1000L, "ACTIVE");
+        var win = trading.createAuctionWin(cancelledListing, buyer.id(), Money.eur(1500L));
+        assertThat(win.isOk()).isTrue();
+        String orderId = win.successValue().orElseThrow().id().toString();
+        Response cancelled = post("/api/v1/orders/" + orderId + "/cancel", Map.of(), bearer(buyer.token()));
+        assertThat(cancelled.status()).as(cancelled.body()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT status FROM listing WHERE id = ?::uuid", String.class,
+                cancelledListing.toString())).isEqualTo("EXPIRED");
+
+        UUID expiredListing = listing(seller.id(), "AUCTION", 1200L, "ACTIVE");
+        var expiredWin = trading.createAuctionWin(expiredListing, buyer.id(), Money.eur(1800L));
+        assertThat(expiredWin.isOk()).isTrue();
+        String expiredOrderId = expiredWin.successValue().orElseThrow().id().toString();
+        jdbc.update("UPDATE marketplace_order SET payment_due_at = now() - interval '1 minute' WHERE id = ?::uuid",
+                expiredOrderId);
+        assertThat(trading.expireOrders()).isGreaterThanOrEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT status FROM listing WHERE id = ?::uuid", String.class,
+                expiredListing.toString())).isEqualTo("EXPIRED");
     }
 
     private Response createOrder(String token, UUID listing, String key) {

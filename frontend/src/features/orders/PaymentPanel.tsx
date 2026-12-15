@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -9,13 +9,42 @@ import type { OrderView } from './orderTypes';
 
 type Action = 'pay' | 'cancel' | 'confirm';
 
-export function PaymentPanel({ order, onUpdated }: { order: OrderView; onUpdated: (order: OrderView) => void }) {
+const TERMINAL_PAYMENT_CODES = new Set([
+  'MARKETPLACE_PAYMENT_WINDOW_CLOSED',
+  'MARKETPLACE_SELF_PURCHASE',
+  'MARKETPLACE_INVALID_STATE_TRANSITION',
+  'MARKETPLACE_IDEMPOTENCY_CONFLICT',
+]);
+
+export function PaymentPanel({
+  order,
+  onUpdated,
+  onReload,
+}: {
+  order: OrderView;
+  onUpdated: (order: OrderView) => void;
+  onReload: () => void;
+}) {
   const { user } = useAuth();
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [paymentBlocked, setPaymentBlocked] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
   const isBuyer = user?.id === order.buyer.id;
+
+  useEffect(() => {
+    setPaymentBlocked(false);
+    setError(null);
+    setNotice(null);
+  }, [order.id]);
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.focus();
+    }
+  }, [error]);
 
   if (!isBuyer) {
     return null;
@@ -44,6 +73,9 @@ export function PaymentPanel({ order, onUpdated }: { order: OrderView; onUpdated
     } catch (reason: unknown) {
       setError(reason);
       setAction(null);
+      if (selected === 'pay' && isApiError(reason)) {
+        setPaymentBlocked(TERMINAL_PAYMENT_CODES.has(reason.code) || reason.status >= 500);
+      }
     } finally {
       setBusy(false);
     }
@@ -66,12 +98,14 @@ export function PaymentPanel({ order, onUpdated }: { order: OrderView; onUpdated
         </div>
       ) : null}
       {error ? (
-        <Alert variant="danger" title="Payment action failed">
-          {isApiError(error) ? error.message : 'The action could not be completed. Try again.'}
-        </Alert>
+        <div ref={errorRef} tabIndex={-1} className="focus-ring rounded-md">
+          <Alert variant="danger" title="Payment action failed">
+            {isApiError(error) ? error.message : 'The action could not be completed. Try again.'}
+          </Alert>
+        </div>
       ) : null}
 
-      {order.status === 'AWAITING_PAYMENT' ? (
+      {order.status === 'AWAITING_PAYMENT' && !paymentBlocked ? (
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setAction('pay')} busy={busy}>
             Pay now
@@ -80,6 +114,11 @@ export function PaymentPanel({ order, onUpdated }: { order: OrderView; onUpdated
             Cancel order
           </Button>
         </div>
+      ) : null}
+      {paymentBlocked ? (
+        <Button variant="secondary" onClick={onReload}>
+          Reload order
+        </Button>
       ) : null}
       {order.status === 'PAID' ? (
         <Button onClick={() => setAction('confirm')} busy={busy}>
@@ -104,12 +143,13 @@ export function PaymentPanel({ order, onUpdated }: { order: OrderView; onUpdated
       <ConfirmDialog
         open={action === 'cancel'}
         onOpenChange={(open) => !open && setAction(null)}
-        title="Cancel this order?"
+        title={`Cancel the order for ${order.listingTitle}?`}
         description="The listing will be released and this order will remain in your history as cancelled."
         confirmLabel="Cancel order"
         onConfirm={() => void run('cancel')}
         busy={busy}
         destructive
+        preventOutsideClose
       />
       <ConfirmDialog
         open={action === 'confirm'}

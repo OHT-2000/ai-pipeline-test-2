@@ -75,6 +75,19 @@ class IdempotencyFilterIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("RULE-105: the same key on a different endpoint returns 409")
+    void sameKeyDifferentEndpoint_returns409() {
+        String key = UUID.randomUUID().toString();
+
+        post("/api/v1/test/counter", key, "{}");
+        Response conflict = post("/api/v1/test/slow-counter", key, "{}");
+
+        assertThat(conflict.status()).isEqualTo(409);
+        assertThat(objectMapper.readTree(conflict.body()).get("code").asText())
+                .isEqualTo("MARKETPLACE_IDEMPOTENCY_CONFLICT");
+    }
+
+    @Test
     @DisplayName("RULE-105: a configured mutating request without a key returns 400")
     void missingKey_returns400() {
         Response response = http.post("/api/v1/test/counter", "{}", Map.of("Content-Type", "application/json"));

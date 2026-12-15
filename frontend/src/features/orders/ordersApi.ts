@@ -1,11 +1,29 @@
 import { apiClient } from '../../lib/apiClient';
 import type { OrderPage, OrderRole, OrderStatus, OrderView, RatingResponse } from './orderTypes';
 
-function idempotencyKey(): string {
+function randomUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const value = Math.floor(Math.random() * 16);
+    return (char === 'x' ? value : (value & 0x3) | 0x8).toString(16);
+  });
+}
+
+function idempotencyKey(scope: string): string {
+  const storageKey = `marketplace:idempotency:${scope}`;
+  try {
+    const existing = sessionStorage.getItem(storageKey);
+    if (existing) {
+      return existing;
+    }
+    const key = randomUuid();
+    sessionStorage.setItem(storageKey, key);
+    return key;
+  } catch {
+    return randomUuid();
+  }
 }
 
 export const ordersApi = {
@@ -13,7 +31,7 @@ export const ordersApi = {
     return apiClient.post<OrderView>(
       '/orders',
       { listingId },
-      { headers: { 'Idempotency-Key': idempotencyKey() } },
+      { headers: { 'Idempotency-Key': idempotencyKey(`order:${listingId}`) } },
     );
   },
 
@@ -33,7 +51,7 @@ export const ordersApi = {
     return apiClient.post<OrderView>(
       `/orders/${id}/payment`,
       {},
-      { headers: { 'Idempotency-Key': idempotencyKey() } },
+      { headers: { 'Idempotency-Key': idempotencyKey(`payment:${id}`) } },
     );
   },
 

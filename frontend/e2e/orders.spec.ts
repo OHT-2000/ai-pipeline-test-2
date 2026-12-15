@@ -202,6 +202,8 @@ test.describe('orders (AC-088, AC-099)', () => {
     await page.getByRole('button', { name: 'Pay now' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Pay now' }).click();
     await expect(page.getByText('The payment window has closed. The order can no longer be paid.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pay now' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Reload order' })).toBeVisible();
     await expect(page.getByText('Awaiting payment').first()).toBeVisible();
     await page.screenshot({ path: path.join(screenshotDir, 'order-payment-window-closed-desktop.png'), fullPage: true });
   });
@@ -236,6 +238,22 @@ test.describe('rating (AC-150, AC-152, AC-153)', () => {
     await expect(page.getByRole('heading', { name: 'Rate this purchase' })).toHaveCount(0);
     await expectNoSeriousA11y(page);
     await page.screenshot({ path: path.join(screenshotDir, 'order-rating-success-desktop.png'), fullPage: true });
+  });
+
+  test('rating form is usable at 360x800', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.route('**/api/v1/orders/order-1', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(completedOrder) }),
+    );
+
+    await page.goto('/orders/order-1');
+    await expect(page.getByRole('heading', { name: 'Rate this purchase' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Submit rating' })).toBeDisabled();
+    await page.getByRole('button', { name: '5 stars' }).click();
+    await expect(page.getByRole('button', { name: 'Submit rating' })).toBeEnabled();
+    await expectNoHorizontalOverflow(page);
+    await expectNoSeriousA11y(page);
+    await page.screenshot({ path: path.join(screenshotDir, 'order-rating-mobile.png'), fullPage: true });
   });
 
   test('duplicate rating shows the mapped safe message', async ({ page }) => {

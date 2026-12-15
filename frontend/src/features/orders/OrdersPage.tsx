@@ -81,7 +81,7 @@ export function OrdersPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1>Orders</h1>
+          <h1 className="text-3xl">Orders</h1>
           <p className="text-sm text-text-muted">Purchases and sales with simulated payment.</p>
         </div>
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -100,13 +100,12 @@ export function OrdersPage() {
         </label>
       </div>
 
-      <div role="tablist" aria-label="Order role" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Order role" className="flex flex-wrap gap-2">
         {(['buyer', 'seller'] as const).map((value) => (
           <button
             key={value}
             type="button"
-            role="tab"
-            aria-selected={role === value}
+            aria-pressed={role === value}
             className={`focus-ring min-h-control rounded-sm border px-4 py-2 text-sm font-medium ${
               role === value ? 'border-primary bg-primary text-on-primary' : 'border-border-control bg-surface'
             }`}

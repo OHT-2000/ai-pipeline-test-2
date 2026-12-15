@@ -23,11 +23,12 @@ public class JdbcIdempotencyStore implements IdempotencyStore {
     public Optional<StoredResponse> find(UUID userId, String key) {
         List<StoredResponse> rows = jdbcTemplate.query(
                 """
-                select request_hash, response_status, response_body::text as body
+                select endpoint, request_hash, response_status, response_body::text as body
                   from idempotency_key
                  where user_id = ? and key = ? and response_status is not null
                 """,
                 (rs, rowNum) -> new StoredResponse(
+                        rs.getString("endpoint"),
                         rs.getString("request_hash"),
                         rs.getInt("response_status"),
                         rs.getString("body")),
