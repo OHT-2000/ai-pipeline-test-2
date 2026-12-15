@@ -1,6 +1,6 @@
 # Migration order and per-feature schema deltas
 
-- Baseline: `marketplace-v2-baseline-4` · Status: **APPROVED and FROZEN — revision r6** (2026-12-15 amendment: DB-007 `category` moved to FEAT-004/V003)
+- Baseline: `marketplace-v2-baseline-4` · Status: **APPROVED and FROZEN — revision r7** (2026-12-15 amendments: DB-007 `category` moved to FEAT-004/V003; DB-012 `auction` moved to FEAT-005/V004)
 
 Forward-only Flyway migrations. Each feature that changes schema owns exactly one migration file;
 features with no schema change own none. A migration that has been applied is never modified. The target shape is `schema.sql`; migrations realize it incrementally.
@@ -10,10 +10,10 @@ features with no schema change own none. A migration that has been applied is ne
 | 1 | `backend/src/main/resources/db/migration/V001__platform_foundation.sql` | FEAT-001 | `citext`, `pgcrypto`, `reject_mutation()`, `idempotency_key`, `scheduled_job_run`, `audit_log`; actor/user foreign keys deferred | empty database |
 | 2 | `V002__identity.sql` | FEAT-003 | `app_user`, `user_role` (SELLER/MODERATOR/ADMIN), `refresh_token`, `consent_record` (incl. `CONTACT_SHARING`), `password_reset_token`, `login_attempt`; adds `audit_log.actor_id` and `idempotency_key.user_id` foreign keys | V001 |
 | 3 | `V003__access_control.sql` | FEAT-004 | `category` (DB-007), access-control indexes on `user_role` | V002 |
-| 4 | `V004__selling.sql` | FEAT-005 | `category` seed, `listing`, `media_upload` with `storage_path`, `listing_image`, `listing_revision` | V003 |
+| 4 | `V004__selling.sql` | FEAT-005 | `category` seed, `listing`, `auction` (DB-012), `media_upload` with `storage_path`, `listing_image`, `listing_revision` | V003 |
 | 5 | `V005__catalog_search.sql` | FEAT-006 | `listing.search_vector` generated column, GIN index, catalog partial indexes incl. `published_at` | V004 |
 | 6 | `V006__orders_payments_ratings.sql` | FEAT-008 | `marketplace_order`, `payment`, `ledger_entry`, `order_rating`; partial unique active order per listing; append-only/immutability triggers | V004 |
-| 7 | `V007__auction.sql` | FEAT-007 | `auction`, `bid`, `auction.current_high_bid_id` FK, bid immutability triggers, unique active bid, buy-now ≥ reserve check | V004, V006 |
+| 7 | `V007__auction.sql` | FEAT-007 | `bid`, `auction.current_high_bid_id` FK, bid immutability triggers, unique active bid; `auction` table already created by V004 | V004, V006 |
 | 8 | `V008__inquiries.sql` | FEAT-009 | `inquiry_thread`, `inquiry_message` with soft-delete columns; erasure never mutates `body` | V004 |
 | 9 | `V009__moderation.sql` | FEAT-010 | `report`, `moderation_action` incl. `DELETE_COMMENT` and `RESOLVE_REPORT` with `REPORT` target, append-only triggers | V003, V004 |
 | 10 | `V010__banners.sql` | FEAT-011 | `banner` incl. `max_clicks`, `banner_daily_stat` | V004 |

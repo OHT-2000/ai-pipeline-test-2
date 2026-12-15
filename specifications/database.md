@@ -1,6 +1,6 @@
 # Persistence design — PostgreSQL 16
 
-- Baseline: `marketplace-v2-baseline-4` · Status: **APPROVED and FROZEN — revision r6** (2026-12-15 amendment: DB-007 `category` moved to FEAT-004/V003; r5 content otherwise unchanged)
+- Baseline: `marketplace-v2-baseline-4` · Status: **APPROVED and FROZEN — revision r7** (2026-12-15 amendments: DB-007 `category` moved to FEAT-004/V003; DB-012 `auction` moved to FEAT-005/V004; r5 content otherwise unchanged)
 - Author: Database Expert role pass. Inputs: `domain-model.md`, `business-rules.md`, `architecture.md`.
 - Target DDL: `specifications/database/schema.sql` (declarative target, **not executed**).
 - Migration order: `specifications/database/migrations.md`.
@@ -39,7 +39,7 @@
 | DB-009 | `listing_image` | FEAT-005 | Ordered images | one primary per listing, `(listing_id, position)` unique |
 | DB-010 | `media_upload` | FEAT-005 | Staged local files | `storage_path UNIQUE` (relative), status check, owner |
 | DB-011 | `listing_revision` | FEAT-005 | Edit audit snapshot | `(listing_id, revision_no)` unique |
-| DB-012 | `auction` | FEAT-007 | Auction terms and state | price checks incl. buy-now ≥ reserve, `ends_at > starts_at` |
+| DB-012 | `auction` | FEAT-005/007 | Auction terms and state; created with the listing, bidding lifecycle owned by FEAT-007 | price checks incl. buy-now ≥ reserve, `ends_at > starts_at` |
 | DB-013 | `bid` | FEAT-007 | Bids | `(listing_id, amount_minor)` unique, immutable amount |
 | DB-014 | `marketplace_order` | FEAT-008 | Orders | partial unique active order per listing, `buyer_id <> seller_id`, `total = item + fee` |
 | DB-015 | `payment` | FEAT-008 | Simulated captures | one `CAPTURED` per order (partial unique) |
@@ -139,10 +139,10 @@ cancelled/expired orders remain historical), `order 1—N payment|ledger_entry`,
 | `V001` | FEAT-001 | extensions, `idempotency_key`, `scheduled_job_run`, `audit_log` without actor/user foreign keys | additive |
 | `V002` | FEAT-003 | `app_user`, `user_role`, `refresh_token`, `consent_record`, `password_reset_token`, `login_attempt`; adds deferred `audit_log.actor_id` and `idempotency_key.user_id` foreign keys | additive |
 | `V003` | FEAT-004 | `category` (DB-007) and access-control indexes on `user_role` | additive |
-| `V004` | FEAT-005 | `category` seed, `listing`, `media_upload` with `storage_path`, `listing_image`, `listing_revision` | additive |
+| `V004` | FEAT-005 | `category` seed, `listing`, `auction` (DB-012), `media_upload` with `storage_path`, `listing_image`, `listing_revision` | additive |
 | `V005` | FEAT-006 | `listing.search_vector` + GIN index + catalog indexes (incl. `published_at` for date filters) | additive, generated column rewrite on empty/small table |
 | `V006` | FEAT-008 | `marketplace_order`, `payment`, `ledger_entry`, `order_rating`; partial unique active order per listing; immutable rating/ledger triggers | additive |
-| `V007` | FEAT-007 | `auction`, `bid`, `auction.current_high_bid_id` FK, bid immutability triggers, unique active bid | additive |
+| `V007` | FEAT-007 | `bid`, `auction.current_high_bid_id` FK, bid immutability triggers, unique active bid; `auction` table already created by V004 | additive |
 | `V008` | FEAT-009 | `inquiry_thread`, `inquiry_message` with soft-delete columns | additive |
 | `V009` | FEAT-010 | `report`, `moderation_action` incl. `DELETE_COMMENT`, immutability triggers | additive |
 | `V010` | FEAT-011 | `banner` incl. `max_clicks`, `banner_daily_stat` | additive |

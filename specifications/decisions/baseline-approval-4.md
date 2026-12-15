@@ -117,3 +117,34 @@ The existing FEAT-004 candidate `0962bb8` already matches r6 and does not need a
 - `development/development-state.json` must not be hand-edited. Reconcile or re-initialize it before
   runner execution; native development records its own state in `development/native-progress.json`.
 - FEAT-004 code, QA and UX reviews must be rerun against r6 before the gate can pass.
+
+
+## Amendment 2 — revision r7 (2026-12-15)
+
+- Baseline: `marketplace-v2-baseline-4`, specification package revision r7.
+- Status: **APPROVED and FROZEN**.
+- Approval date: 2026-12-15.
+- Approver: Product Owner.
+- Approval wording: “Move DB-012 auction creation to FEAT-005/V004; FEAT-007/V007 adds the bid table,
+  high-bid FK, triggers and close logic. Add PATCH /listings/{id}/images/{imageId} with {position} for
+  image reordering.”
+- Trigger: FEAT-005 requires auction terms at draft create/update and requires image reordering, but r6
+  assigned `auction` creation to FEAT-007/V007 and had no reorder endpoint.
+
+### Change
+
+| Artifact | r6 | r7 |
+|---|---|---|
+| `database.md` DB-012 owner | FEAT-007 | FEAT-005/007 |
+| `V004__selling.sql` | no auction table | creates `auction` (DB-012) with terms/window checks |
+| `V007__auction.sql` | creates `auction` and `bid` | creates `bid`, high-bid FK and triggers; uses the V004 table |
+| FEAT-005 §6 | no auction table | owns `auction` creation in V004 |
+| FEAT-007 §6 | creates `auction` | adds bidding lifecycle to the existing table |
+| API §6 | no reorder endpoint | adds `PATCH /listings/{id}/images/{imageId}` `{position}` |
+
+No acceptance criterion, business rule, functional requirement or plan check changed.
+
+### Reconciliation
+
+- The baseline fingerprint changes; `development/native-progress.json` records the r7 fingerprint.
+- FEAT-005 implementation and all independent reviews must use r7.

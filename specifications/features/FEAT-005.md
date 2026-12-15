@@ -1,6 +1,6 @@
 # FEAT-005 — Listing authoring, media and publication
 
-- Baseline / revision: `marketplace-v2-baseline-4` / r6
+- Baseline / revision: `marketplace-v2-baseline-4` / r7
 - Specification status: **ready** (Q-001 and Q-006 answered 2026-12-11; Q-018, Q-020 and Q-023
   answered 2026-12-13: local media volume, registration grants `SELLER`, max 8 images with primary and reorder)
 - Business owner / source references: SRC-1 "place their products on sale", "picture upload",
@@ -126,13 +126,15 @@ Components: `selling.api` (`ListingController`, `MediaController`, `CategoryCont
 store, image inspector, scheduled media garbage collector).
 Contracts: `contracts/api-v1.md` §5–6. Trust boundary: uploads are authenticated and scoped to the owner;
 storage paths are server-generated. Failure behaviour: storage unavailable → `503`, no partial DB rows.
-ADR-005.
+ADR-005. Image order is changed with `PATCH /listings/{id}/images/{imageId}` `{position}`.
 
 ## 6. Persistence and migration (Database Expert)
 `V004__selling.sql`: `category` seed (DB-007; the table is created by FEAT-004 in V003), `listing`
-(DB-008, price/description checks, version), `media_upload` (DB-010), `listing_image` (DB-009, unique
-position and one primary per listing), `listing_revision` (DB-011). Indexes for seller workspace and catalog base query. Transaction: publish
-updates listing state and writes the revision in one transaction. Recovery: additive only.
+(DB-008, price/description checks, version), `auction` (DB-012, terms and window checks), `media_upload`
+(DB-010), `listing_image` (DB-009, unique position and one primary per listing), `listing_revision`
+(DB-011). Indexes for seller workspace and catalog base query. Transaction: publish updates listing
+state and writes the revision in one transaction. Recovery: additive only. FEAT-007 adds the bid table,
+the high-bid foreign key and close logic in V007.
 
 ## 7. Implementation design (Tech Lead)
 Proposed paths: `backend/src/main/java/com/marketplace/selling/**`,
