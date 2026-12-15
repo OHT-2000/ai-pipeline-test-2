@@ -3,9 +3,9 @@
   "mode": "native",
   "baseline_id": "marketplace-v2-baseline-4",
   "baseline_sha256": "feddc173361873163346e1d99f742c2d4fe7270aec4b10a8559db62dc4b57cbd",
-  "branch": "feat-001-platform-foundation",
+  "branch": "feat/FEAT-004-access-admin",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-15T07:05:00+00:00",
+  "updated_at": "2026-12-15T08:06:18.160383+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -392,6 +392,92 @@
         }
       },
       "review_verification": "Reviewer reports carry the reviewed diff hash ae8f3b56...; the runner verify-reviews helper expects the candidate file fingerprint 97251f2..., so the helper command was not satisfied. Coordinator verified the three pass reports and the merged PR."
+    },
+    "FEAT-004": {
+      "status": "in_progress",
+      "attempts": 1,
+      "attempt_dir": "development/reports/FEAT-004/native-attempt-0001",
+      "branch": "feat/FEAT-004-access-admin",
+      "base_commit": "8e1336e",
+      "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+      "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+      "started_at": "2026-12-15T08:06:18.160383+00:00",
+      "checks": {
+        "frontend-lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/frontend-lint.log"
+        },
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/backend-tests.log"
+        },
+        "frontend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/frontend-tests.log"
+        },
+        "frontend-typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/frontend-typecheck.log"
+        },
+        "backend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/backend-deps.log"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/backend-static.log"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/backend-regression.log"
+        },
+        "frontend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/frontend-deps.log"
+        },
+        "frontend-build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/frontend-build.log"
+        },
+        "frontend-browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-004/native-attempt-0001/checks/frontend-browser.log"
+        }
+      },
+      "history": [
+        {
+          "event": "candidate_committed",
+          "at": "2026-12-15T08:06:18.160383+00:00",
+          "attempt": 1,
+          "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+          "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4"
+        },
+        {
+          "event": "checks_passed",
+          "at": "2026-12-15T08:06:18.160383+00:00",
+          "attempt": 1,
+          "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+          "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+          "checks": {
+            "frontend-lint": 0,
+            "backend-tests": 0,
+            "frontend-tests": 0,
+            "frontend-typecheck": 0,
+            "backend-deps": 0,
+            "backend-static": 0,
+            "backend-regression": 0,
+            "frontend-deps": 0,
+            "frontend-build": 0,
+            "frontend-browser": 0
+          }
+        }
+      ],
+      "blocker": "All 10 approved checks pass. Independent code-reviewer, qa-reviewer and ux-ui-expert sessions have not been run; the feature branch is local only and has not been pushed, so Cloud reviewer conversations cannot check out the candidate.",
+      "notes": [
+        "All 10 approved FEAT-004 checks exit 0 in the implementation workspace.",
+        "Playwright captures desktop and mobile screenshots plus grant-success and last-admin-error scenarios in the attempt folder.",
+        "Do not mark FEAT-004 done until independent reviewers pass the same candidate SHA."
+      ]
     }
   }
 }
