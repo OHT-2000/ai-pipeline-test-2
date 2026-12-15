@@ -2,6 +2,7 @@ package com.marketplace.identity.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * Persisted account identity and profile data (DB-001).
@@ -19,6 +20,7 @@ import java.util.UUID;
  * @param updatedAt last profile update
  * @param version optimistic version
  */
+@NamedInterface("identity")
 public record Account(
         UUID id,
         String email,

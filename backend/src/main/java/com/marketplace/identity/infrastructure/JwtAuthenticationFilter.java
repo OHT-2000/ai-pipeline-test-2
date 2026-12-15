@@ -1,6 +1,7 @@
 package com.marketplace.identity.infrastructure;
 
 import com.marketplace.identity.application.CurrentUser;
+import com.marketplace.identity.application.RoleCache;
 import com.marketplace.identity.domain.Account;
 import com.marketplace.identity.domain.AccountStatus;
 import com.marketplace.identity.domain.IdentityRepository;
@@ -12,7 +13,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -31,13 +31,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtAccessTokenIssuer tokens;
     private final IdentityRepository repository;
+    private final RoleCache roles;
     private final ProblemWriter problems;
     private final ClockPort clock;
 
     public JwtAuthenticationFilter(JwtAccessTokenIssuer tokens, IdentityRepository repository,
-            ProblemWriter problems, ClockPort clock) {
+            RoleCache roles, ProblemWriter problems, ClockPort clock) {
         this.tokens = tokens;
         this.repository = repository;
+        this.roles = roles;
         this.problems = problems;
         this.clock = clock;
     }
@@ -84,23 +86,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     "Account is pending deletion"));
             return;
         }
-        List<String> roles = effectiveRoles(user.id());
-        CurrentUser principal = new CurrentUser(user.id(), user.email(), user.displayName(), roles, user.status());
-        List<SimpleGrantedAuthority> authorities = roles.stream()
+        List<String> effective = roles.effectiveRoles(user.id());
+        CurrentUser principal = new CurrentUser(user.id(), user.email(), user.displayName(), effective,
+                user.status());
+        List<SimpleGrantedAuthority> authorities = effective.stream()
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList();
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, authorities));
         chain.doFilter(request, response);
-    }
-
-    private List<String> effectiveRoles(java.util.UUID userId) {
-        List<String> roles = new ArrayList<>();
-        roles.add("USER");
-        for (String role : repository.findRoles(userId)) {
-            if (!roles.contains(role)) {
-                roles.add(role);
-            }
-        }
-        return List.copyOf(roles);
     }
 }

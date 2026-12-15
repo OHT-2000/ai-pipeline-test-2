@@ -1,13 +1,13 @@
 # FEAT-005 — Listing authoring, media and publication
 
-- Baseline / revision: `marketplace-v2-baseline-4` / r5
+- Baseline / revision: `marketplace-v2-baseline-4` / r6
 - Specification status: **ready** (Q-001 and Q-006 answered 2026-12-11; Q-018, Q-020 and Q-023
   answered 2026-12-13: local media volume, registration grants `SELLER`, max 8 images with primary and reorder)
 - Business owner / source references: SRC-1 "place their products on sale", "picture upload",
   "product description", "product price"; SRC-2 seller listing lifecycle; Q-023, Q-024, Q-025
 - Depends on (FEAT IDs): FEAT-003, FEAT-002
 - Requirement / RULE / NFR IDs: FR-501…FR-513, RULE-501…RULE-513, NFR-001, NFR-002, NFR-009, NFR-013, NFR-014, NFR-017, ADR-005,
-  DB-007…DB-011
+  DB-008…DB-011; uses DB-007 `category` (owned by FEAT-004)
 
 ## 1. Business objective and boundaries (BA)
 A seller must be able to describe a product, add pictures, set a price or auction terms, review it as a
@@ -129,9 +129,9 @@ storage paths are server-generated. Failure behaviour: storage unavailable → `
 ADR-005.
 
 ## 6. Persistence and migration (Database Expert)
-`V004__selling.sql`: `category` (DB-007, seeded), `listing` (DB-008, price/description checks, version),
-`media_upload` (DB-010), `listing_image` (DB-009, unique position and one primary per listing),
-`listing_revision` (DB-011). Indexes for seller workspace and catalog base query. Transaction: publish
+`V004__selling.sql`: `category` seed (DB-007; the table is created by FEAT-004 in V003), `listing`
+(DB-008, price/description checks, version), `media_upload` (DB-010), `listing_image` (DB-009, unique
+position and one primary per listing), `listing_revision` (DB-011). Indexes for seller workspace and catalog base query. Transaction: publish
 updates listing state and writes the revision in one transaction. Recovery: additive only.
 
 ## 7. Implementation design (Tech Lead)

@@ -1,6 +1,6 @@
 # Open questions and decisions
 
-Baseline `marketplace-v2-baseline-4`, revision r5 (approved and frozen 2026-12-13).
+Baseline `marketplace-v2-baseline-4`, revision r6 (approved and frozen 2026-12-15; r5 approved 2026-12-13).
 Owner of business decisions: Product Owner.
 Status legend: `open` (no answer), `answered` (decision recorded), `deferred` (explicitly postponed).
 
@@ -85,7 +85,7 @@ answered by the Product Owner on 2026-12-13. No SRC-2 question remains proposed.
 
 ## Remaining conditions
 
-No blocking question remains. `marketplace-v2-baseline-4` revision r5 is approved and frozen for
+No blocking question remains. `marketplace-v2-baseline-4` revision r6 is approved and frozen for
 development within its reviewed scope; it carries forward assumptions A-01…A-18 and the v2 UX design
 system and UI classification. The previous `marketplace-v2-baseline-3` remains the historical approved
 baseline. Development starts only when the Product Owner requests the next eligible feature.

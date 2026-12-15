@@ -15,7 +15,9 @@ import { AccountPage } from '../features/account/AccountPage';
 import { OrdersPage } from '../features/orders/OrdersPage';
 import { InquiriesPage } from '../features/inquiries/InquiriesPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
-import { AdminPage } from '../features/admin/AdminPage';
+import { AdminOverviewPage } from '../features/admin-overview/AdminOverviewPage';
+import { UserListPage } from '../features/admin-users/UserListPage';
+import { CategoryListPage } from '../features/admin-categories/CategoryListPage';
 import { PrivacyPage } from '../features/privacy/PrivacyPage';
 import { AccessibilityPage, HelpPage, TermsPage } from '../features/static/StaticPages';
 import { RequireAuth, RequireRole } from './guards';
@@ -168,7 +170,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin',
               element: (
                 <RequireRole role="ADMIN">
-                  <AdminPage />
+                  <AdminOverviewPage />
                 </RequireRole>
               ),
             },
@@ -176,7 +178,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/users',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Users', 'User administration arrives with the admin feature.')}
+                  <UserListPage />
                 </RequireRole>
               ),
             },
@@ -184,7 +186,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/categories',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Categories', 'Category administration arrives with the admin feature.')}
+                  <CategoryListPage />
                 </RequireRole>
               ),
             },
