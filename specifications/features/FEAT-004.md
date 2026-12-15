@@ -1,7 +1,7 @@
 # FEAT-004 — RBAC, roles and user administration
 
-- Baseline / revision: `marketplace-v2-baseline-4` / r5
-- Specification status: **ready** (content complete including v2 UX; Q-020 answered 2026-12-13: registration grants `SELLER`; baseline-4 candidate pending Product Owner approval)
+- Baseline / revision: `marketplace-v2-baseline-4` / r6
+- Specification status: **ready** (content complete including v2 UX; Q-020 answered 2026-12-13: registration grants `SELLER`; r6 amendment approved 2026-12-15 moves DB-007 `category` to FEAT-004/V003)
 - Business owner / source references: SRC-1 "RBAC with roles - Admin, moderator, user each user can be
   both the buyer and a seller"; Q-032 (category administration and `/admin` overview ownership)
 - Depends on (FEAT IDs): FEAT-003, FEAT-002
@@ -92,11 +92,12 @@ Contracts: `contracts/api-v1.md` §4. Trust boundary: role checks are server-sid
 role claims in the JWT are informational. ADR-004 (roles resolved per request).
 
 ## 6. Persistence and migration (Database Expert)
-`V003__access_control.sql`: access-control indexes on `user_role` (DB-002), including the role lookup and
-`granted_by` indexes. The `user_role` table itself is created in V002 so FEAT-003 can grant `SELLER` at
-registration with `granted_by = NULL`. Audit rows use `audit_log` (DB-021) from FEAT-001. No backfill;
-the first admin is created by an environment-seeded bootstrap command documented in the runbook (not a
-migration).
+`V003__access_control.sql`: `category` (DB-007) and access-control indexes on `user_role` (DB-002),
+including the role lookup and `granted_by` indexes. FEAT-005 owns the category seed in its V004 migration;
+the table is created here so category administration and the listing foreign key have one owner. The
+`user_role` table itself is created in V002 so FEAT-003 can grant `SELLER` at registration with
+`granted_by = NULL`. Audit rows use `audit_log` (DB-021) from FEAT-001. No role backfill; the first admin
+is created by an environment-seeded bootstrap command documented in the runbook (not a migration).
 
 ## 7. Implementation design (Tech Lead)
 Proposed paths: `backend/src/main/java/com/marketplace/access/**`,

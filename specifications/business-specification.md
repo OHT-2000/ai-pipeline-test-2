@@ -1,9 +1,9 @@
 # Business specification — Marketplace platform
 
-- Baseline: `marketplace-v2-baseline-4` (specification package revision r5, 2026-12-13: remediation of
-  order lifecycle, privacy, moderation, comments, ratings, dependency ownership, and traceability).
-- Status: **CANDIDATE — pending Product Owner approval**. `marketplace-v2-baseline-3` is the previously
-  approved and frozen baseline; baseline-4 is the remediation candidate. See
+- Baseline: `marketplace-v2-baseline-4` (specification package revision r6, 2026-12-15: r5 remediation plus
+  the DB-007 `category` ownership amendment).
+- Status: **APPROVED and FROZEN**. `marketplace-v2-baseline-3` is the previously approved baseline. See
+  `specifications/decisions/baseline-approval-4.md` and
   `specifications/decisions/remediation-decisions-2026-12-13.md`.
 - Business content includes the SRC-2 v2 scope (ratings, comments, multiple images, contact-sharing
   consent) plus the Product Owner decisions Q-001…Q-033. Older baselines remain historical audit records.

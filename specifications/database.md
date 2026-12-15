@@ -1,6 +1,6 @@
 # Persistence design — PostgreSQL 16
 
-- Baseline: `marketplace-v2-baseline-4` · Status: **CANDIDATE — pending Product Owner approval** (revision r5: active-order policy, comment/rating integrity, inquiry redaction and privacy migration order)
+- Baseline: `marketplace-v2-baseline-4` · Status: **APPROVED and FROZEN — revision r6** (2026-12-15 amendment: DB-007 `category` moved to FEAT-004/V003; r5 content otherwise unchanged)
 - Author: Database Expert role pass. Inputs: `domain-model.md`, `business-rules.md`, `architecture.md`.
 - Target DDL: `specifications/database/schema.sql` (declarative target, **not executed**).
 - Migration order: `specifications/database/migrations.md`.
@@ -34,7 +34,7 @@
 | DB-004 | `consent_record` | FEAT-003/013 | Consent evidence for TERMS, PRIVACY, MARKETING, CONTACT_SHARING | type check, version, granted/revoked |
 | DB-005 | `password_reset_token` | FEAT-003 | Reset tokens | `token_hash UNIQUE`, expiry |
 | DB-006 | `login_attempt` | FEAT-003 | Lockout + abuse stats | index `(email_hash, attempted_at)` |
-| DB-007 | `category` | FEAT-005 | Flat category list | `slug citext UNIQUE` |
+| DB-007 | `category` | FEAT-004 | Flat category list | `slug citext UNIQUE` |
 | DB-008 | `listing` | FEAT-005 | Listing aggregate | sale-mode/price checks, FTS vector, status check |
 | DB-009 | `listing_image` | FEAT-005 | Ordered images | one primary per listing, `(listing_id, position)` unique |
 | DB-010 | `media_upload` | FEAT-005 | Staged local files | `storage_path UNIQUE` (relative), status check, owner |
@@ -138,8 +138,8 @@ cancelled/expired orders remain historical), `order 1—N payment|ledger_entry`,
 |---|---|---|---|
 | `V001` | FEAT-001 | extensions, `idempotency_key`, `scheduled_job_run`, `audit_log` without actor/user foreign keys | additive |
 | `V002` | FEAT-003 | `app_user`, `user_role`, `refresh_token`, `consent_record`, `password_reset_token`, `login_attempt`; adds deferred `audit_log.actor_id` and `idempotency_key.user_id` foreign keys | additive |
-| `V003` | FEAT-004 | access-control indexes on `user_role` | additive |
-| `V004` | FEAT-005 | `category` (+ seed), `listing`, `media_upload` with `storage_path`, `listing_image`, `listing_revision` | additive |
+| `V003` | FEAT-004 | `category` (DB-007) and access-control indexes on `user_role` | additive |
+| `V004` | FEAT-005 | `category` seed, `listing`, `media_upload` with `storage_path`, `listing_image`, `listing_revision` | additive |
 | `V005` | FEAT-006 | `listing.search_vector` + GIN index + catalog indexes (incl. `published_at` for date filters) | additive, generated column rewrite on empty/small table |
 | `V006` | FEAT-008 | `marketplace_order`, `payment`, `ledger_entry`, `order_rating`; partial unique active order per listing; immutable rating/ledger triggers | additive |
 | `V007` | FEAT-007 | `auction`, `bid`, `auction.current_high_bid_id` FK, bid immutability triggers, unique active bid | additive |

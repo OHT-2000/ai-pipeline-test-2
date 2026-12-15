@@ -85,3 +85,35 @@ corrections.
 - Approval was given by the Product Owner in the working session; it is not an independent review.
 - The approved baseline, acceptance criteria and test mappings are not edited to make a feature pass.
 - The previous baseline `marketplace-v2-baseline-3` remains the historical approved baseline.
+
+
+## Amendment 1 — revision r6 (2026-12-15)
+
+- Baseline: `marketplace-v2-baseline-4`, specification package revision r6.
+- Status: **APPROVED and FROZEN**.
+- Approval date: 2026-12-15.
+- Approver: Product Owner.
+- Approval wording: “Recommended — approve a baseline change moving DB-007/category into V003/FEAT-004,
+  and remove it from FEAT-005 V004. Then the current implementation is correct; rerun the three reviews.”
+- Trigger: the independent FEAT-004 code review found CR-001, a conflict between Q-032 (category
+  administration belongs to FEAT-004) and the r5 migration plan (DB-007 assigned to FEAT-005/V004).
+
+### Change
+
+| Artifact | r5 | r6 |
+|---|---|---|
+| `database.md` DB-007 owner | FEAT-005 | FEAT-004 |
+| `V003__access_control.sql` | `user_role` indexes only | `category` (DB-007) plus `user_role` indexes |
+| `V004__selling.sql` | `category` table plus seed | `category` seed only; table already created by V003 |
+| FEAT-004 §6 | no category table | owns `category` creation in V003 |
+| FEAT-005 §6 | creates `category` | seeds `category`, creates listings/media |
+
+No acceptance criterion, test mapping, business rule, functional requirement or plan check changed.
+The existing FEAT-004 candidate `0962bb8` already matches r6 and does not need a code change.
+
+### Reconciliation
+
+- The baseline fingerprint changes; `development/native-progress.json` records the r6 fingerprint.
+- `development/development-state.json` must not be hand-edited. Reconcile or re-initialize it before
+  runner execution; native development records its own state in `development/native-progress.json`.
+- FEAT-004 code, QA and UX reviews must be rerun against r6 before the gate can pass.
