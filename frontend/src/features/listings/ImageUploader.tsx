@@ -148,7 +148,7 @@ export function ImageUploader({ listing, onUpdated, disabled = false }: ImageUpl
                   </Button>
                   <Button
                     variant="secondary"
-                    aria-label={`Make image ${index + 1} primary`}
+                    aria-label={`Make primary - image ${index + 1}`}
                     disabled={disabled || busy || image.primary}
                     onClick={() => void run(
                       () => listingsApi.attachImage(listing!.id, image.mediaId, true),

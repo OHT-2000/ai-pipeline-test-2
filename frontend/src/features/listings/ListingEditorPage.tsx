@@ -310,7 +310,7 @@ export function ListingEditorPage() {
         </Alert>
       ) : null}
 
-      {summaryMessage ? (
+      {summaryMessage && !versionConflict ? (
         <ErrorSummary title="Check the listing" message={summaryMessage} items={summary} />
       ) : null}
       {error && !summaryMessage ? (

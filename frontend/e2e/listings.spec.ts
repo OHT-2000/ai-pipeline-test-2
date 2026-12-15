@@ -12,6 +12,7 @@ const screenshotDir = path.join(attemptDir, 'screenshots');
 mkdirSync(screenshotDir, { recursive: true });
 
 const SERIOUS = ['serious', 'critical'];
+const PREVIEW = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nXQAAAAASUVORK5CYII=';
 
 const category = { id: 'cat-1', slug: 'electronics', name: 'Electronics' };
 
@@ -139,7 +140,7 @@ test.describe('listing authoring and publication (AC-049, AC-050)', () => {
           status: 422,
           code: 'MARKETPLACE_LISTING_NOT_PUBLISHABLE',
           detail: 'The listing is not publishable',
-          errors: [{ field: 'images', message: 'at least one image is required' }],
+          errors: [{ field: 'images', message: 'Add at least one image before publishing.' }],
           instance: 'corr-1',
         }),
       }),
@@ -147,10 +148,10 @@ test.describe('listing authoring and publication (AC-049, AC-050)', () => {
     await page.goto('/sell/new');
     await fillEditor(page);
     await page.getByRole('button', { name: 'Publish listing' }).click();
-    await expect(page.getByText('at least one image is required')).toBeVisible();
+    await expect(page.getByText('Add at least one image before publishing.')).toBeVisible();
     await expect(page.getByLabel(/^Title/)).toHaveValue('Vintage camera');
     await expect(page.getByLabel(/^Price/)).toHaveValue('25.00');
-    const summary = page.locator('div[tabindex="-1"]').filter({ hasText: 'at least one image is required' });
+    const summary = page.locator('div[tabindex="-1"]').filter({ hasText: 'Add at least one image before publishing.' });
     await expect(summary).toBeFocused();
     await page.screenshot({ path: path.join(screenshotDir, 'listing-publish-prerequisites-desktop.png'), fullPage: true });
   });
@@ -235,8 +236,8 @@ test.describe('listing authoring and publication (AC-049, AC-050)', () => {
     const twoImages = {
       ...draft,
       images: [
-        { id: 'image-1', mediaId: 'media-1', previewUrl: '/api/v1/media/media-1/content', primary: true, width: 800, height: 600 },
-        { id: 'image-2', mediaId: 'media-2', previewUrl: '/api/v1/media/media-2/content', primary: false, width: 800, height: 600 },
+        { id: 'image-1', mediaId: 'media-1', previewUrl: PREVIEW, primary: true, width: 800, height: 600 },
+        { id: 'image-2', mediaId: 'media-2', previewUrl: PREVIEW, primary: false, width: 800, height: 600 },
       ],
     };
     const secondPrimary = {
@@ -257,7 +258,8 @@ test.describe('listing authoring and publication (AC-049, AC-050)', () => {
     );
     await page.goto('/sell/listing-1/edit');
     await expect(page.getByRole('button', { name: 'Move image 2 up' })).toBeEnabled();
-    await page.getByRole('button', { name: 'Make image 2 primary' }).click();
+    await expectNoSeriousA11y(page);
+    await page.getByRole('button', { name: 'Make primary - image 2' }).click();
     await expect(page.getByAltText('Listing image 2, primary')).toBeVisible();
     await expect(page.getByText('Primary image updated.')).toBeVisible();
     await page.getByRole('button', { name: 'Move image 2 up' }).click();
@@ -269,7 +271,7 @@ test.describe('listing authoring and publication (AC-049, AC-050)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const withImage = {
       ...draft,
-      images: [{ id: 'image-1', mediaId: 'media-1', previewUrl: '/api/v1/media/media-1/content', primary: true, width: 800, height: 600 }],
+      images: [{ id: 'image-1', mediaId: 'media-1', previewUrl: PREVIEW, primary: true, width: 800, height: 600 }],
     };
     await page.route('**/api/v1/listings/listing-1/manage', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(draft) }),

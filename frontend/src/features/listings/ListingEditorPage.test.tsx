@@ -71,7 +71,7 @@ describe('listing editor (AC-049, AC-050)', () => {
       http.post('/api/v1/listings', () => HttpResponse.json(draft, { status: 201 })),
       http.post('/api/v1/listings/listing-1/publish', () =>
         problem(422, 'MARKETPLACE_LISTING_NOT_PUBLISHABLE', 'The listing is not publishable', [
-          { field: 'images', message: 'at least one image is required' },
+          { field: 'images', message: 'Add at least one image before publishing.' },
         ]),
       ),
     );
@@ -80,10 +80,10 @@ describe('listing editor (AC-049, AC-050)', () => {
     const browser = userEvent.setup();
     await browser.click(screen.getByRole('button', { name: 'Publish listing' }));
 
-    expect(await screen.findByText('at least one image is required')).toBeInTheDocument();
+    expect(await screen.findByText('Add at least one image before publishing.')).toBeInTheDocument();
     expect(screen.getByLabelText(/^Title/)).toHaveValue('Vintage camera');
     expect(screen.getByLabelText(/^Price/)).toHaveValue('25.00');
-    await waitFor(() => expect(screen.getByText('at least one image is required').closest('div[tabindex="-1"]')).toHaveFocus());
+    await waitFor(() => expect(screen.getByText('Add at least one image before publishing.').closest('div[tabindex="-1"]')).toHaveFocus());
   });
 
   it('shows a reload action on a stale version and keeps the draft values', async () => {

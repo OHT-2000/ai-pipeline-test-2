@@ -212,6 +212,8 @@ export function validateListing(
 export function serverErrorSummary(error: ApiError): ErrorSummaryItem[] {
   return error.violations.map((violation) => ({
     fieldId: SERVER_FIELDS[violation.field] ?? FIELD_IDS.title,
-    message: violation.message,
+    message: violation.field === 'images'
+      ? 'Add at least one image before publishing.'
+      : violation.message,
   }));
 }
