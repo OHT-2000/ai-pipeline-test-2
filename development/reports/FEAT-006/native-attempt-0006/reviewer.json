@@ -1,0 +1,91 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
+  "candidate_commit": "264edb9686a1a80f928ed5dad04e0ba20bb70564",
+  "evidence_commit": "fe58697",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-060",
+      "status": "pass",
+      "evidence": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java catalogVisibilitySearchFiltersAndPaging seeds ACTIVE fixed + ACTIVE auction listings plus DRAFT, SUSPENDED, ARCHIVED and SOLD listings whose titles all contain 'camera'; it asserts totalElements == 2 and ids contain only the two ACTIVE listings, including for query=cam. JdbcCatalogRepository.where() (JdbcCatalogRepository.java:100-106) unconditionally adds `AND l.status = 'ACTIVE'`. development/reports/FEAT-006/native-attempt-0006/checks/backend-tests.log shows the test class ran against PostgreSQL 16 with Flyway migration '005 - catalog search' applied and 4/4 tests passing."
+    },
+    {
+      "id": "AC-061",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.catalogVisibilitySearchFiltersAndPaging asserts query=cam returns 2 and one-character query=c returns the same 2 unfiltered ACTIVE rows (no 400), and punctuation-only query=$$ also returns 2; searchMatchesDescription asserts query=HONEST matches the listing whose description contains 'honest' and query=zzzz returns 0. CatalogService.parse() (CatalogService.java:117-121) nulls a keyword shorter than 2 characters instead of erroring. V005__catalog_search.sql builds a generated tsvector over title (weight A) and description (weight B) using the 'simple' dictionary, which lowercases tokens, and JdbcCatalogRepository.keywordQuery() builds a prefix tsquery, giving case-insensitive title+description matching."
+    },
+    {
+      "id": "AC-062",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.catalogVisibilitySearchFiltersAndPaging asserts category=electronics&saleMode=FIXED_PRICE&minPriceMinor=2000&maxPriceMinor=3000 returns exactly the single ACTIVE fixed-price listing at 2500 (AND semantics), and assertInvalid() confirms 400 code MARKETPLACE_INVALID_FILTER for saleMode=NOT_A_MODE, minPriceMinor=-1, an inverted posted range, sort=bogus and an unknown category. CatalogService.parse() (CatalogService.java:123-170) validates sale mode, non-negative price, min<=max, ISO dates, sort whitelist and category existence, returning MARKETPLACE_INVALID_FILTER."
+    },
+    {
+      "id": "AC-063",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.catalogVisibilitySearchFiltersAndPaging asserts default page=0/size=20 and that size=500 is capped with size == 100. CatalogPage.java exposes content, page, size, totalElements and totalPages; CatalogService.search() (CatalogService.java:74-75) computes totalPages = ceil(total/size) (0 when empty), MAX_SIZE is 100 (line 31) and pageSize is capped with Math.min(pageSize, MAX_SIZE) (line 173), so no response can exceed 100 items. The response record always serialises totalPages (verified by reading CatalogPage.java)."
+    },
+    {
+      "id": "AC-064",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.detailVisibilityContactAndAnonymousFlags loads an anonymous detail and asserts canBid == false and canBuyNow == false, images size 2, description present and detail.has(\"moderation\") == false; after setting contact_sharing_enabled=false it asserts seller.contact is null. CatalogService.detail() (CatalogService.java:99-107) computes canBid/canBuyNow as false for anonymous callers (actor == null), and CatalogViews.DetailView has no moderation field at all. CatalogService.seller() (CatalogService.java:212-217) only builds a ContactView when row.contactSharingEnabled() is true."
+    },
+    {
+      "id": "AC-066",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.catalogVisibilitySearchFiltersAndPaging creates a SOLD listing and asserts it is excluded from default results (totalElements == 2, only ACTIVE ids). detailVisibilityContactAndAnonymousFlags opens a SOLD listing by id and asserts status == SOLD and price.amountMinor == 1800, opens an EXPIRED listing and asserts status == EXPIRED, and asserts DRAFT/SUSPENDED/ARCHIVED/random ids return 404 MARKETPLACE_NOT_FOUND. JdbcCatalogRepository search/count always filter status='ACTIVE', while CatalogService.PUBLIC_STATUSES = {ACTIVE, SOLD, EXPIRED} (CatalogService.java:35, 93) allows direct-link detail for final states."
+    },
+    {
+      "id": "AC-067",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.detailVisibilityContactAndAnonymousFlags first asserts an anonymous detail for a sharing seller returns seller.contact.email containing '@example.test' and seller.contact.phone '+491234567890'; it then updates app_user.contact_sharing_enabled=false and asserts the very next detail response has seller.contact == null (well within 60 s). CatalogService.seller() reads contact_sharing_enabled from the query projection on every request with no cache, so the next response reflects the change."
+    },
+    {
+      "id": "AC-068",
+      "status": "pass",
+      "evidence": "frontend/e2e/catalog.spec.ts desktop and mobile catalog tests (1280x800 and 360x800) assert cards, filters, pagination, no horizontal overflow and no serious/critical axe violations; the detail test asserts thumbnails, that the full-size dialog opens only on click, closes with Escape, and has no overflow/serious axe issues. I re-ran `PIPELINE_ATTEMPT_DIR=development/reports/FEAT-006/native-attempt-0006 PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium npx playwright test e2e/catalog.spec.ts` on the candidate: 6/6 passed, producing screenshots/catalog-desktop.png, catalog-mobile.png and listing-detail-desktop.png. I additionally inspected detail at 360x800 with a Playwright+axe check: scrollWidth 360 == clientWidth 360 (no overflow), serious/critical axe violations [] (screenshots/listing-detail-mobile.png); dialog count was 0 before clicking 'Open image 1 of 2 full size', and after Escape document.activeElement aria-label was 'Open image 1 of 2 full size' (focus restored). Code: CatalogPage.tsx renders 6 Skeletons (line 225), no-results state 'No listings match these filters.' (line 231), empty state (line 241) and Catalog pagination nav (line 263); ImageGallery.tsx opens the Dialog only on button click (lines 34-35, 65); Dialog.tsx onCloseAutoFocus restores the previously focused element. Unit tests in CatalogPage.test.tsx assert URL state (sort=price_asc, query=camera, minPriceMinor=1250) and the no-results clear action."
+    },
+    {
+      "id": "AC-069",
+      "status": "pass",
+      "evidence": "e2e/catalog.spec.ts 'shows a safe not-found page for a hidden listing' navigates to /listings/listing-hidden and asserts the 'Page not found' heading. CatalogPage.test.tsx 'shows a safe invalid-filter alert with a clear action' returns 400 MARKETPLACE_INVALID_FILTER and asserts the alert text 'One or more filters are not valid.' plus a Clear filters action; 'shows the sign-in prompt and ask-the-seller action when contact is private' asserts 'This seller has not shared contact details.', the 'Ask the seller' link and the 'Sign in to bid or buy' prompt. I independently verified on the candidate with Playwright: the invalid-filter alert rendered as 'Filters not valid One or more filters are not valid. Clear the filters and try again.' with Clear filters buttons present, and the anonymous detail showed the 'Sign in to bid or buy' prompt (count 1) while the listing content (title, price, seller, description) remained rendered. Code: ListingDetailPage.tsx returns NotFoundPage on 404/MARKETPLACE_NOT_FOUND (line 117), renders contact only when seller.contact is present and otherwise the Ask-the-seller link (lines 55-68), and renders the sign-in Alert when unauthenticated (line 209) without hiding listing content."
+    },
+    {
+      "id": "AC-214",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.sortingAndPostedRange asserts deterministic full orders: price_asc = [cheap(1000), ending(5000), expensive(9000)], price_desc = reverse, newest = [expensive, ending, cheap] by created_at, ending_soon first element = the auction ending soonest, and sort=bogus returns 400 MARKETPLACE_INVALID_FILTER. JdbcCatalogRepository.order() (JdbcCatalogRepository.java:133-136) appends an id tiebreaker to every mode (ending_soon: ends_at ASC NULLS LAST, id ASC; price_asc: price ASC, id ASC; price_desc: price DESC, id DESC; newest: created_at DESC, id DESC), making ordering deterministic. Note the minor test-coverage gap recorded as finding QA-601 (the test data has distinct keys, so the id tiebreaker itself is not exercised)."
+    },
+    {
+      "id": "AC-215",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest.sortingAndPostedRange asserts postedFrom=postedTo=2026-03-10 includes only the listing published at 2026-03-10T12:00Z (inclusive day), postedFrom-only returns all 3, and postedFrom=2026-03-10&postedTo=2026-03-09 returns 400 MARKETPLACE_INVALID_FILTER. CatalogService.parse() converts postedFrom to start-of-day UTC and postedTo to (toDate+1 day - 1 ns) for inclusive boundaries (CatalogService.java:152-156), rejects inverted ranges, and parseDate() catches DateTimeParseException so an invalid date returns MARKETPLACE_INVALID_FILTER. URL state is preserved via useSearchParams in CatalogPage.tsx and asserted by e2e ('search, filter and sort state are preserved in the URL') and CatalogPage.test.tsx (location.search contains sort=price_asc, query=camera and minPriceMinor=1250); SearchFilters.tsx writes postedFrom/postedTo through the same URL update path."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-601",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:95-125 (sortingAndPostedRange)",
+      "evidence": "TEST-613 in specifications/features/FEAT-006.md requires all four sort modes 'with tied values' to prove the documented tiebreaker. The test seeds listings with distinct created_at values and distinct prices, so no two rows tie on the primary sort key; the id tiebreaker in JdbcCatalogRepository.order() is therefore not exercised by any automated test.",
+      "impact": "A future change could remove the id tiebreaker from the ORDER BY without a failing test, making paginated ordering nondeterministic and risking duplicate/missing rows across pages.",
+      "remediation": "Add a backend test with at least two ACTIVE listings sharing price/created_at/ends_at and assert their stable id-ordered position across the four sort modes."
+    },
+    {
+      "id": "QA-602",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:78-90",
+      "evidence": "AC-063 and TEST-604 require the page response to include page, size, totalElements and totalPages. The integration test asserts page, size, totalElements and the size=500 cap, but never asserts totalPages (or a multi-page page>0 result). totalPages correctness is only verified by reading CatalogService.search() lines 74-75 and CatalogPage.java.",
+      "impact": "A regression in totalPages computation would not be caught by an automated test, even though the frontend pagination depends on it.",
+      "remediation": "Add assertions for totalPages (for example 3 rows with size=2 => totalPages 2) and for a page=1 request returning the correct remaining content."
+    },
+    {
+      "id": "QA-603",
+      "severity": "suggestion",
+      "location": "backend/src/main/resources/db/migration/V005__catalog_search.sql:8-16",
+      "evidence": "FEAT-006 section 6 calls for partial indexes for status='ACTIVE' newest, category and published_at range. V005 adds idx_listing_catalog_published (published_at,id), idx_listing_catalog_price and idx_auction_catalog_ending, but no ACTIVE partial index on category/category_id. Category filtering is done by joining category on slug.",
+      "impact": "Category-filtered catalog queries at the proposed 50 000-listing volume rely on the pre-existing FK/join indexes; no query-plan evidence for that path is recorded.",
+      "remediation": "Confirm the existing category_id FK index satisfies the category-filter plan at target volume, or add the ACTIVE partial category index named in the feature spec."
+    }
+  ]
+}
