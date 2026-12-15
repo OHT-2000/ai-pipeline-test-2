@@ -15,19 +15,20 @@ Read relevant skill, inspect existing app/code and record observed issues in `de
 
 - Source brief: `specifications/source/marketplace-requirements-v1.md` (SRC-1, unmodified); current v2
   brief `specifications/source/marketplace-requirements-v2-draft.md` (SRC-2, takes precedence).
-- Specification package: `marketplace-v2-baseline-4` revision r6, 14 features
+- Specification package: `marketplace-v2-baseline-4` revision r7, 14 features
   `FEAT-001`…`FEAT-014`, all `ready`, 214 acceptance criteria (43 UX), 216 TEST mappings, 131 plan checks
   across 12 check IDs, 101 business rules, 139 functional requirements, 18 non-functional requirements,
   14 ADRs (`ADR-001`…`ADR-014`) and 13 forward-only migrations `V001`…`V013`. Revision r6 moves DB-007
-  `category` to FEAT-004/V003; FEAT-005/V004 seeds it.
+  `category` to FEAT-004/V003. Revision r7 moves DB-012 `auction` to FEAT-005/V004 and adds the image
+  reorder endpoint.
 - Product Owner decisions Q-001…Q-033 are recorded in `specifications/decisions/open-questions.md`.
   Key change: contact details are public only with the seller's explicit consent (RULE-906).
-- Status: **baseline-4 / r6 is approved and frozen for development** on 2026-12-15, limited to its
+- Status: **baseline-4 / r7 is approved and frozen for development** on 2026-12-15, limited to its
   reviewed scope and explicitly ready features (`specifications/decisions/baseline-approval-4.md`). The
   previous baseline `marketplace-v2-baseline-3` remains the approved/frozen historical reference
-  (`specifications/decisions/baseline-approval-3.md`). FEAT-001, FEAT-002 and FEAT-003 are implemented;
-  FEAT-004 is in review at candidate `0962bb8`. Development starts only when the Product Owner requests
-  the next eligible feature.
+  (`specifications/decisions/baseline-approval-3.md`). FEAT-001…FEAT-004 are implemented and merged;
+  FEAT-005 is in progress. Development starts only when the Product Owner requests the next eligible
+  feature.
 - Deployment target: local development POC started with `docker compose up` (Q-009); no production scope.
 - Environment: Node 24 / npm 12 and Docker 29 are available; JDK 21 and Maven are absent, so backend and
   compose checks cannot run in this sandbox.

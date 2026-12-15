@@ -1,6 +1,6 @@
 # FEAT-007 — Auction bidding engine and automatic close
 
-- Baseline / revision: `marketplace-v2-baseline-4` / r5
+- Baseline / revision: `marketplace-v2-baseline-4` / r7
 - Specification status: **ready** (Q-001 and Q-002 answered 2026-12-11; Q-012 and Q-019 answered
   2026-12-13: manual bidding only, SSE with polling fallback)
 - Business owner / source references: SRC-1 "bidding system for products", "buyer can be anonymous or
@@ -113,11 +113,10 @@ partial order; a dropped stream is reconnected by the client. ADR-006 (close sch
 amount index).
 
 ## 6. Persistence and migration (Database Expert)
-`V007__auction.sql`: `auction` (DB-012) with window/reserve/buy-now checks including
-`buy_now_price_minor >= reserve_price_minor` when a reserve is set, `bid` (DB-013) with
-`UNIQUE (listing_id, amount_minor)`, partial unique index for one `ACTIVE` bid, immutability triggers for
-amount/identity, FK `auction.current_high_bid_id`. Lock order: auction row first, then bid rows, then
-listing. Close and order creation share one transaction. No backfill.
+`V007__auction.sql`: adds the bidding lifecycle to `auction` (DB-012, created by FEAT-005 in V004),
+`bid` (DB-013) with `UNIQUE (listing_id, amount_minor)`, partial unique index for one `ACTIVE` bid,
+immutability triggers for amount/identity, and FK `auction.current_high_bid_id`. Lock order: auction row
+first, then bid rows, then listing. Close and order creation share one transaction. No backfill.
 
 ## 7. Implementation design (Tech Lead)
 Proposed paths: `backend/src/main/java/com/marketplace/trading/{api,application,domain,infrastructure}`,

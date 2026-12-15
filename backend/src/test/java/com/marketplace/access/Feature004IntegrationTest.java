@@ -210,10 +210,24 @@ class Feature004IntegrationTest extends AbstractIntegrationTest {
         boolean listingTableExisted = Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT to_regclass('public.listing') IS NOT NULL", Boolean.class));
         if (!listingTableExisted) {
-            jdbc.execute("CREATE TABLE listing (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), category_id uuid)");
+            jdbc.execute("""
+                    CREATE TABLE listing (
+                        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                        seller_id uuid NOT NULL,
+                        category_id uuid NOT NULL,
+                        title text NOT NULL,
+                        description text NOT NULL,
+                        condition text NOT NULL,
+                        sale_mode text NOT NULL
+                    )
+                    """);
         }
         try {
-            jdbc.update("INSERT INTO listing (category_id) VALUES (?::uuid)", id);
+            jdbc.update("""
+                    INSERT INTO listing (seller_id, category_id, title, description, condition, sale_mode)
+                    VALUES (?::uuid, ?::uuid, 'Category test',
+                            'A listing used to test category deletion.', 'GOOD', 'FIXED_PRICE')
+                    """, admin.id(), id);
             Response inUse = delete("/api/v1/admin/categories/" + id, admin.token());
             assertThat(inUse.status()).isEqualTo(409);
             assertThat(code(inUse)).isEqualTo("MARKETPLACE_CATEGORY_IN_USE");

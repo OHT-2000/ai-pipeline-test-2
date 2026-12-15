@@ -78,7 +78,9 @@ feature.
 
 Uploads are streamed to a temporary file, validated (magic bytes, ≤ 5 MiB, 400–6000 px) and stored under
 the local `MEDIA_ROOT`. The client never supplies a path or filename used on disk; `storagePath` is the
-server-generated relative path. `contentUrl` is `/api/v1/media/{mediaId}/content`.
+server-generated relative path. `contentUrl` is `/api/v1/media/{mediaId}/content`. `PATCH` with
+`{position}` moves an attached image and keeps positions contiguous from 0; the primary image does not
+change unless the moved image is currently primary.
 
 ## 6. Listings (FEAT-005)
 
@@ -92,6 +94,7 @@ server-generated relative path. `contentUrl` is `/api/v1/media/{mediaId}/content
 | POST | `/listings/{id}/archive` | owner | `{version}` | `200 ListingManageView` (`ARCHIVED`) | 401, 403, 404, 409 |
 | DELETE | `/listings/{id}` | owner | — | `204` (draft without order only) | 401, 403, 404, 409 |
 | POST | `/listings/{id}/images` | owner + `SELLER` | `{mediaId, primary?: bool}` | `200 ListingManageView` | 400, 401, 403, 404, 409 |
+| PATCH | `/listings/{id}/images/{imageId}` | owner + `SELLER` | `{position}` | `200 ListingManageView` | 400, 401, 403, 404, 409 |
 | DELETE | `/listings/{id}/images/{imageId}` | owner | — | `200 ListingManageView` | 401, 403, 404, 409 |
 
 ```jsonc
