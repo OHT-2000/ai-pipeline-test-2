@@ -1,0 +1,98 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "44b0385faa9e48c953c5b6b56fceef99778a75dcc58b41d8497a80179054223f",
+  "candidate_commit": "a1208ae170ca6a11bb6d70a8015516eb124de5c1",
+  "evidence_commit": "f8195a7",
+  "attempt": "development/reports/FEAT-006/native-attempt-0003",
+  "verdict": "fail",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "fail",
+      "evidence": "Anonymous search hard-filters status='ACTIVE' (JdbcCatalogRepository.where:96-98); detail enforces PUBLIC_STATUSES plus owner bypass (CatalogService.detail:92-95); filters AND-combine; sort mapping matches RULE-603 (order:131-138); parse() enforces keyword<2 char browse, price>=0, inverted date, sort whitelist, size cap 100 and inclusive postedTo end-of-day (CatalogService.parse:113-179). backend-tests.log shows real 200/400/404 outcomes. DEFECT CR-001: JdbcCatalogRepository.COLUMNS:33-34 selects listing_image.id AS primary_image_id, and CatalogService.primaryImage:209-211 builds '/api/v1/media/'+primaryImageId+'/content', but listing_image.id (V004:96) is a different key from listing_image.media_id (V004:98) and the media endpoint resolves media_upload.id (JdbcSellingRepository.findMedia:283-289). Catalog cards therefore point at a non-existent media id and 404. Latent CR-003 high-bid semantics also noted."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "Module split catalog.api/application/domain/infrastructure matches FEAT-006 §5 and architecture.md:71-93; CatalogRepository is a read-only port; CatalogController delegates to CatalogService and maps Result via ResultHttpMapper. SecurityConfiguration:46 adds GET /api/v1/catalog/** permitAll ahead of the authenticated catch-all. Frontend catalog feature uses catalogApi and shared Dialog/Alert/EmptyState/Skeleton/Drawer primitives. Minor coupling: catalogTypes.ts imports ../listings/listingTypes."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "Anonymous PII is gated: CatalogService.seller:213-217 emits contact only when contact_sharing_enabled; AC-064/AC-067 proven by Feature006IntegrationTest.detailVisibilityContactAndAnonymousFlags (contact present, then null after UPDATE). canBid/canBuyNow false for anonymous (detail:102-106). All SQL filters are bound parameters; ORDER BY is a whitelisted switch (order:131-138); keyword tokens are reduced to [\\p{L}\\p{N}] before to_tsquery (keywordQuery:140-153). CorrelationIdFilter logs path/status only, no PII. Description/name rendered as text in React (no dangerouslySetInnerHTML). frontend-deps reports 0 vulnerabilities; backend-deps/backend-static dependency-check BUILD SUCCESS. Residual: the internal CatalogListing projection carries sellerEmail/sellerPhone and relies on view-layer gating."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V005__catalog_search.sql is additive/forward-only: STORED generated tsvector built from immutable to_tsvector/setweight, a GIN index and partial btree indexes; no column drops or type changes. Catalog reads are @Transactional(readOnly=true). Underlying V004 constraints (status/sale_mode CHECK, FKs, auction listing_id PK) remain intact; count() and search() share the same WHERE so totals and rows use identical criteria. No backfill or rollback path is required for a generated column."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Search issues count + search (+ optional categoryExists) = 2-3 queries per request (CatalogService.search:70-75); detail issues findListing + findImages = 2 (detail:87-101). LIMIT/OFFSET bounded by size<=100 (parse:173); page*size promoted to long to avoid overflow. No N+1: the primary image is a scalar subquery inside the single SELECT. Residual CR-004: the price filter/sort expression COALESCE(a.start_price_minor,l.price_minor) (where:112-118, order:134-135) has no matching index; NFR-002 is a non-gated target and no load test is claimed."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Clear layering, records and JavaDoc; parse() centralizes validation with DomainError messages. Minor debt: where(...,boolean activeOnly) is always called with true (dead branch, JdbcCatalogRepository:94-98); CatalogController.search takes 10 positional String parameters; formatDate is duplicated (ListingCard.tsx:5-10, ListingDetailPage.tsx:22-27); SpotBugs EI_EXPOSE_REP2 exclusion added for JdbcCatalogRepository, consistent with existing repository exclusions."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Feature006IntegrationTest (4 tests, @Tag feature-006 and regression) exercises AC-060/061/062/063, AC-214/215 and AC-064/066/067/069 with real HTTP+DB assertions and negative cases (400 invalid filters, 404 hidden/unknown). CatalogPage.test.tsx (7 tests) covers URL state, empty/no-results, invalid-filter alert, gallery dialog Escape and not-found. Logs: backend-tests 4/4, backend-regression 50/50, frontend-tests 7/7, frontend-tests-full 156/156, frontend-browser 40/40, lint/typecheck/build/deps exit 0. Gap CR-002: no assertion on card primaryImageUrl, which is why CR-001 passes every check."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "Pre-feature ListingDetailPage.tsx and CatalogPage.tsx were placeholders (git show 0e10946), so no FEAT-005 behavior was removed; FEAT-005 ListingEditorPage still uses MediaService.contentUrl(mediaId). shell.spec deep-link assertion updated because /listings/abc-123 now renders the real detail route (not-found) instead of a placeholder - legitimate, not weakened. focus.ts drops location.search from useRouteFocus deps to avoid stealing focus on catalog filter edits; residual risk that query-only navigations no longer announce, but AC-166/AC-202 browser tests pass. No changes under specifications/ or development-plan.json in 0e10946..a1208ae; backend-regression 50 tests pass."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "location": "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:33-34 and backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:209-211",
+      "evidence": "The COLUMNS subquery selects `i.id` (listing_image primary key) as primary_image_id: `(SELECT i.id FROM listing_image i ... ) AS primary_image_id`. CatalogService.primaryImage then builds `\"/api/v1/media/\" + row.primaryImageId() + \"/content\"`. But listing_image.id (V004__selling.sql:96) is distinct from listing_image.media_id (V004:98), and the media endpoint resolves media_upload.id: MediaController.content -> MediaService.content(mediaId) -> JdbcSellingRepository.findMedia `FROM media_upload WHERE id = ?` (JdbcSellingRepository.java:283-289). FEAT-005 builds its own image URLs from media id correctly (`MediaService.contentUrl(image.mediaId())`, ListingService.java:532-533), and real attachments do not set listing_image.id=media_id (JdbcSellingRepository.insertImage:242-246 relies on the gen_random_uuid default). Therefore each card primaryImageUrl points at a non-existent media_upload row and the media endpoint returns 404.",
+      "impact": "Every catalog listing card that has an image renders a broken image (media 404), violating AC-068 (listing cards show an image) and FR-609. The integration test never asserts card primaryImageUrl and the e2e stubs a data URI, so all checks pass while the public catalog shows no card images.",
+      "remediation": "Select `i.media_id` as the primary media id (rename the projection field to primaryMediaId) and build the URL from the media id, or reuse MediaService.contentUrl(mediaId). Add a regression assertion that a card's primaryImageUrl equals `/api/v1/media/{mediaId}/content` for the attached primary image's media id."
+    },
+    {
+      "id": "CR-002",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:128-170 and frontend/src/features/catalog/CatalogPage.test.tsx:11-27",
+      "evidence": "The unit-test card fixture sets primaryImageUrl: null and the integration test asserts images length/description/contact but never the card primaryImageUrl; the e2e spec serves a base64 data URI for primaryImageUrl. No test exercises the card image URL against the real media contract.",
+      "impact": "The CR-001 defect is invisible to the suite, so the catalog's primary visual field has no automated guard and would regress silently.",
+      "remediation": "In Feature006IntegrationTest, after inserting images via image(), fetch the catalog and assert content[].primaryImageUrl equals `/api/v1/media/{mediaId}/content` using the media_upload id (not the listing_image id)."
+    },
+    {
+      "id": "CR-003",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:187-200 and backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:32,134-135",
+      "evidence": "current_price_minor is `COALESCE(a.start_price_minor, l.price_minor)` and currentBid() returns that value when bid_count>0. RULE-603 defines current price as 'the high bid when present, otherwise the fixed or start price'. The actual high bid is tracked by auction.current_high_bid_id (V004:57) and is not joined, so when bid_count>0 the response reports the start price as currentHighBid, reserveMet compares against the start price, and price_asc/price_desc sort on the start price. This is latent today because bidding (FEAT-007) is not implemented, so bid_count is always 0.",
+      "impact": "Once bids exist, currentHighBid, reserveMet and price sorting will be wrong until FEAT-007 rewrites them, and the FEAT-006 tests will not catch it.",
+      "remediation": "Join the current high bid amount (or the bid table when FEAT-007 adds it) for auction rows, or return currentHighBid=null and defer auction price projection to FEAT-007. Add a test with bid_count>0 and a known high bid."
+    },
+    {
+      "id": "CR-004",
+      "severity": "minor",
+      "location": "backend/src/main/resources/db/migration/V005__catalog_search.sql:13-14 and backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:112-118,134-135",
+      "evidence": "Price filter and price_asc/price_desc sort use `COALESCE(a.start_price_minor, l.price_minor)`, but the only price index is `idx_listing_catalog_price ON listing (price_minor, id) WHERE status='ACTIVE' AND sale_mode='FIXED_PRICE'`, which matches neither the expression nor auction rows. No EXPLAIN/query-plan evidence appears in the attempt-0003 logs (backend-tests.log records only per-request durations on a 2-3 row fixture).",
+      "impact": "Price sorting/filtering across auctions degrades to scan+sort at the 50k target. NFR-002 is a non-gated design target, so this is not a contract breach, but the FEAT-006 §6 'query plan reviewed' claim is not evidenced by the candidate.",
+      "remediation": "Add an expression index on COALESCE(start_price_minor, price_minor) (joined or materialised current price) or document the reviewed plan and record timings for the price sorts."
+    },
+    {
+      "id": "CR-005",
+      "severity": "suggestion",
+      "location": "frontend/src/features/catalog/SearchFilters.tsx:20-34,102-124",
+      "evidence": "The min/max price inputs display `euros(values.minPriceMinor)` and store `minorFromEuros(event.target.value)` on every change, so each keystroke round-trips minor->euro and rewrites the field (e.g. typing '2' yields '2.00'). This can move the caret mid-entry. Not covered by an AC and not browser-verified in this review.",
+      "impact": "Manual price-range entry may be awkward or error-prone for users; the URL/API values themselves remain valid minor units.",
+      "remediation": "Keep a raw string in local component state and convert to minor units on blur/submit, or only format the value on blur rather than on every keystroke."
+    }
+  ],
+  "residual_risks": [
+    "Card seller.contact is populated for every shared-contact seller in list responses (contract §7 permits it) but ListingCard does not render it; the PII is nonetheless present in the public list payload.",
+    "focus.ts now ignores location.search in useRouteFocus, so query-only navigations no longer re-announce the route; intentional for catalog filter inputs but global in effect.",
+    "count() and search() are separate statements under READ COMMITTED, so totalElements can momentarily disagree with content under concurrent writes."
+  ]
+}
