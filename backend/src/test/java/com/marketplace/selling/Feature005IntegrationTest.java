@@ -134,6 +134,48 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
                         Instant.now().plusSeconds(7200).toString()), seller.token());
         assertThat(increment.status()).isEqualTo(400);
         assertThat(code(increment)).isEqualTo("MARKETPLACE_INVALID_PRICE_TERMS");
+
+        Response expensive = post("/api/v1/listings",
+                fixedBody("Expensive camera", 100_000_001, category), seller.token());
+        assertThat(expensive.status()).isEqualTo(400);
+        assertThat(code(expensive)).isEqualTo("MARKETPLACE_INVALID_PRICE_TERMS");
+
+        Response highReserve = post("/api/v1/listings",
+                auctionBody("Auction camera", category, 1000, 100_000_001, 100,
+                        Instant.now().plusSeconds(7200).toString()), seller.token());
+        assertThat(highReserve.status()).isEqualTo(400);
+        assertThat(code(highReserve)).isEqualTo("MARKETPLACE_INVALID_PRICE_TERMS");
+
+        Response highBuyNow = post("/api/v1/listings",
+                auctionBodyWithBuyNow("Auction camera", category, 1000, null, 100, 100_000_001,
+                        Instant.now().plusSeconds(7200).toString()), seller.token());
+        assertThat(highBuyNow.status()).isEqualTo(400);
+        assertThat(code(highBuyNow)).isEqualTo("MARKETPLACE_INVALID_PRICE_TERMS");
+
+        Response startPlusIncrement = post("/api/v1/listings",
+                auctionBodyWithBuyNow("Auction camera", category, 100_000_000, null, 100_000, 100_100_000,
+                        Instant.now().plusSeconds(7200).toString()), seller.token());
+        assertThat(startPlusIncrement.status()).isEqualTo(400);
+        assertThat(code(startPlusIncrement)).isEqualTo("MARKETPLACE_INVALID_PRICE_TERMS");
+
+        Response buyNowBelowIncrement = post("/api/v1/listings",
+                auctionBodyWithBuyNow("Auction camera", category, 1000, null, 100, 1050,
+                        Instant.now().plusSeconds(7200).toString()), seller.token());
+        assertThat(buyNowBelowIncrement.status()).isEqualTo(400);
+        assertThat(code(buyNowBelowIncrement)).isEqualTo("MARKETPLACE_INVALID_PRICE_TERMS");
+
+        Response highIncrement = post("/api/v1/listings",
+                auctionBody("Auction camera", category, 1000, null, 100_001,
+                        Instant.now().plusSeconds(7200).toString()), seller.token());
+        assertThat(highIncrement.status()).isEqualTo(400);
+        assertThat(code(highIncrement)).isEqualTo("MARKETPLACE_INVALID_PRICE_TERMS");
+
+        Response shortWindow = post("/api/v1/listings",
+                auctionBody("Auction camera", category, 1000, null, 100,
+                        Instant.now().plusSeconds(1800).toString()), seller.token());
+        assertThat(shortWindow.status()).isEqualTo(400);
+        assertThat(code(shortWindow)).isEqualTo("MARKETPLACE_INVALID_AUCTION_WINDOW");
+        assertThat(count("SELECT count(*) FROM listing WHERE seller_id = ?::uuid", seller.id())).isZero();
     }
 
     @Test
@@ -150,6 +192,24 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
         assertThat(code(response)).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
         assertThat(json(response).get("errors").toString())
                 .contains("description", "categoryId", "condition", "saleMode");
+        assertThat(count("SELECT count(*) FROM listing WHERE seller_id = ?::uuid", seller.id())).isZero();
+
+        Response longTitle = post("/api/v1/listings",
+                fixedBody("x".repeat(121), 2500, categoryId()), seller.token());
+        assertThat(longTitle.status()).isEqualTo(400);
+        assertThat(code(longTitle)).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+
+        Map<String, Object> longDescription = fixedBody("Valid title here", 2500, categoryId());
+        longDescription.put("description", "x".repeat(4001));
+        Response longDescriptionResponse = post("/api/v1/listings", longDescription, seller.token());
+        assertThat(longDescriptionResponse.status()).isEqualTo(400);
+        assertThat(code(longDescriptionResponse)).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
+
+        Map<String, Object> missingCategory = fixedBody("Valid title here", 2500, categoryId());
+        missingCategory.remove("categoryId");
+        Response missingCategoryResponse = post("/api/v1/listings", missingCategory, seller.token());
+        assertThat(missingCategoryResponse.status()).isEqualTo(400);
+        assertThat(code(missingCategoryResponse)).isEqualTo("MARKETPLACE_VALIDATION_FAILED");
         assertThat(count("SELECT count(*) FROM listing WHERE seller_id = ?::uuid", seller.id())).isZero();
     }
 
@@ -199,6 +259,25 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("AC-045, AC-210: publishing an auction whose window has passed returns 400 and stays DRAFT")
+    void publish_pastAuctionWindow_isRejected() throws InterruptedException {
+        Registered seller = register("past-window-seller");
+        String category = categoryId();
+        Response created = post("/api/v1/listings",
+                auctionBody("Past window camera", category, 1000, null, 100,
+                        Instant.now().plusSeconds(3601).toString()), seller.token());
+        assertThat(created.status()).as(created.body()).isEqualTo(201);
+        String id = json(created).get("id").asText();
+        Thread.sleep(2500);
+
+        Response published = publish(seller.token(), id, 0);
+        assertThat(published.status()).isEqualTo(400);
+        assertThat(code(published)).isEqualTo("MARKETPLACE_INVALID_AUCTION_WINDOW");
+        assertThat(count("SELECT count(*) FROM listing WHERE id = ?::uuid AND status = 'DRAFT'", id))
+                .isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("AC-043, AC-051: ownership and seller capability are enforced")
     void authorization_requiresOwnerAndSellerRole() {
         Registered owner = register("owner-seller");
@@ -231,6 +310,7 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
                 noSeller.token());
         assertThat(missingSeller.status()).isEqualTo(403);
         assertThat(code(missingSeller)).isEqualTo("MARKETPLACE_FORBIDDEN");
+        assertThat(count("SELECT count(*) FROM listing WHERE seller_id = ?::uuid", noSeller.id())).isZero();
         assertThat(put("/api/v1/listings/" + id + "?version=0",
                 fixedBody("No seller camera", 2500, category), noSeller.token()).status()).isEqualTo(403);
         assertThat(publish(noSeller.token(), id, 0).status()).isEqualTo(403);
@@ -293,6 +373,49 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
         assertThat(revisions).hasSize(1);
         assertThat(String.valueOf(revisions.get(0).get("snapshot"))).contains("Revision camera");
         assertThat(String.valueOf(revisions.get(0).get("changed_by"))).isEqualTo(seller.id());
+    }
+
+    @Test
+    @DisplayName("AC-048: image attach, reorder and remove on an active listing each write one revision")
+    void activeImageEdits_writeRevisions() {
+        Registered seller = register("image-revision-seller");
+        String category = categoryId();
+        ActiveListing active = createActive(seller.token(), "Image revision camera", category, 0);
+        String id = active.id();
+        JsonNode initial = json(get("/api/v1/listings/" + id + "/manage", seller.token()));
+        String firstImageId = initial.get("images").get(0).get("id").asText();
+
+        Response secondUpload = upload(seller.token(), png(400, 400), "second.png", "image/png");
+        String secondMedia = json(secondUpload).get("mediaId").asText();
+        Response attached = attach(seller.token(), id, secondMedia, false);
+        assertThat(attached.status()).as(attached.body()).isEqualTo(200);
+        String secondImageId = json(attached).get("images").get(1).get("id").asText();
+
+        List<Map<String, Object>> revisions = jdbc.queryForList(
+                "SELECT snapshot, changed_by FROM listing_revision WHERE listing_id = ?::uuid ORDER BY revision_no",
+                id);
+        assertThat(revisions).hasSize(1);
+        String attachedSnapshot = String.valueOf(revisions.get(0).get("snapshot"));
+        assertThat(attachedSnapshot).contains(firstImageId, "images").doesNotContain(secondImageId);
+
+        Response reordered = patch("/api/v1/listings/" + id + "/images/" + secondImageId,
+                Map.of("position", 0), seller.token());
+        assertThat(reordered.status()).as(reordered.body()).isEqualTo(200);
+        revisions = jdbc.queryForList(
+                "SELECT snapshot, changed_by FROM listing_revision WHERE listing_id = ?::uuid ORDER BY revision_no",
+                id);
+        assertThat(revisions).hasSize(2);
+        assertThat(String.valueOf(revisions.get(1).get("snapshot"))).contains(firstImageId, secondImageId);
+
+        Response removed = delete("/api/v1/listings/" + id + "/images/" + firstImageId, seller.token());
+        assertThat(removed.status()).as(removed.body()).isEqualTo(200);
+        revisions = jdbc.queryForList(
+                "SELECT snapshot, changed_by FROM listing_revision WHERE listing_id = ?::uuid ORDER BY revision_no",
+                id);
+        assertThat(revisions).hasSize(3);
+        assertThat(String.valueOf(revisions.get(2).get("snapshot"))).contains(firstImageId, secondImageId);
+        assertThat(revisions).allSatisfy(revision ->
+                assertThat(String.valueOf(revision.get("changed_by"))).isEqualTo(seller.id()));
     }
 
     @Test
@@ -373,6 +496,20 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
         assertThat(webp.status()).as(webp.body()).isEqualTo(201);
         assertThat(json(webp).get("contentType").asText()).isEqualTo("image/webp");
         assertThat(json(webp).get("storagePath").asText()).doesNotContain("photo.webp");
+
+        Response jpeg = upload(seller.token(), jpeg(400, 400), "photo.jpg", "image/jpeg");
+        assertThat(jpeg.status()).as(jpeg.body()).isEqualTo(201);
+        assertThat(json(jpeg).get("contentType").asText()).isEqualTo("image/jpeg");
+
+        Response tooWide = upload(seller.token(), pngBinary(6001, 6000), "wide.png", "image/png");
+        assertThat(tooWide.status()).isEqualTo(400);
+        assertThat(code(tooWide)).isEqualTo("MARKETPLACE_UNSUPPORTED_IMAGE");
+
+        Response traversal = upload(seller.token(), png(400, 400), "../../evil.png", "image/png");
+        assertThat(traversal.status()).as(traversal.body()).isEqualTo(201);
+        String traversalPath = json(traversal).get("storagePath").asText();
+        assertThat(traversalPath).doesNotContain("evil.png", "..");
+        assertThat(traversalPath).startsWith("u/");
     }
 
     @Test
@@ -400,6 +537,29 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
         assertThat(delete("/api/v1/listings/" + id, seller.token()).status()).isEqualTo(204);
         assertThat(count("SELECT count(*) FROM media_upload WHERE id = ?::uuid", attachedMedia)).isZero();
         assertThat(Files.exists(MEDIA_ROOT.resolve(attachedPath))).isFalse();
+
+        Registered other = register("gc-other-seller");
+        String otherDraft = createDraft(other.token(), "Foreign GC camera", category);
+        Response foreignUpload = upload(other.token(), png(400, 400), "foreign.png", "image/png");
+        String foreignMedia = json(foreignUpload).get("mediaId").asText();
+        String foreignPath = json(foreignUpload).get("storagePath").asText();
+        assertThat(attach(other.token(), otherDraft, foreignMedia, true).status()).isEqualTo(200);
+        assertThat(mediaCollector.collect()).isGreaterThanOrEqualTo(0);
+        assertThat(count("SELECT count(*) FROM media_upload WHERE id = ?::uuid", foreignMedia)).isEqualTo(1);
+        assertThat(Files.exists(MEDIA_ROOT.resolve(foreignPath))).isTrue();
+
+        Response detachedUpload = upload(seller.token(), png(400, 400), "detached.png", "image/png");
+        String detachedMedia = json(detachedUpload).get("mediaId").asText();
+        String detachedPath = json(detachedUpload).get("storagePath").asText();
+        String detachedDraft = createDraft(seller.token(), "Detached GC camera", category);
+        Response detachedAttached = attach(seller.token(), detachedDraft, detachedMedia, true);
+        String detachedImage = json(detachedAttached).get("images").get(0).get("id").asText();
+        assertThat(delete("/api/v1/listings/" + detachedDraft + "/images/" + detachedImage,
+                seller.token()).status()).isEqualTo(200);
+        assertThat(count("SELECT count(*) FROM media_upload WHERE id = ?::uuid", detachedMedia)).isZero();
+        assertThat(Files.exists(MEDIA_ROOT.resolve(detachedPath))).isFalse();
+        assertThat(mediaCollector.collect()).isGreaterThanOrEqualTo(0);
+        assertThat(count("SELECT count(*) FROM media_upload WHERE id = ?::uuid", detachedMedia)).isZero();
     }
 
     @Test
@@ -416,13 +576,27 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
         assertThat(json(switched).get("saleMode").asText()).isEqualTo("AUCTION");
         assertThat(count("SELECT count(*) FROM auction WHERE listing_id = ?::uuid", id)).isEqualTo(1);
 
+        Response switchedBack = put("/api/v1/listings/" + id + "?version=1",
+                fixedBody("Auction camera", 2500, category), seller.token());
+        assertThat(switchedBack.status()).as(switchedBack.body()).isEqualTo(200);
+        assertThat(json(switchedBack).get("saleMode").asText()).isEqualTo("FIXED_PRICE");
+        assertThat(count("SELECT count(*) FROM auction WHERE listing_id = ?::uuid", id)).isZero();
+
+        Response switchedAgain = put("/api/v1/listings/" + id + "?version=2",
+                auctionBody("Auction camera", category, 1000, null, 100,
+                        Instant.now().plusSeconds(7200).toString()), seller.token());
+        assertThat(switchedAgain.status()).as(switchedAgain.body()).isEqualTo(200);
+        assertThat(json(switchedAgain).get("saleMode").asText()).isEqualTo("AUCTION");
+        assertThat(count("SELECT count(*) FROM auction WHERE listing_id = ?::uuid", id)).isEqualTo(1);
+
         jdbc.update("UPDATE auction SET bid_count = 1 WHERE listing_id = ?::uuid", id);
-        Response locked = put("/api/v1/listings/" + id + "?version=1",
+        Response locked = put("/api/v1/listings/" + id + "?version=3",
                 fixedBody("Auction camera", 2500, category), seller.token());
         assertThat(locked.status()).isEqualTo(409);
         assertThat(code(locked)).isEqualTo("MARKETPLACE_AUCTION_TERMS_LOCKED");
         assertThat(count("SELECT count(*) FROM listing WHERE id = ?::uuid AND sale_mode = 'AUCTION'", id))
                 .isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM auction WHERE listing_id = ?::uuid", id)).isEqualTo(1);
     }
 
     @Test
@@ -542,6 +716,16 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
         return body;
     }
 
+    private Map<String, Object> auctionBodyWithBuyNow(String title, String categoryId, long startMinor,
+            Integer reserveMinor, long incrementMinor, long buyNowMinor, String endsAt) {
+        Map<String, Object> body = auctionBody(title, categoryId, startMinor, reserveMinor, incrementMinor,
+                endsAt);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> auction = (Map<String, Object>) body.get("auction");
+        auction.put("buyNowPrice", money(buyNowMinor));
+        return body;
+    }
+
     private static Map<String, Object> money(long amountMinor) {
         return Map.of("amountMinor", amountMinor, "currency", "EUR");
     }
@@ -619,6 +803,28 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
     private static byte[] png(int width, int height) {
         try {
             BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(image, "png", out);
+            return out.toByteArray();
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not create PNG", ex);
+        }
+    }
+
+    private static byte[] jpeg(int width, int height) {
+        try {
+            BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(image, "jpeg", out);
+            return out.toByteArray();
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not create JPEG", ex);
+        }
+    }
+
+    private static byte[] pngBinary(int width, int height) {
+        try {
+            BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_BINARY);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             ImageIO.write(image, "png", out);
             return out.toByteArray();

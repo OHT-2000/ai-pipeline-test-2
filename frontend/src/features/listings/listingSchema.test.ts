@@ -68,6 +68,22 @@ describe('listing schema', () => {
     expect(errors[FIELD_IDS.auctionEndsAt]).toContain('1 hour and 30 days');
   });
 
+  it('rejects auction prices above one million euros', () => {
+    const auction = {
+      ...base,
+      saleMode: 'AUCTION',
+      auctionStart: '1000000.01',
+      auctionIncrement: '1.00',
+      auctionReserve: '1000000.01',
+      auctionBuyNow: '1000000.01',
+      auctionEndsAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString().slice(0, 16),
+    };
+    const errors = validateListing(auction).errors;
+    expect(errors[FIELD_IDS.auctionStart]).toContain('at most');
+    expect(errors[FIELD_IDS.auctionReserve]).toContain('at most');
+    expect(errors[FIELD_IDS.auctionBuyNow]).toContain('at most');
+  });
+
   it('round-trips a listing into the form', () => {
     const listing: ListingManageView = {
       id: 'listing-1',

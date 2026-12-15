@@ -170,6 +170,8 @@ export function validateListing(
     const buyNow = values.auctionBuyNow.trim() ? toMinor(values.auctionBuyNow) : null;
     if (start === null || start < 1) {
       errors[FIELD_IDS.auctionStart] = 'Enter a start price of at least 0.01 €.';
+    } else if (start > 100_000_000) {
+      errors[FIELD_IDS.auctionStart] = 'Enter a start price of at most 1 000 000.00 €.';
     }
     if (increment === null || increment < 1 || increment > 100_000) {
       errors[FIELD_IDS.auctionIncrement] = 'Enter an increment between 0.01 € and 1 000.00 €.';
@@ -178,11 +180,15 @@ export function validateListing(
       errors[FIELD_IDS.auctionReserve] = 'Enter a valid reserve price.';
     } else if (reserve !== null && start !== null && reserve < start) {
       errors[FIELD_IDS.auctionReserve] = 'Reserve must be at least the start price.';
+    } else if (reserve !== null && reserve > 100_000_000) {
+      errors[FIELD_IDS.auctionReserve] = 'Reserve must be at most 1 000 000.00 €.';
     }
     if (values.auctionBuyNow.trim() && buyNow === null) {
       errors[FIELD_IDS.auctionBuyNow] = 'Enter a valid buy-now price.';
     } else if (buyNow !== null && start !== null && increment !== null) {
-      if (buyNow < start + increment) {
+      if (buyNow > 100_000_000) {
+        errors[FIELD_IDS.auctionBuyNow] = 'Buy-now must be at most 1 000 000.00 €.';
+      } else if (buyNow < start + increment) {
         errors[FIELD_IDS.auctionBuyNow] = 'Buy-now must be at least start price plus increment.';
       } else if (reserve !== null && buyNow < reserve) {
         errors[FIELD_IDS.auctionBuyNow] = 'Buy-now must be at least the reserve.';

@@ -210,7 +210,12 @@ public class ListingService {
         Result<ValidatedDraft> validated = validate(command, now);
         List<FieldViolation> prerequisites = new ArrayList<>();
         if (validated.failure().isPresent()) {
-            prerequisites.addAll(validated.failure().orElseThrow().violations());
+            DomainError failure = validated.failure().orElseThrow();
+            if (failure.code() == ErrorCode.MARKETPLACE_INVALID_PRICE_TERMS
+                    || failure.code() == ErrorCode.MARKETPLACE_INVALID_AUCTION_WINDOW) {
+                return Result.err(failure);
+            }
+            prerequisites.addAll(failure.violations());
         }
         if (repository.countImages(id) == 0) {
             prerequisites.add(new FieldViolation("images", "at least one image is required"));
@@ -376,6 +381,10 @@ public class ListingService {
         if (repository.isMediaAttached(mediaId)) {
             Optional<ListingImageRow> attached = repository.findImageByMedia(id, mediaId);
             if (attached.isPresent() && primary) {
+                if (attached.orElseThrow().primary()) {
+                    return view(id);
+                }
+                recordImageRevision(listing, actor, "Primary image changed");
                 repository.clearPrimary(id);
                 repository.setPrimary(id, attached.orElseThrow().id());
                 return view(id);
@@ -391,6 +400,7 @@ public class ListingService {
                     "A listing can have at most eight images");
         }
         boolean makePrimary = primary || count == 0;
+        recordImageRevision(listing, actor, "Image attached");
         if (makePrimary) {
             repository.clearPrimary(id);
         }
@@ -429,6 +439,7 @@ public class ListingService {
             return Result.err(ErrorCode.MARKETPLACE_NOT_FOUND, "Image not found");
         }
         List<ListingImageRow> remaining = images.stream().filter(image -> !image.id().equals(imageId)).toList();
+        recordImageRevision(listing, actor, "Image removed");
         repository.deleteImage(id, imageId);
         rewriteImages(id, remaining, removed.primary());
         mediaService.deleteStored(removed.objectKey());
@@ -476,8 +487,12 @@ public class ListingService {
             return Result.err(DomainError.validation("Invalid image position",
                     List.of(new FieldViolation("position", "must be an attached image position"))));
         }
+        if (current == position) {
+            return view(id);
+        }
         ListingImageRow moved = images.remove(current);
         images.add(position, moved);
+        recordImageRevision(listing, actor, "Image order changed");
         rewriteImages(id, images, false);
         return view(id);
     }
@@ -491,6 +506,14 @@ public class ListingService {
             boolean primary = hasPrimary ? image.primary() : i == 0;
             repository.insertImageWithId(image.id(), listingId, media, i, primary, clock.now());
         }
+    }
+
+    private void recordImageRevision(ListingRow listing, CurrentUser actor, String summary) {
+        if (!"ACTIVE".equals(listing.status())) {
+            return;
+        }
+        repository.insertRevision(listing.id(), repository.nextRevisionNo(listing.id()), actor.id(), summary,
+                snapshot(listing, repository.findAuction(listing.id())), clock.now());
     }
 
     /**
@@ -583,11 +606,17 @@ public class ListingService {
         if (input.reservePrice() != null && input.reservePrice().amountMinor() < start) {
             price.add(new FieldViolation("auction.reservePrice", "must be at least the start price"));
         }
+        if (input.reservePrice() != null && input.reservePrice().amountMinor() > MAX_PRICE_MINOR) {
+            price.add(new FieldViolation("auction.reservePrice", "must be at most 1000000.00 EUR"));
+        }
         if (input.buyNowPrice() != null) {
             long buyNow = input.buyNowPrice().amountMinor();
             if (buyNow < start + increment) {
                 price.add(new FieldViolation("auction.buyNowPrice",
                         "must be at least start price plus minimum increment"));
+            }
+            if (buyNow > MAX_PRICE_MINOR) {
+                price.add(new FieldViolation("auction.buyNowPrice", "must be at most 1000000.00 EUR"));
             }
             if (input.reservePrice() != null && buyNow < input.reservePrice().amountMinor()) {
                 price.add(new FieldViolation("auction.buyNowPrice", "must be at least the reserve price"));
@@ -624,6 +653,7 @@ public class ListingService {
     private String snapshot(ListingRow listing, Optional<AuctionRow> auction) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("id", listing.id().toString());
+        snapshot.put("sellerId", listing.sellerId().toString());
         snapshot.put("status", listing.status());
         snapshot.put("version", listing.version());
         snapshot.put("title", listing.title());
@@ -632,10 +662,29 @@ public class ListingService {
         snapshot.put("condition", listing.condition());
         snapshot.put("saleMode", listing.saleMode());
         snapshot.put("priceMinor", listing.price() == null ? null : listing.price().amountMinor());
+        List<Map<String, Object>> images = new ArrayList<>();
+        for (ListingImageRow image : repository.findImages(listing.id())) {
+            Map<String, Object> imageSnapshot = new LinkedHashMap<>();
+            imageSnapshot.put("id", image.id().toString());
+            imageSnapshot.put("mediaId", image.mediaId().toString());
+            imageSnapshot.put("position", image.position());
+            imageSnapshot.put("primary", image.primary());
+            imageSnapshot.put("width", image.width());
+            imageSnapshot.put("height", image.height());
+            images.add(imageSnapshot);
+        }
+        snapshot.put("images", images);
         auction.ifPresent(row -> {
             snapshot.put("auctionStartPriceMinor", row.startPrice().amountMinor());
+            snapshot.put("auctionReservePriceMinor",
+                    row.reservePrice() == null ? null : row.reservePrice().amountMinor());
+            snapshot.put("auctionBuyNowPriceMinor",
+                    row.buyNowPrice() == null ? null : row.buyNowPrice().amountMinor());
+            snapshot.put("auctionMinimumIncrementMinor", row.minimumIncrement().amountMinor());
+            snapshot.put("auctionStartsAt", row.startsAt().toString());
             snapshot.put("auctionEndsAt", row.endsAt().toString());
             snapshot.put("auctionStatus", row.status());
+            snapshot.put("auctionBidCount", row.bidCount());
         });
         try {
             return objectMapper.writeValueAsString(snapshot);
