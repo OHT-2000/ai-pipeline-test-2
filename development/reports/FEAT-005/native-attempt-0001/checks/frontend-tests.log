@@ -1,0 +1,11 @@
+npm notice run marketplace-frontend@0.1.0 test
+npm notice run vitest --run src/features/listings
+
+ RUN  v5.1.2 /workspace/project/ai-pipeline-test/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  13:41:37
+   Duration  1.74s (environment 41%, tests 29%, setup 17%, import 9%, transform 4%)
+

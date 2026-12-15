@@ -1,0 +1,398 @@
+{
+  "feature_id": "FEAT-005",
+  "baseline": "marketplace-v2-baseline-4",
+  "revision": "r7",
+  "branch": "feat/FEAT-005-selling",
+  "base_commit": "e482927",
+  "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
+  "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
+  "verdict": "implemented",
+  "summary": "Implemented FEAT-005 seller listing authoring, media upload and validation, image ordering and primary selection, publication/archive/delete state rules, seller workspace and editor UI, and backend plus Playwright coverage. Reviewer findings on auction price upper bounds, active-listing image revisions, full revision snapshots, boundary tests, editor accessible names, conflict feedback and prerequisite copy are addressed.",
+  "changed_files": [
+    "backend/config/spotbugs/exclude.xml",
+    "backend/src/main/java/com/marketplace/identity/infrastructure/SecurityConfiguration.java",
+    "backend/src/main/java/com/marketplace/selling/api/CategoryController.java",
+    "backend/src/main/java/com/marketplace/selling/api/ListingController.java",
+    "backend/src/main/java/com/marketplace/selling/api/MediaController.java",
+    "backend/src/main/java/com/marketplace/selling/api/SellingRequests.java",
+    "backend/src/main/java/com/marketplace/selling/application/ImageInspector.java",
+    "backend/src/main/java/com/marketplace/selling/application/ListingDraftCommand.java",
+    "backend/src/main/java/com/marketplace/selling/application/ListingService.java",
+    "backend/src/main/java/com/marketplace/selling/application/MediaCollector.java",
+    "backend/src/main/java/com/marketplace/selling/application/MediaService.java",
+    "backend/src/main/java/com/marketplace/selling/application/SellingPage.java",
+    "backend/src/main/java/com/marketplace/selling/application/SellingViews.java",
+    "backend/src/main/java/com/marketplace/selling/application/UploadRateLimiter.java",
+    "backend/src/main/java/com/marketplace/selling/domain/AuctionRow.java",
+    "backend/src/main/java/com/marketplace/selling/domain/AuctionTerms.java",
+    "backend/src/main/java/com/marketplace/selling/domain/CategoryRef.java",
+    "backend/src/main/java/com/marketplace/selling/domain/Condition.java",
+    "backend/src/main/java/com/marketplace/selling/domain/ListingImageRow.java",
+    "backend/src/main/java/com/marketplace/selling/domain/ListingQuery.java",
+    "backend/src/main/java/com/marketplace/selling/domain/ListingRepository.java",
+    "backend/src/main/java/com/marketplace/selling/domain/ListingRow.java",
+    "backend/src/main/java/com/marketplace/selling/domain/ListingStatus.java",
+    "backend/src/main/java/com/marketplace/selling/domain/MediaUploadRow.java",
+    "backend/src/main/java/com/marketplace/selling/domain/SaleMode.java",
+    "backend/src/main/java/com/marketplace/selling/infrastructure/JdbcSellingRepository.java",
+    "backend/src/main/java/com/marketplace/selling/infrastructure/SellingSchedulingConfiguration.java",
+    "backend/src/main/resources/application.yml",
+    "backend/src/main/resources/db/migration/V004__selling.sql",
+    "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java",
+    "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java",
+    "backend/src/test/java/com/marketplace/selling/Feature005RateLimitIntegrationTest.java",
+    "backend/src/test/java/com/marketplace/selling/UploadRateLimiterTest.java",
+    "backend/src/test/java/com/marketplace/support/HttpTestClient.java",
+    "frontend/e2e/listings.spec.ts",
+    "frontend/src/app/routes.tsx",
+    "frontend/src/features/listings/ImageUploader.tsx",
+    "frontend/src/features/listings/ListingEditorPage.test.tsx",
+    "frontend/src/features/listings/ListingEditorPage.tsx",
+    "frontend/src/features/listings/SellerListingsPage.tsx",
+    "frontend/src/features/listings/listingSchema.test.ts",
+    "frontend/src/features/listings/listingSchema.ts",
+    "frontend/src/features/listings/listingTypes.ts",
+    "frontend/src/features/listings/listingsApi.ts",
+    "frontend/src/features/seller/SellPage.tsx"
+  ],
+  "acceptance_evidence": {
+    "AC-040": {
+      "status": "pass",
+      "evidence": [
+        "Feature005IntegrationTest.createDraft_validatesContent creates a DRAFT (201, version 0, empty images) and sellerListAndForeignRead verifies /listings/mine includes it."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-041": {
+      "status": "pass",
+      "evidence": [
+        "publish_requiresAndAttachesImage publishes a draft with an image and verifies /listings/mine?status=ACTIVE contains it."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-042": {
+      "status": "pass",
+      "evidence": [
+        "publish_withoutImage_isRejected returns 422 MARKETPLACE_LISTING_NOT_PUBLISHABLE with an images violation and leaves the listing DRAFT."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-043": {
+      "status": "pass",
+      "evidence": [
+        "authorization_requiresOwnerAndSellerRole verifies non-owner and admin edits, publishes and archives return 403 MARKETPLACE_NOT_OWNER; a USER without SELLER receives 403 MARKETPLACE_FORBIDDEN."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-044": {
+      "status": "pass",
+      "evidence": [
+        "update_staleVersion_isRejected returns 409 MARKETPLACE_VERSION_CONFLICT and leaves the stored title unchanged."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-045": {
+      "status": "pass",
+      "evidence": [
+        "createDraft_validatesPricesAndAuctionWindow covers zero price, fixed price above 1,000,000.00 EUR, reserve below start, reserve above 1,000,000.00 EUR, buy-now below start+increment, buy-now above 1,000,000.00 EUR, start+increment above the cap, invalid increments and a 31-day window; every case asserts the documented 400 code and no row.",
+        "publish_pastAuctionWindow_isRejected creates an auction with a one-hour-plus-one-second window, lets it expire, and verifies publish returns 400 MARKETPLACE_INVALID_AUCTION_WINDOW with the listing still DRAFT."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-046": {
+      "status": "pass",
+      "evidence": [
+        "archiveAndDelete_followStateRules archives ACTIVE, lists it as ARCHIVED, rejects republish with 409 and rejects deleting an archived listing."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-047": {
+      "status": "pass",
+      "evidence": [
+        "media_validationAndStorage rejects SVG, spoofed magic bytes, 399px and 6MiB uploads with the documented codes and confirms no media row is written."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-048": {
+      "status": "pass",
+      "evidence": [
+        "activeEdit_writesOneRevision verifies one revision for a content edit. activeImageEdits_writeRevisions verifies one revision each for image attach, reorder and removal on an ACTIVE listing, with the previous image snapshot and changed_by actor."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-049": {
+      "status": "pass",
+      "evidence": [
+        "Playwright desktop and mobile workspace/editor tests assert headings, fields, counters, sticky actions, no horizontal overflow and no serious axe findings. The multi-image test now runs axe with attached images and the Make primary accessible name includes the visible text. Screenshots cover desktop and mobile workspace, editor, upload, multi-image, validation, conflict and prerequisite states."
+      ],
+      "tests": [
+        "frontend/e2e/listings.spec.ts"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log",
+        "development/reports/FEAT-005/native-attempt-0001/checks/frontend-browser.log"
+      ]
+    },
+    "AC-050": {
+      "status": "pass",
+      "evidence": [
+        "Playwright tests cover the missing-image prerequisite, invalid price/window summaries, focus and preserved values, disabled publish during the request, and the stale-version reload path. The version conflict now renders one warning alert with the reload action, and the missing-image copy is sentence case."
+      ],
+      "tests": [
+        "frontend/e2e/listings.spec.ts"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log",
+        "development/reports/FEAT-005/native-attempt-0001/checks/frontend-browser.log"
+      ]
+    },
+    "AC-051": {
+      "status": "pass",
+      "evidence": [
+        "authorization_requiresOwnerAndSellerRole verifies create, edit, publish and archive return 403 for a USER without SELLER and no listing row is written."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-052": {
+      "status": "pass",
+      "evidence": [
+        "images_enforceLimitsOrderAndPrimary attaches eight images, reorders, changes primary, rejects the ninth with MARKETPLACE_IMAGE_LIMIT_EXCEEDED and verifies saved order and one primary."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-165": {
+      "status": "pass",
+      "evidence": [
+        "sellerListAndForeignRead verifies status filtering, pagination shape, foreign manage read 404, invalid filter 400 and anonymous categories containing Electronics."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-177": {
+      "status": "pass",
+      "evidence": [
+        "archiveAndDelete_followStateRules deletes a DRAFT with 204 and rejects deleting an ACTIVE/ARCHIVED listing with 409."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-178": {
+      "status": "pass",
+      "evidence": [
+        "Feature005RateLimitIntegrationTest uploads once, receives 429 MARKETPLACE_RATE_LIMITED with Retry-After on the second upload, and confirms no extra media row or file; UploadRateLimiterTest covers the rolling-hour window."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005RateLimitIntegrationTest.java",
+        "backend/src/test/java/com/marketplace/selling/UploadRateLimiterTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-179": {
+      "status": "pass",
+      "evidence": [
+        "archive_isBlockedByActiveOrder inserts AWAITING_PAYMENT, receives 409 MARKETPLACE_LISTING_HAS_ACTIVE_ORDER, then archives after cancellation."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-203": {
+      "status": "pass",
+      "evidence": [
+        "publish_requiresAndAttachesImage uploads a valid PNG, verifies 201 READY with server mediaId/path, unattached media returns 401, and the object becomes readable after attach. media_validationAndStorage also accepts a valid JPEG."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-209": {
+      "status": "pass",
+      "evidence": [
+        "createDraft_rejectsInvalidContentFields covers a 121-character title, a 4001-character description, a missing category, an invalid category, an invalid condition and an invalid sale mode, asserting 400 MARKETPLACE_VALIDATION_FAILED and no row written."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-210": {
+      "status": "pass",
+      "evidence": [
+        "createDraft_validatesPricesAndAuctionWindow covers reserve below start, buy-now below start+increment only, buy-now below reserve, increment above 100000, a window below one hour and a window beyond 30 days with the documented codes and no row written.",
+        "publish_pastAuctionWindow_isRejected verifies the publish-time window check returns 400 MARKETPLACE_INVALID_AUCTION_WINDOW and does not change the draft."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-211": {
+      "status": "pass",
+      "evidence": [
+        "media_validationAndStorage verifies 399px rejection, 6001x6000 rejection, spoofed magic bytes rejection, valid WebP and JPEG acceptance, and a traversal filename producing only a server-generated path."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-212": {
+      "status": "pass",
+      "evidence": [
+        "mediaCollectorAndDraftDeletion_removeFiles runs the collector over a 25-hour-old unattached upload, deletes a draft and verifies its attached media row and file are removed, retains foreign attached media, and verifies a detached image is removed immediately and stays gone after the next run."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    },
+    "AC-213": {
+      "status": "pass",
+      "evidence": [
+        "auctionTerms_lockAfterFirstBid switches a draft to AUCTION, back to FIXED_PRICE (auction row cleared), back to AUCTION, then sets bid_count and verifies a fixed-price update returns 409 MARKETPLACE_AUCTION_TERMS_LOCKED with the mode and terms unchanged."
+      ],
+      "tests": [
+        "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java"
+      ],
+      "logs": [
+        "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "frontend-lint",
+      "status": "pass",
+      "evidence": "npm --prefix frontend run lint exit 0"
+    },
+    {
+      "id": "backend-tests",
+      "status": "pass",
+      "evidence": "mvn -B -f backend/pom.xml test -Dgroups=feature-005 exit 0; 19 tests passed"
+    },
+    {
+      "id": "frontend-tests",
+      "status": "pass",
+      "evidence": "npm --prefix frontend run test -- --run src/features/listings exit 0; 11 tests passed across 2 files (approved check scope). Full frontend suite separately passed 149 tests across 18 files."
+    },
+    {
+      "id": "frontend-typecheck",
+      "status": "pass",
+      "evidence": "tsc --noEmit exit 0"
+    },
+    {
+      "id": "backend-deps",
+      "status": "pass",
+      "evidence": "mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7 exit 0 against the populated NVD cache; no dependency at or above CVSS 7 (see checks/backend-deps.log)."
+    },
+    {
+      "id": "backend-static",
+      "status": "pass",
+      "evidence": "mvn -B -f backend/pom.xml verify -DskipTests exit 0; Checkstyle 0 violations, PMD, SpotBugs and dependency-check gate pass."
+    },
+    {
+      "id": "backend-regression",
+      "status": "pass",
+      "evidence": "mvn -B -f backend/pom.xml test -Dgroups=regression exit 0; 46 tests passed"
+    },
+    {
+      "id": "frontend-deps",
+      "status": "pass",
+      "evidence": "npm audit --audit-level=high exit 0; 0 vulnerabilities"
+    },
+    {
+      "id": "frontend-build",
+      "status": "pass",
+      "evidence": "vite build exit 0"
+    },
+    {
+      "id": "frontend-browser",
+      "status": "pass",
+      "evidence": "npm --prefix frontend run test:e2e exit 0; 35 tests passed including axe on the multi-image editor and the listing conflict/validation scenarios"
+    }
+  ],
+  "residual_risks": [
+    "Fresh independent code, QA and UX reviews must pass on candidate 4e32078 before completion.",
+    "Playwright listing scenarios mock the API; they verify UI and accessibility behavior, not a live backend deployment.",
+    "The NVD cache was populated without an API key; two upstream CVEs failed to import because their reference URLs exceed the dependency-check URL column, but the approved check completed successfully."
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "feature_id": "FEAT-005",
+  "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
+  "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
+  "checks": [
+    {
+      "id": "frontend-lint",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-lint.log"
+    },
+    {
+      "id": "backend-tests",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+    },
+    {
+      "id": "frontend-tests",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-tests.log"
+    },
+    {
+      "id": "frontend-typecheck",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-typecheck.log"
+    },
+    {
+      "id": "backend-deps",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-deps.log"
+    },
+    {
+      "id": "backend-static",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-static.log"
+    },
+    {
+      "id": "backend-regression",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-regression.log"
+    },
+    {
+      "id": "frontend-deps",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-deps.log"
+    },
+    {
+      "id": "frontend-build",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-build.log"
+    },
+    {
+      "id": "frontend-browser",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-browser.log"
+    }
+  ]
+}
