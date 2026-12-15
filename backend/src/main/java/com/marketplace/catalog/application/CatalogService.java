@@ -106,8 +106,8 @@ public class CatalogService {
                 || row.buyNowPrice() != null);
         return Result.ok(new CatalogViews.DetailView(row.id(), row.title(), row.description(), row.condition(),
                 row.status(), row.saleMode(), row.price(), currentBid(row), row.bidCount(), row.endsAt(),
-                remaining(row.endsAt(), now), row.publishedAt(), null, 0, reserveMet(row), seller(row),
-                category(row), images, auction(row), List.of(), canBid, canBuyNow));
+                remaining(row.endsAt(), now), row.publishedAt(), rating(row), ratingCount(row), reserveMet(row),
+                seller(row), category(row), images, auction(row), List.of(), canBid, canBuyNow));
     }
 
     private Parsed parse(String keyword, String category, String saleMode, String minPrice, String maxPrice,
@@ -181,7 +181,7 @@ public class CatalogService {
     private CatalogViews.CardView card(CatalogListing row, Instant now) {
         return new CatalogViews.CardView(row.id(), row.title(), primaryImage(row), row.saleMode(),
                 row.price(), currentBid(row), row.bidCount(), row.endsAt(), remaining(row.endsAt(), now),
-                row.publishedAt(), null, 0, reserveMet(row), seller(row), category(row));
+                row.publishedAt(), rating(row), ratingCount(row), reserveMet(row), seller(row), category(row));
     }
 
     private static Money currentBid(CatalogListing row) {
@@ -197,6 +197,15 @@ public class CatalogService {
         }
         return row.currentPrice() != null
                 && row.currentPrice().amountMinor() >= row.reservePrice().amountMinor();
+    }
+
+    private static CatalogViews.RatingView rating(CatalogListing row) {
+        return row.ratingCount() == 0 || row.ratingAverage() == null ? null
+                : new CatalogViews.RatingView(row.ratingAverage(), row.ratingCount());
+    }
+
+    private static int ratingCount(CatalogListing row) {
+        return row.ratingCount();
     }
 
     private static Long remaining(Instant endsAt, Instant now) {

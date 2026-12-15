@@ -28,7 +28,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -48,7 +47,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  */
 @Component
 @ConditionalOnProperty(prefix = "marketplace.idempotency", name = "enabled", havingValue = "true")
-@Order(Ordered.HIGHEST_PRECEDENCE + 20)
+@Order(-90)
 public class IdempotencyFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "Idempotency-Key";

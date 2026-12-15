@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { AppLink } from '../../components/ui/AppLink';
 import { Button } from '../../components/ui/Button';
@@ -10,6 +10,7 @@ import { formatMoneyMinor, isApiError } from '../../lib/errors';
 import { catalogApi } from '../catalog/catalogApi';
 import type { CatalogDetail } from '../catalog/catalogTypes';
 import { ImageGallery } from '../catalog/ImageGallery';
+import { ordersApi } from '../orders/ordersApi';
 
 const CONDITION_LABELS: Record<string, string> = {
   NEW: 'New',
@@ -75,11 +76,14 @@ function SellerPanel({ detail }: { detail: CatalogDetail }) {
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const navigate = useNavigate();
   const [detail, setDetail] = useState<CatalogDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
+  const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState<unknown>(null);
 
   useEffect(() => {
     if (!id) {
@@ -151,6 +155,22 @@ export function ListingDetailPage() {
   const returnTo = `${location.pathname}${location.search}`;
   const statusLabel = detail.status === 'SOLD' ? 'Sold' : detail.status === 'EXPIRED' ? 'Expired' : null;
 
+  async function buyNow() {
+    if (!detail) {
+      return;
+    }
+    setBuying(true);
+    setBuyError(null);
+    try {
+      const order = await ordersApi.create(detail.id);
+      navigate(`/orders/${order.id}`);
+    } catch (reason: unknown) {
+      setBuyError(reason);
+    } finally {
+      setBuying(false);
+    }
+  }
+
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -168,6 +188,18 @@ export function ListingDetailPage() {
         <div className="space-y-4">
           <p className="text-sm text-text-muted">{detail.category.name}</p>
           <h1>{detail.title}</h1>
+          {detail.rating ? (
+            <p
+              className="text-sm text-text-muted"
+              aria-label={`Rated ${detail.rating.average.toFixed(1)} out of 5 from ${detail.rating.count} ${
+                detail.rating.count === 1 ? 'rating' : 'ratings'
+              }`}
+            >
+              <span aria-hidden="true">★</span> {detail.rating.average.toFixed(1)} ({detail.rating.count})
+            </p>
+          ) : (
+            <p className="text-sm text-text-muted">No ratings yet</p>
+          )}
           <div className="rounded-md border border-border bg-surface p-4">
             {detail.saleMode === 'AUCTION' ? (
               <>
@@ -204,6 +236,19 @@ export function ListingDetailPage() {
               <dd className="text-text-muted">{formatDate(detail.postedAt) ?? '—'}</dd>
             </div>
           </dl>
+
+          {detail.canBuyNow && isAuthenticated && user?.id !== detail.seller.id ? (
+            <div className="space-y-2">
+              <Button onClick={() => void buyNow()} busy={buying}>
+                Buy now
+              </Button>
+              {buyError ? (
+                <Alert variant="danger" title="Could not start the order">
+                  {isApiError(buyError) ? buyError.message : 'Try again.'}
+                </Alert>
+              ) : null}
+            </div>
+          ) : null}
 
           {!isAuthenticated ? (
             <Alert variant="info" title="Sign in to bid or buy">

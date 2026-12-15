@@ -68,9 +68,9 @@ marketplace:
   http:
     max-body-bytes: ${HTTP_MAX_BODY_BYTES:10485760}
   idempotency:
-    enabled: ${IDEMPOTENCY_ENABLED:false}
+    enabled: ${IDEMPOTENCY_ENABLED:true}
     # Comma-separated Ant patterns that require Idempotency-Key (RULE-105). Empty enforces nothing.
-    paths: ${IDEMPOTENCY_PATHS:}
+    paths: ${IDEMPOTENCY_PATHS:/api/v1/orders,/api/v1/orders/*/payment}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:false}
     requests-per-minute: ${RATE_LIMIT_PER_MINUTE:120}

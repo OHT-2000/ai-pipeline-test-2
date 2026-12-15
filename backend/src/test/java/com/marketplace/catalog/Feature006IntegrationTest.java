@@ -41,8 +41,7 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        jdbc.update("DELETE FROM listing");
-        jdbc.update("DELETE FROM media_upload");
+        jdbc.execute("TRUNCATE TABLE ledger_entry, payment, order_rating, marketplace_order, listing, media_upload CASCADE");
         http = new HttpTestClient(port);
         category = jdbc.queryForObject("SELECT id FROM category WHERE slug = 'electronics'", UUID.class);
     }

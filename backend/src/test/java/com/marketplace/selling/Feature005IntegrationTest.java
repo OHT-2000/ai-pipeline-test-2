@@ -603,6 +603,7 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
     @DisplayName("AC-179: an active order blocks archive until it is cancelled")
     void archive_isBlockedByActiveOrder() {
         Registered seller = register("order-seller");
+        Registered buyer = register("order-buyer");
         String category = categoryId();
         String id = createActive(seller.token(), "Order camera", category, 0).id();
         jdbc.execute("""
@@ -613,8 +614,12 @@ class Feature005IntegrationTest extends AbstractIntegrationTest {
                 )
                 """);
         UUID orderId = UUID.randomUUID();
-        jdbc.update("INSERT INTO marketplace_order (id, listing_id, status) VALUES (?, ?::uuid, 'AWAITING_PAYMENT')",
-                orderId, id);
+        jdbc.update("""
+                INSERT INTO marketplace_order (id, listing_id, buyer_id, seller_id, origin, sale_mode,
+                    item_price_minor, fee_minor, total_minor, payment_due_at, created_at, updated_at, status)
+                VALUES (?, ?::uuid, ?::uuid, ?::uuid, 'BUY_NOW', 'FIXED_PRICE', 100, 0, 100,
+                    now() + interval '2 days', now(), now(), 'AWAITING_PAYMENT')
+                """, orderId, id, buyer.id(), seller.id());
 
         Response blocked = post("/api/v1/listings/" + id + "/archive", Map.of("version", 1), seller.token());
         assertThat(blocked.status()).isEqualTo(409);
