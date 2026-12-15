@@ -21,11 +21,22 @@
       <Class name="com.marketplace.access.infrastructure.AdminBootstrap"/>
       <Class name="com.marketplace.access.infrastructure.JdbcAccessRepository"/>
       <Class name="com.marketplace.identity.application.RoleCache"/>
+      <Class name="com.marketplace.selling.api.CategoryController"/>
+      <Class name="com.marketplace.selling.api.ListingController"/>
+      <Class name="com.marketplace.selling.api.MediaController"/>
+      <Class name="com.marketplace.selling.application.ListingService"/>
+      <Class name="com.marketplace.selling.application.MediaCollector"/>
+      <Class name="com.marketplace.selling.application.MediaService"/>
+      <Class name="com.marketplace.selling.infrastructure.JdbcSellingRepository"/>
     </Or>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
   <Match>
     <Class name="com.marketplace.access.infrastructure.JdbcAccessRepository"/>
+    <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+  </Match>
+  <Match>
+    <Class name="com.marketplace.selling.infrastructure.JdbcSellingRepository"/>
     <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
   </Match>
 </FindBugsFilter>

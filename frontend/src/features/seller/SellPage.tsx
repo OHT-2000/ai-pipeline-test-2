@@ -1,10 +1,5 @@
-import { PlaceholderPage } from '../../components/pages/PlaceholderPage';
+import { SellerListingsPage } from '../listings/SellerListingsPage';
 
 export function SellPage() {
-  return (
-    <PlaceholderPage
-      title="Seller workspace"
-      description="Your listings and the listing editor arrive with the seller feature. This page is a shell placeholder."
-    />
-  );
+  return <SellerListingsPage />;
 }

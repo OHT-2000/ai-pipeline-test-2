@@ -6,6 +6,7 @@ import { RouteErrorPage } from '../components/feedback/RouteErrorPage';
 import { HomePage } from '../features/home/HomePage';
 import { CatalogPage } from '../features/catalog/CatalogPage';
 import { ListingDetailPage } from '../features/listings/ListingDetailPage';
+import { ListingEditorPage } from '../features/listings/ListingEditorPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
@@ -72,10 +73,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'sell/new',
               element: (
                 <RequireRole role="SELLER">
-                  {placeholder(
-                    'Create a listing',
-                    'The listing editor arrives with the seller feature. This page is a shell placeholder.',
-                  )}
+                  <ListingEditorPage />
                 </RequireRole>
               ),
             },
@@ -83,10 +81,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'sell/:id/edit',
               element: (
                 <RequireRole role="SELLER">
-                  {placeholder(
-                    'Edit a listing',
-                    'The listing editor arrives with the seller feature. This page is a shell placeholder.',
-                  )}
+                  <ListingEditorPage />
                 </RequireRole>
               ),
             },
