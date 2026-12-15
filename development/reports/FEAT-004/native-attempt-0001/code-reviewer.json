@@ -1,0 +1,124 @@
+{
+  "feature_id": "FEAT-004",
+  "reviewer": "code-reviewer",
+  "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+  "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+  "verdict": "fail",
+  "summary": "Reviewed the full 8e1336e..0962bb8 diff plus the FEAT-004 evidence logs. Authorization boundaries, role-cache invalidation, self-role-change, last-active-admin protection, audit immutability and category-in-use rules are implemented and covered by passing checks. One material defect blocks pass: V003 creates the category table even though the frozen migration plan assigns category (DB-007) to V004/FEAT-005, which will collide when FEAT-005 applies. Several minor issues are also recorded.",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "AdminUserService.grant/revoke enforce idempotency (hasRole check), self-change (actor.id==targetId -> MARKETPLACE_SELF_ROLE_CHANGE), ADMIN-only role parsing via AdminRole.from, and last-active-admin locking via AccessRepository.lockActiveAdmins(); category CRUD validates slug/name/sortOrder and blocks delete when categoryHasListings() is true. AC-030/032/033/035/173/174/176/207/208 behaviour matches the implementation and the passing backend-tests.log. Minor caveats recorded as CR-004 and CR-006 do not break the invariants."
+    },
+    {
+      "id": "architecture",
+      "status": "fail",
+      "evidence": "backend/src/main/resources/db/migration/V003__access_control.sql:6 creates the `category` table, but specifications/database.md:141-142 scopes V003 (FEAT-004) to 'access-control indexes on user_role' and assigns 'category (+ seed)' to V004/FEAT-005, and specifications/features/FEAT-004.md \u00a76 likewise describes V003 as indexes only. FEAT-005.md:132 states V004__selling.sql creates `category` (DB-007). This is a cross-feature migration/ownership deviation (CR-001). Layering (access.api/application/domain/infrastructure, identity @NamedInterface) and ADR-004 per-request role resolution are otherwise consistent."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "All admin endpoints are server-side gated by SecurityConfiguration.java:45 `.requestMatchers(\"/api/v1/admin/**\").hasRole(\"ADMIN\")`, which precedes the authenticated catch-all (line 60); JWT role claims are informational only and JwtAuthenticationFilter rebuilds authorities from the DB-backed RoleCache. Request records are narrow (RoleChange/CategoryCreate/CategoryUpdate) so no mass assignment; audit metadata is built from enum/validated slug values; audit_log is append-only via V001 triggers; no secrets or sensitive logging observed. Non-admin 403 is proven by AC-030/032/174 tests."
+    },
+    {
+      "id": "data_integrity",
+      "status": "fail",
+      "evidence": "Audit immutability holds (V001 reject_mutation triggers; AC-035 test asserts UPDATE/DELETE raise DataAccessException) and the last-active-admin invariant holds under locking. However the migration collision in CR-001 is a material migration/ownership defect, and the duplicate-slug check-then-insert in AdminCategoryService.java:69-73 has no DataIntegrityViolationException mapping, so a concurrent duplicate insert would surface as 500 instead of 409 MARKETPLACE_CATEGORY_EXISTS (CR-002)."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "User listing is a single paged SQL query with array_agg plus a separate count (JdbcAccessRepository.findUsers/countUsers, LIMIT/OFFSET) and the UI debounces search 300ms; no N+1 observed. Minor: RoleCache uses an unbounded ConcurrentHashMap whose stale entries are never evicted (RoleCache.java:26,53), a bounded memory leak (CR-003)."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Clear module/package separation, immutable records with Javadoc, use-case methods with explicit error codes, and no dead placeholders. Minor: backend/config/spotbugs/exclude.xml suppresses VA_FORMAT_STRING_USES_NEWLINE for JdbcAccessRepository instead of fixing it, and the role set is duplicated between AdminUserService.ROLES, AdminRole and the DB CHECK (CR-007)."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "backend-tests.log shows 10 feature-004 tests pass (0 failures/errors); frontend-tests.log shows 8 vitest tests across admin-users/admin-categories/admin-overview; frontend-browser.log shows 6 admin Playwright scenarios plus existing suites (27 passed) with axe/overflow checks; backend-regression.log shows 28 tests pass. Tests assert negative paths (403/400/409), idempotency, immutability and audit row counts. Caveat: AC-034's 409 is only exercised by calling AdminUserService.revoke with a synthetic, unauthenticated CurrentUser, not through the HTTP contract (CR-004)."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "FEAT-003 regression suite (18 tests) and FEAT-004 (10 tests) pass in backend-regression.log. JwtAuthenticationFilter now resolves roles via RoleCache (60s) instead of per-request DB reads, but FEAT-003 tests remain green and the cache is invalidated on grant/revoke. No existing tests were deleted or weakened and the candidate diff touches no specifications, plan or development-state files. The only extra behaviour change is the moderation matcher (CR-005)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "location": "backend/src/main/resources/db/migration/V003__access_control.sql:6 (CREATE TABLE category); specifications/database.md:142; specifications/features/FEAT-005.md:132",
+      "evidence": "V003__access_control.sql:6-18 creates `category` (plus idx_category_order and category_has_listings). The approved migration plan states `V003 | FEAT-004 | access-control indexes on user_role` and `V004 | FEAT-005 | category (+ seed), listing, ...` (specifications/database.md:141-142), DB-007 lists category owner as FEAT-005, FEAT-004.md \u00a76 describes V003 as indexes on user_role only, and FEAT-005.md:132 says `V004__selling.sql`: `category` (DB-007, seeded). The coder report does not mention this deviation.",
+      "impact": "When FEAT-005 later applies V004__selling.sql with CREATE TABLE category, Flyway will fail because the relation already exists, blocking that feature and its seed; schema ownership for DB-007 is contradicted without a change request, so the frozen baseline and the actual schema diverge.",
+      "remediation": "Raise a change request to the DB expert/PM before acceptance: either (a) formally move category creation into V003/FEAT-004 and revise FEAT-005 V004 to not recreate it (documenting the DB-007 owner change), or (b) keep category in V004 and make FEAT-004 depend on FEAT-005 for the table. Do not pre-empt another feature's frozen migration without owner approval."
+    },
+    {
+      "id": "CR-002",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/access/application/AdminCategoryService.java:69-73; backend/src/main/java/com/marketplace/platform/infrastructure/web/GlobalExceptionHandler.java",
+      "evidence": "create() does `if (repository.categorySlugExists(...)) return 409; ... insertCategory(...)` (check-then-insert). There is no DataIntegrityViolationException handler in GlobalExceptionHandler, so a concurrent insert that wins the race after the check hits the UNIQUE(slug) constraint and falls through to handleUnexpected -> 500 MARKETPLACE_INTERNAL_ERROR. The coder's own residual_risks acknowledges this.",
+      "impact": "AC-173 requires a duplicate slug to return 409 MARKETPLACE_CATEGORY_EXISTS; under concurrency the caller gets 500 and the frontend shows a generic error.",
+      "remediation": "Map DataIntegrityViolationException on category slug to 409 MARKETPLACE_CATEGORY_EXISTS, or use INSERT ... ON CONFLICT (slug) DO NOTHING/RETURNING and translate the empty result to 409."
+    },
+    {
+      "id": "CR-003",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/identity/application/RoleCache.java:26,53,62-63",
+      "evidence": "entries is a plain ConcurrentHashMap<UUID,Entry>; effectiveRoles() inserts an entry on every cache miss and only invalidate() removes it. Expired entries are never purged, so the map grows with the number of distinct authenticated users and keeps stale role lists in memory indefinitely.",
+      "impact": "Unbounded memory growth over the process lifetime (more visible with many accounts); stale entries still require a fresh DB read only after expiry, but old entries remain resident.",
+      "remediation": "Use a bounded/expiring cache (e.g., Caffeine with maximumSize and expireAfterWrite(TTL)) or evict expired entries during access; keep the existing invalidate() hook."
+    },
+    {
+      "id": "CR-004",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java:145-153; backend/src/main/java/com/marketplace/access/application/AdminUserService.java:123-141",
+      "evidence": "lastAdmin_cannotBeRevoked calls adminUsers.revoke() directly with `new CurrentUser(...)` constructed in the test rather than an authenticated HTTP request. In revoke(), the self-change check (line 123) runs before the last-admin check (line 137); because the caller is always an active ADMIN and target != actor implies at least two active admins, the 409 MARKETPLACE_LAST_ADMIN branch is not deterministically reachable through the public API (only via a concurrent-revoke race).",
+      "impact": "The HTTP contract for AC-034 (409 on last-admin revoke) and the frontend 409 handling are not proven end-to-end; QA should confirm the intended precedence between AC-033 (self-change 403) and AC-034 (409).",
+      "remediation": "Add an HTTP-level regression that deterministically reaches the last-admin guard (e.g., documented concurrency test), or reconcile AC-033/AC-034 precedence in the specification and adjust the guard ordering accordingly; keep the service-level test as a unit test."
+    },
+    {
+      "id": "CR-005",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/identity/infrastructure/SecurityConfiguration.java:46",
+      "evidence": "The candidate adds `.requestMatchers(\"/api/v1/moderation/**\").hasAnyRole(\"MODERATOR\", \"ADMIN\")` and removes moderation from the authenticated list, changing authorization for a surface owned by FEAT-010. FEAT-004.md \u00a77 scopes moderation work to 'frontend/src/features/moderation/ (route guard only)'.",
+      "impact": "Changes existing authorization behaviour for a not-yet-implemented feature and may conflict with FEAT-010's own security design; the change is outside FEAT-004's stated backend scope.",
+      "remediation": "Revert the moderation matcher to the prior authenticated rule (or confirm FEAT-010 ownership and record the change in the approved plan) so FEAT-004 does not pre-empt FEAT-010."
+    },
+    {
+      "id": "CR-006",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/access/application/AdminUserService.java:87-93,122-128",
+      "evidence": "Both grant() and revoke() evaluate the self-change check before validating the role. If an admin targets themselves with USER or SELLER, the response is 403 MARKETPLACE_SELF_ROLE_CHANGE rather than 400 MARKETPLACE_INVALID_ROLE required by AC-176.",
+      "impact": "Edge-case response code differs from the documented role-validation contract for self-targeted requests; AC-176 tests only use a different target, so this is not covered.",
+      "remediation": "Validate the requested role first, then apply the self-change guard (or explicitly document the precedence in the feature spec and add a test)."
+    },
+    {
+      "id": "CR-007",
+      "severity": "suggestion",
+      "location": "backend/config/spotbugs/exclude.xml",
+      "evidence": "The candidate suppresses VA_FORMAT_STRING_USES_NEWLINE for JdbcAccessRepository and adds EI_EXPOSE_REP2 entries for the new Spring beans rather than addressing the underlying warnings.",
+      "impact": "Suppressions hide static-analysis signal and can mask future issues; acceptable for Spring beans but the format-string warning deserves a real fix.",
+      "remediation": "Fix the format-string usage (use a constant or String.format with explicit newlines) and keep only the unavoidable framework suppressions."
+    },
+    {
+      "id": "CR-008",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/access/application/AdminUserService.java (grant/revoke), AdminCategoryService.java",
+      "evidence": "Use-case methods trust the supplied CurrentUser and never assert ADMIN themselves; ADMIN enforcement lives solely in the URL matcher. The AC-034 test demonstrates that a hand-built principal can invoke a privileged operation.",
+      "impact": "No current bypass (no other caller exists), but the lack of defense-in-depth means a future controller or internal caller could invoke privileged logic without re-checking the capability.",
+      "remediation": "Add `@PreAuthorize(\"hasRole('ADMIN')\")` on the service/use-case methods (method security is now enabled) or assert actor roles at the use-case boundary."
+    },
+    {
+      "id": "CR-009",
+      "severity": "suggestion",
+      "location": "development/reports/FEAT-004/native-attempt-0001/checks/*.log",
+      "evidence": "The check logs were produced under `/workspace/project/ai-pipeline-test/...` while this workspace is `/workspace/project/ai-pipeline-test-2`; the candidate fingerprint e4860f73... does reproduce from the candidate commit, and test names/counts match the committed tests.",
+      "impact": "Provenance is plausible but the logs were not generated in this exact checkout; a strict reviewer should confirm they came from the reviewed candidate.",
+      "remediation": "Coordinator should record the workspace/candidate provenance (or regenerate logs from this checkout) so evidence is unambiguously bound to the candidate."
+    }
+  ]
+}

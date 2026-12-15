@@ -1,0 +1,194 @@
+{
+  "feature_id": "FEAT-004",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+  "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-038",
+      "status": "pass",
+      "evidence": "Real Playwright suite passed 27/27, then an independent Chromium session rendered /admin/users at 1280x800 and 360x800. Desktop showed the caption/scope table with Email, Display name, Roles, Status, Last login and Actions, plus search, role/status filters and pagination. At 360 the table was replaced by cards showing the same data and text role badges (USER, SELLER, ADMIN); document.scrollWidth equaled clientWidth (360). Keyboard test: focused 'Edit roles for Bob Seller', pressed Enter, Tab cycled Grant moderator -> Grant admin -> Close dialog with a visible 2px solid rgb(15,118,110) focus ring, Escape closed the dialog and focus returned to the trigger. Axe (wcag2a/wcag2aa/wcag21a/wcag21aa/wcag22aa) reported zero serious or critical violations on the desktop list, self role editor, mobile role editor and last-admin error state. A USER+SELLER session on /admin/users and /admin/categories rendered h1 'No access', zero fixture user/category text and zero /api/v1/admin requests."
+    },
+    {
+      "id": "AC-039",
+      "status": "pass",
+      "evidence": "403, 404 and 409 MARKETPLACE_LAST_ADMIN responses each rendered the mapped safe copy in a role=alert ('You do not have permission to do that.', 'This page or listing is not available.', 'The last admin cannot be removed.'); the focused element was the tabindex=-1 wrapper containing the alert. Role badges were preserved (USER/SELLER for 403 and 404; USER/SELLER/ADMIN for 409). While a grant request was pending the grant button was disabled, preventing duplicate submission. A successful moderator grant showed the MODERATOR badge and a polite role=status announcement 'moderator granted.'; axe reported zero serious/critical violations in the last-admin error state. A separate minor finding UX-001 records that a previous success line remains visible if a later action errors; the required mapped error, preserved role state, focus movement and duplicate-submit prevention were all observed."
+    },
+    {
+      "id": "AC-175",
+      "status": "pass",
+      "evidence": "Desktop and 360px renders of /admin and /admin/categories were inspected. /admin showed links to Users, Categories, Banners, Metrics, Audit log and Privacy requests as six cards at desktop and a stacked list at mobile. /admin/categories showed Name, Slug, Sort order, Active and Actions in a desktop table and cards at 360; opening Edit Furniture showed the editor with Slug, Name, Sort order and an Active checkbox (checked for Furniture), plus Save and Delete. document.scrollWidth equaled clientWidth at both 1280 and 360. Axe reported zero serious/critical violations on overview desktop/mobile, categories desktop/mobile and category editor desktop/mobile. A USER+SELLER session rendered h1 'No access' with no category data."
+    }
+  ],
+  "checks": [
+    {
+      "id": "visual",
+      "status": "pass",
+      "evidence": "Inspected the actual regenerated PNGs: admin user table and mobile cards, role editor self state, successful moderator grant, 403/404/409 role-editor errors, admin overview desktop/mobile, category table and mobile cards, category editor desktop/mobile and no-access desktop/mobile. Hierarchy, spacing, text role badges, status text, dialog layout and destructive-action emphasis were readable and consistent with the approved dense admin pattern."
+    },
+    {
+      "id": "responsive",
+      "status": "pass",
+      "evidence": "At 1280x800 document.scrollWidth == clientWidth (1280) for overview, users and categories; at 360x800 scrollWidth == clientWidth (360) for the same pages. The user and category tables were hidden at 360 and their card lists were visible. The role editor rendered 328px wide inside the 360px viewport and the category editor also fit without clipping or horizontal scrolling."
+    },
+    {
+      "id": "interactions",
+      "status": "pass",
+      "evidence": "Keyboard: Enter opened the role editor from the focused row action, Tab moved through Grant moderator, Grant admin and Close dialog, Escape closed it and focus returned to the trigger. Search, role and status filters, pagination, grant/revoke actions, revoke confirmation, category create/edit fields and the Active checkbox were operable. A successful grant updated the dialog badge and announced 'moderator granted.' through role=status."
+    },
+    {
+      "id": "error_handling",
+      "status": "pass",
+      "evidence": "403, 404 and 409 responses produced the canonical mapped copy in role=alert, retained the current role badges, focused the tabindex=-1 alert wrapper and left the action retryable. A delayed grant response showed the grant button disabled while pending, preventing duplicate submission. Minor UX-001 notes a stale success line after a later error; the required error copy, state preservation, focus and duplicate-submit behavior were present."
+    },
+    {
+      "id": "accessibility",
+      "status": "pass",
+      "evidence": "Axe scans of overview, user list, categories, self role editor, mobile role editor, last-admin error, category editor desktop/mobile and no-access desktop/mobile returned zero serious or critical violations. The tables use captions and th scope; form controls have visible labels; role and status badges carry text; the dialog has a labelled title/description, aria-modal, Escape close and focus return; success uses role=status and errors use role=alert; the focused button showed a 2px solid focus ring. Minor UX-002 notes the 20px-high Active checkbox target."
+    },
+    {
+      "id": "console",
+      "status": "pass",
+      "evidence": "A clean pass over /admin, /admin/users, /admin/categories and the role editor produced no console.error or pageerror entries. The only console.error entries seen in the error-path runs were the browser's expected 'Failed to load resource' messages for the intentionally mocked 403, 404 and 409 responses."
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-users-desktop.png",
+      "viewport": "desktop",
+      "scenario": "ADMIN views /admin/users at 1280x800 with search, role/status filters, table and pagination",
+      "observation": "Table shows Email, Display name, Roles, Status, Last login and Actions; USER/SELLER/ADMIN badges are text; filters and pagination are visible; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-users-mobile.png",
+      "viewport": "mobile",
+      "scenario": "ADMIN views /admin/users at 360x800",
+      "observation": "Desktop table collapses to cards with display name, email, role badges, status and Edit roles action; filters stack; pagination fits; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-role-editor-self-desktop.png",
+      "viewport": "desktop",
+      "scenario": "ADMIN opens their own role editor",
+      "observation": "Dialog titled 'Edit roles for Ada Admin' shows the self-change info alert, both role actions disabled, and the last-admin policy line; no serious/critical axe findings."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-role-editor-mobile.png",
+      "viewport": "mobile",
+      "scenario": "ADMIN opens Bob Seller's role editor at 360x800",
+      "observation": "Dialog fits at 328px wide, shows USER/SELLER/ACTIVE badges and Grant moderator / Grant admin buttons without clipping or horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-role-granted-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Successful moderator grant in the role editor",
+      "observation": "MODERATOR badge appears and the polite role=status line reads 'moderator granted.'; Grant admin remains available."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-role-last-admin-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Revoke admin returns 409 MARKETPLACE_LAST_ADMIN",
+      "observation": "Red 'Role change failed / The last admin cannot be removed.' alert is shown, the ADMIN badge remains, and the alert wrapper receives focus; axe reports no serious/critical violations."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-role-error-403-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Grant moderator returns 403 MARKETPLACE_FORBIDDEN",
+      "observation": "Mapped copy 'You do not have permission to do that.' is shown in role=alert; USER/SELLER badges are unchanged and the alert wrapper is focused."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-role-error-404-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Grant moderator returns 404 MARKETPLACE_NOT_FOUND",
+      "observation": "Mapped copy 'This page or listing is not available.' is shown in role=alert; USER/SELLER badges are unchanged and the alert wrapper is focused."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-role-grant-then-revoke-403-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Successful moderator grant followed by a failed revoke returning 403",
+      "observation": "The red 403 alert and the previous green 'moderator granted.' line are visible together; this is the evidence for minor finding UX-001."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-overview-desktop.png",
+      "viewport": "desktop",
+      "scenario": "ADMIN views /admin at 1280x800",
+      "observation": "Six link cards for Users, Categories, Banners, Metrics, Audit log and Privacy requests; no personal data; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-overview-mobile.png",
+      "viewport": "mobile",
+      "scenario": "ADMIN views /admin at 360x800",
+      "observation": "The six links stack as full-width cards and remain readable; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-categories-desktop.png",
+      "viewport": "desktop",
+      "scenario": "ADMIN views /admin/categories at 1280x800",
+      "observation": "Table shows Name, Slug, Sort order, Active and Actions with New category and Edit actions; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-categories-mobile.png",
+      "viewport": "mobile",
+      "scenario": "ADMIN views /admin/categories at 360x800",
+      "observation": "Categories render as cards with slug, order, Active/Inactive text and Edit actions; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-category-editor-desktop.png",
+      "viewport": "desktop",
+      "scenario": "ADMIN opens Edit Furniture in the category editor",
+      "observation": "Editor shows Slug, Name, Sort order, a checked Active checkbox and Save/Delete actions; axe reports no serious/critical violations."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-category-editor-mobile.png",
+      "viewport": "mobile",
+      "scenario": "ADMIN opens Edit Furniture at 360x800",
+      "observation": "Editor fits inside the viewport with stacked actions and the Active checkbox; no clipping or horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-no-access-desktop.png",
+      "viewport": "desktop",
+      "scenario": "USER+SELLER opens /admin/users",
+      "observation": "No-access page shows h1 'No access' and a Go to home link; no user data or admin API request is rendered."
+    },
+    {
+      "path": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots/ux-admin-no-access-mobile.png",
+      "viewport": "mobile",
+      "scenario": "USER+SELLER opens /admin/users at 360x800",
+      "observation": "No-access page fits at 360px with readable copy and no horizontal overflow."
+    }
+  ],
+  "findings": [
+    {
+      "id": "UX-001",
+      "severity": "minor",
+      "location": "frontend/src/features/admin-users/RoleEditor.tsx:51-56 (change() clears error and pendingRevoke but not announcement; announcement is set at line 65)",
+      "evidence": "After a successful moderator grant, a subsequent revoke returning 403 left both the red 'Role change failed / You do not have permission to do that.' alert and the green 'moderator granted.' role=status line visible in the same dialog. The same coexistence was reproduced after a 409 last-admin error. Evidence screenshot: ux-admin-role-grant-then-revoke-403-desktop.png.",
+      "impact": "The dialog reports a previous success alongside a current failure. The current role badges and the mapped error remain correct, so the risk is confusion about whether the latest privileged action succeeded rather than an incorrect role state.",
+      "remediation": "Clear the success announcement when a new change starts or when an error is set, and add a regression test covering success followed by a 403/404/409 failure."
+    },
+    {
+      "id": "UX-002",
+      "severity": "minor",
+      "location": "frontend/src/features/admin-categories/CategoryEditor.tsx:140-147 (input className h-5 w-5); specifications/ux-ui/accessibility.md:77",
+      "evidence": "At 360x800 the Active checkbox measured 20x20 CSS px and its wrapping label 278x21 CSS px. The approved accessibility standard requires touch targets of at least 24x24 CSS px.",
+      "impact": "The active toggle is harder to hit accurately on touch; the wide label helps horizontally but the target remains below the project's stated minimum height.",
+      "remediation": "Increase the checkbox or label minimum height to at least 24px (preferably 44px on touch) and retest the category editor at 360px."
+    },
+    {
+      "id": "UX-003",
+      "severity": "minor",
+      "location": "frontend/src/components/ui/Button.tsx:30 and frontend/src/features/admin-users/RoleEditor.tsx:139-152",
+      "evidence": "In the self role editor, 'Grant moderator' is disabled but still renders with normal white/dark secondary styling, while 'Revoke admin' visibly fades. Browser inspection confirmed both buttons are disabled.",
+      "impact": "An admin may try to activate a disabled self-change action. The adjacent 'You cannot change your own role' info alert explains the restriction, limiting the impact.",
+      "remediation": "Use a stronger disabled treatment for secondary buttons or replace the disabled action with an explicit not-allowed state."
+    },
+    {
+      "id": "UX-004",
+      "severity": "suggestion",
+      "location": "frontend/src/features/admin-users/RoleEditor.tsx:154-156",
+      "evidence": "The paragraph 'The last admin cannot be removed.' renders whenever the target has ADMIN and there is no error, without knowing whether the target is the last active admin.",
+      "impact": "In a list with multiple admins the policy line can be misread as a statement about the selected user.",
+      "remediation": "Show the line only when the API identifies the target as the last active admin, or reword it as a general policy note."
+    }
+  ]
+}

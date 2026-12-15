@@ -1,0 +1,218 @@
+{
+  "feature_id": "FEAT-004",
+  "reviewer": "qa-reviewer",
+  "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+  "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+  "verdict": "pass",
+  "review_basis": "Independent read-only review of commit 0962bb8 (parent 8e1336e) in an isolated clone. Fingerprint recomputed with pipeline.runner.pipeline.candidate_hash and equals e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4. Reviewed FEAT-004 spec, business rules, architecture/database/API/error contracts, UX specs, the implementation, all tests, checks.json, all 10 check logs/exits and the 8 screenshots. No application code, tests, specs or existing evidence were modified; only this report was written. JDK/Maven/Docker/PostgreSQL are unavailable in this sandbox, so backend checks were not re-run; the committed real check logs were inspected and cross-checked against the candidate sources.",
+  "acceptance": [
+    {
+      "id": "AC-030",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.newUser_hasSellerRoleAndAdminIsForbidden (line 66) registers through POST /api/v1/auth/register, asserts roles contain USER and SELLER, and asserts GET /api/v1/admin/users returns 403 MARKETPLACE_FORBIDDEN. backend-tests.log shows the route /api/v1/admin/users with status 403 and 'Tests run: 10, Failures: 0, Errors: 0'. IdentityService.java:122 adds SELLER during registration; SecurityConfiguration.java:45 protects /api/v1/admin/** with hasRole('ADMIN')."
+    },
+    {
+      "id": "AC-031",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.grantModerator_isEffectiveWithoutRelogin (line 78) reuses the registration token: the test-only probe GET /api/v1/test/moderator-probe annotated @PreAuthorize(\"hasRole('MODERATOR')\") returns 403 before the grant and 200 after POST /api/v1/admin/users/{id}/roles {role:MODERATOR} (200). backend-tests.log records moderator-probe 403 then 200. AdminUserService.java:106 invalidates RoleCache after the grant and JwtAuthenticationFilter.java:89 resolves roles through RoleCache.effectiveRoles, so no re-login is required."
+    },
+    {
+      "id": "AC-032",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.moderator_cannotGrant (line 93) has a MODERATOR call POST /api/v1/admin/users/{id}/roles; the response is 403 MARKETPLACE_FORBIDDEN (backend-tests.log records the 403) and the test asserts zero ADMIN rows in user_role and zero ROLE_GRANTED/ROLE_REVOKED audit_log rows for the target. SecurityConfiguration.java:45 denies non-ADMIN callers before the controller."
+    },
+    {
+      "id": "AC-033",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.selfRoleChange_isForbidden (line 113): the admin DELETE /api/v1/admin/users/{own id}/roles/ADMIN returns 403 MARKETPLACE_SELF_ROLE_CHANGE (log shows the 403), POST of MODERATOR on self returns 403, the ADMIN row count stays 1 and no audit row is written. AdminUserService.java:89 and :124 reject actor.id().equals(targetId) before any write; frontend RoleEditor disables self-change with an explanation (RoleEditor.tsx:103,139,147; UserListPage.test.tsx:101)."
+    },
+    {
+      "id": "AC-034",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.lastAdmin_cannotBeRevoked (line 131) reduces active admins to the target, calls AdminUserService.revoke, observes failure code MARKETPLACE_LAST_ADMIN and asserts the target's ADMIN row remains. ErrorCode.MARKETPLACE_LAST_ADMIN has status 409 and ProblemDetailsFactory.response uses error.status(), so the mapped response is 409. JdbcAccessRepository.lockActiveAdmins (line 111) uses SELECT ... FOR UPDATE OF u to serialise concurrent admin revocations. Caveat recorded in QA-002: the test calls the service directly, so no HTTP 409 appears in backend-tests.log."
+    },
+    {
+      "id": "AC-035",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.roleChanges_writeOneImmutableAuditRow (line 164) grants MODERATOR twice (second is idempotent) and revokes once, then asserts exactly two audit_log rows for the target: ROLE_GRANTED then ROLE_REVOKED, metadata containing MODERATOR, and that direct UPDATE and DELETE of an audit row throw DataAccessException. V001__platform_foundation.sql:54-56 installs reject_mutation triggers on audit_log. backend-tests.log shows 10/10 tests passed."
+    },
+    {
+      "id": "AC-038",
+      "status": "pass",
+      "evidence": "frontend/e2e/admin.spec.ts:94-158 renders /admin/users at 1280x800 and 360x800, asserts the desktop table and the mobile card list, no horizontal overflow (scrollWidth <= clientWidth) and no serious/critical axe violations; frontend-browser.log records the desktop and mobile admin tests passing (27/27 Playwright). UserListPage.test.tsx:42 asserts text role badges; UserListPage.tsx has the search input (line 83), role/status selects (102/119), pagination nav (220-225), table caption and th scope (161-169), and table hidden/cards shown below the tablet breakpoint. The non-admin test (admin.spec.ts:240) sees the 'No access' page with no user or category data. Screenshots admin-users-desktop.png and admin-users-mobile.png show the rendered table and cards. Keyboard clause caveat: QA-001."
+    },
+    {
+      "id": "AC-039",
+      "status": "pass",
+      "evidence": "UserListPage.test.tsx:78 returns 409 MARKETPLACE_LAST_ADMIN and asserts the alert text 'The last admin cannot be removed.', that the ADMIN badge/role state is kept and that focus moves to the alert wrapper (RoleEditor.tsx:40 focus effect, wrapper tabIndex=-1); admin.spec.ts:196 repeats the 409 flow in Chromium and asserts the alert is focused. RoleEditor.tsx:52 guards duplicate submission and 139/147 disable the action buttons while busy/pending; a successful grant announces 'moderator granted.' through role=\"status\" (RoleEditor.tsx:117; admin.spec.ts:175) and shows the new MODERATOR badge. Problem messages come from the canonical safe catalogue (frontend/src/lib/errors.ts messageForCode, MARKETPLACE_LAST_ADMIN => 'The last admin cannot be removed.'). 403/404 branches are code-verified but untested: QA-003."
+    },
+    {
+      "id": "AC-173",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.categories_crudAndInUseRule (line 190): POST /api/v1/admin/categories returns 201; duplicate slug returns 409 MARKETPLACE_CATEGORY_EXISTS; PUT {name,sortOrder,active:false} returns 200 with active=false; DELETE with a listing row returns 409 MARKETPLACE_CATEGORY_IN_USE; DELETE after removal returns 204. backend-tests.log records 201, 409, 200, 409 and 204 on the category routes. CategoryListPage.test.tsx covers create and in-use delete in the UI. AdminCategoryService.create/update/delete implement the same rules (lines 55-135)."
+    },
+    {
+      "id": "AC-174",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.categories_requireAdminAndValidPayload (line 232): a non-admin GET /api/v1/admin/categories returns 403 (log shows the 403); POST {slug:'Bad Slug', name:'', sortOrder:-1} returns 400 MARKETPLACE_VALIDATION_FAILED and the category count is unchanged. SecurityConfiguration.java:45 gates every /api/v1/admin/** request with hasRole('ADMIN'); AdminCategoryService validates slug, name and sortOrder before any insert (lines 60-72)."
+    },
+    {
+      "id": "AC-175",
+      "status": "pass",
+      "evidence": "admin.spec.ts:94-158 renders /admin and /admin/categories at 1280x800 and 360x800 and asserts links to Users, Categories, Banners, Metrics, Audit log and Privacy requests (AdminOverviewPage.tsx LINKS lines 3-10), the category table, no horizontal overflow and no serious/critical axe findings; frontend-browser.log records both viewport tests passing. AdminOverviewPage.test.tsx asserts every link and that no @example.test personal data renders. CategoryEditor.tsx:141-146 provides the active toggle and CategoryListPage.test.tsx opens the category editor. The non-admin /admin/categories check sees 'No access' (admin.spec.ts:240); /admin is guarded by the same RequireRole (routes.tsx:172-176, router.test.tsx). Screenshots admin-overview-desktop/mobile.png and admin-categories-desktop/mobile.png show the rendered screens. Browser exercise of the active toggle is missing: QA-007."
+    },
+    {
+      "id": "AC-176",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.implicitRoles_areRejected (line 247): POST /api/v1/admin/users/{id}/roles with USER and with SELLER both return 400 MARKETPLACE_INVALID_ROLE (backend-tests.log records two 400s on that route) and no ROLE_GRANTED/ROLE_REVOKED audit rows exist for the target. AdminRole.from accepts only MODERATOR and ADMIN (AdminRole.java) and AdminUserService.adminRole (lines 151-158) maps every other value to MARKETPLACE_INVALID_ROLE; the revoke path uses the same guard. Revoke-side coverage caveat: QA-004."
+    },
+    {
+      "id": "AC-207",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.selfRoleChange_isForbidden (line 113) has the admin grant themselves MODERATOR and receives 403 MARKETPLACE_SELF_ROLE_CHANGE, and revoke their own ADMIN and receives 403 MARKETPLACE_SELF_ROLE_CHANGE; the test asserts the ADMIN row is kept and that no audit row exists for the actor. AdminUserService.java:89 (grant) and :124 (revoke) perform the self check before any repository write. The self-grant ADMIN and self-revoke MODERATOR combinations share the identical guard but are not separately exercised: QA-005."
+    },
+    {
+      "id": "AC-208",
+      "status": "pass",
+      "evidence": "Feature004IntegrationTest.userList_filtersAndValidates (line 265): email search returns exactly the matching user; role=MODERATOR returns the moderator; status=ACTIVE returns the user and status=SUSPENDED returns empty; page=0&size=1 returns one item with totalElements>1; role=NOPE returns 400 and status=NOPE returns 400 MARKETPLACE_INVALID_FILTER (backend-tests.log shows five 200 and two 400 on /api/v1/admin/users). AdminUserService.list validates role/status/page/size (lines 49-60) and JdbcAccessRepository.where applies ILIKE to email and display_name plus role/status predicates. The non-admin 403 is observed in the AC-030 test. Display-name search and the invalid-role code assertion are missing: QA-006."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "minor",
+      "location": "frontend/e2e/admin.spec.ts:160-173",
+      "evidence": "The test named 'role editor is keyboard operable and explains self-change' only calls page.getByRole('button', ...).click(), asserts the self-change message/disabled button and runs axe; there is no keyboard.press/Tab/Enter/Escape sequence and no focus assertion. frontend-browser.log line 3 reports the test passing.",
+      "impact": "The AC-038 keyboard-operability clause is inferred from Radix Dialog semantics and native buttons/inputs, not observed. A regression in the focus trap, Escape handling or focus return to the row would not be caught by the suite.",
+      "remediation": "Add a Playwright keyboard scenario that tabs to the row action, opens the dialog with Enter, activates a role button, confirms a revoke with the keyboard, closes with Escape and asserts focus returns to the originating row action."
+    },
+    {
+      "id": "QA-002",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java:131-160",
+      "evidence": "lastAdmin_cannotBeRevoked calls AdminUserService.revoke directly (line 148) with a hand-built CurrentUser instead of calling DELETE /api/v1/admin/users/{id}/roles/ADMIN. backend-tests.log contains no /roles/... request with status 409; the only 409 responses in the log are the two category endpoints.",
+      "impact": "The HTTP status mapping and controller path for AC-034's 409 MARKETPLACE_LAST_ADMIN are not observed end-to-end. The 409 is inferred from ErrorCode.MARKETPLACE_LAST_ADMIN(409) and ProblemDetailsFactory, which is generic but not exercised for this code.",
+      "remediation": "Add an HTTP-level test that reaches the last-admin state (for example through a stale role-cache window or a dedicated fixture) and asserts status 409 and code MARKETPLACE_LAST_ADMIN with the ADMIN row intact."
+    },
+    {
+      "id": "QA-003",
+      "severity": "minor",
+      "location": "frontend/src/features/admin-users/UserListPage.test.tsx:78 and frontend/e2e/admin.spec.ts:196",
+      "evidence": "Only the 409 MARKETPLACE_LAST_ADMIN failure is mocked. No test returns 403 or 404 to the role editor, and no test double-clicks an action or asserts a single request while a change is in flight.",
+      "impact": "AC-039's 403/404 mapped-message and state-preservation branches and its duplicate-submission clause rest on shared code inspection (lib/errors.ts messageForProblem, RoleEditor.tsx busy guard) rather than observed behaviour.",
+      "remediation": "Add unit tests for a 403 MARKETPLACE_FORBIDDEN and a 404 MARKETPLACE_NOT_FOUND response (assert mapped copy, unchanged roles, focus on alert) and a test that double-activates Grant/Confirm and asserts exactly one request is issued."
+    },
+    {
+      "id": "QA-004",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java:247-262",
+      "evidence": "implicitRoles_areRejected only POSTs the grant form for USER and SELLER. No DELETE /api/v1/admin/users/{id}/roles/USER or /roles/SELLER request appears in backend-tests.log.",
+      "impact": "AC-176 covers granting or revoking USER/SELLER; the revoke branch is implemented (AdminUserService.revoke -> adminRole at lines 123-131) but not verified at HTTP level.",
+      "remediation": "Extend the test to DELETE /roles/USER and /roles/SELLER and assert 400 MARKETPLACE_INVALID_ROLE with no role or audit rows for the target."
+    },
+    {
+      "id": "QA-005",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java:113-129 and development/reports/FEAT-004/native-attempt-0001/coder.json (AC-207 evidence)",
+      "evidence": "The test exercises self-grant MODERATOR and self-revoke ADMIN only. coder.json states it 'covers self-grant and self-revoke for MODERATOR and ADMIN', which the test does not do.",
+      "impact": "Two of the four combinations rely on the shared guard; the implementation evidence overstates what was executed, which weakens traceability even though the code path is identical.",
+      "remediation": "Parameterise the test over {MODERATOR, ADMIN} x {grant, revoke} for the actor and correct the coder.json evidence wording."
+    },
+    {
+      "id": "QA-006",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/access/Feature004IntegrationTest.java:265-292",
+      "evidence": "userList_filtersAndValidates searches only by alice.email; the display-name search branch (JdbcAccessRepository.where, 'u.display_name ILIKE ?') is never exercised. The role=NOPE assertion checks only status 400, not the MARKETPLACE_INVALID_FILTER code.",
+      "impact": "AC-208's display-name search and the invalid-role error code are not directly observed.",
+      "remediation": "Add a query on the display name (for example 'Alice Filter'), assert the code for role=NOPE, and optionally assert the page/totalPages values."
+    },
+    {
+      "id": "QA-007",
+      "severity": "minor",
+      "location": "frontend/e2e/admin.spec.ts:94-158 and development/reports/FEAT-004/native-attempt-0001/coder.json (AC-038/AC-175 evidence)",
+      "evidence": "The desktop/mobile browser tests assert rendering, link targets, table/cards, no overflow and axe only. They never type into the search box, change the role/status selects, click pagination, open the category editor or toggle Active. The non-admin test covers /admin/users and /admin/categories but not /admin. coder.json claims Playwright verifies search, role/status filters, pagination and active toggles.",
+      "impact": "Interactive behaviour for AC-038/AC-175 is supported only by the unit tests and backend tests; the evidence description overstates the browser coverage, so a wiring regression (for example a filter not calling the API) would not be caught by the browser suite.",
+      "remediation": "Add browser steps for search, both filters, pagination, opening the category editor and toggling Active, plus the non-admin /admin overview, and correct the evidence wording."
+    },
+    {
+      "id": "QA-008",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/access/application/AdminUserService.java:99-106 and 134-146; backend/src/main/java/com/marketplace/access/infrastructure/JdbcAccessRepository.java:96-118",
+      "evidence": "grant/revoke perform a read (hasRole) then a write (insertRole/deleteRole) without locking the user_role row. insertRole uses ON CONFLICT DO NOTHING and deleteRole's boolean result is ignored; insertAudit is called unconditionally afterwards.",
+      "impact": "Two concurrent identical grants or revokes can both pass the read and each write an audit row for one effective change, conflicting with AC-035's 'exactly one audit_log row'. A revoke can also write an audit row when the delete affected zero rows.",
+      "remediation": "Lock the target role row (SELECT ... FOR UPDATE on user_role or an advisory lock) or make insertRole return whether it inserted and write the audit row only when the write changed a row."
+    },
+    {
+      "id": "QA-009",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/access/application/AdminCategoryService.java:69-73; backend/src/main/java/com/marketplace/platform/infrastructure/web/GlobalExceptionHandler.java:170-179",
+      "evidence": "create checks categorySlugExists and then inserts. The database enforces slug UNIQUE, but no handler maps a unique-violation DataIntegrityViolationException to 409; only DataAccessResourceFailureException (503) and a generic Exception (500) are handled. coder.json residual_risks acknowledges the race.",
+      "impact": "A concurrent duplicate-slug POST returns 500 MARKETPLACE_INTERNAL_ERROR instead of the 409 MARKETPLACE_CATEGORY_EXISTS required by AC-173.",
+      "remediation": "Use INSERT ... ON CONFLICT or catch the unique violation and map it to 409 MARKETPLACE_CATEGORY_EXISTS, then add a concurrency test."
+    },
+    {
+      "id": "QA-010",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/identity/application/RoleCache.java:26,39-56",
+      "evidence": "Entries are stored in an unbounded ConcurrentHashMap. Expiry is checked on read (expiresAt) but expired entries are never removed; only invalidate(userId) removes an entry.",
+      "impact": "Memory grows with every distinct authenticated user for the lifetime of the process; stale role lists remain resident. Acceptable at POC scale but a latent leak.",
+      "remediation": "Evict expired entries (scheduled sweep or size-bounded cache such as Caffeine) and consider invalidating on suspension/erasure."
+    },
+    {
+      "id": "QA-011",
+      "severity": "minor",
+      "location": "development/reports/FEAT-004/native-attempt-0001/checks/*.log and review-provenance.md",
+      "evidence": "All check logs record the workspace /workspace/project/ai-pipeline-test/... while the reviewed checkout is ai-pipeline-test-2; review-provenance.md states the evidence is coordinator-produced and that no independent reviewer conversation ran. The content is consistent with the candidate: e2e line numbers 94/160/175/196/240 match frontend/e2e/admin.spec.ts at 0962bb8, backend-tests.log reports 10 FEAT-004 tests and Flyway applying V001-V003, and checks.json/coder.json carry the correct candidate SHA and fingerprint.",
+      "impact": "The logs cannot be proven to have been produced from the candidate checkout; binding them to the candidate is inferential. This review treats them as consistent supporting evidence, not as independent proof.",
+      "remediation": "Run the approved checks in the exact candidate workspace (or record workspace path and commit in checks.json) and have an independent reviewer produce the gate evidence."
+    },
+    {
+      "id": "QA-012",
+      "severity": "minor",
+      "location": "development/reports/FEAT-004/native-attempt-0001/checks/backend-deps.log:38-41",
+      "evidence": "dependency-check reports 'Finished NVD CVE Analyzer (0 seconds)' and 'Disabling OSS Index analyzer due to missing user/password credentials' before BUILD SUCCESS. No vulnerability-data update is visible in the log.",
+      "impact": "The backend-deps check exits 0 but demonstrates little CVE coverage, so NFR-014 assurance for this candidate is weak even though the approved check command passed.",
+      "remediation": "Provide an NVD API key or a populated NVD cache and fail the check when vulnerability data is unavailable; record the data source/version in the evidence."
+    },
+    {
+      "id": "QA-013",
+      "severity": "suggestion",
+      "location": "specifications/contracts/api-v1.md:65-66 versus specifications/features/FEAT-004.md AC-176 and specifications/contracts/error-codes.md:17",
+      "evidence": "The contract prose says granting USER/SELLER returns 400 MARKETPLACE_VALIDATION_FAILED, while AC-176 and the error catalogue specify 400 MARKETPLACE_INVALID_ROLE. The implementation and test follow AC-176.",
+      "impact": "The API contract is internally inconsistent; clients following the prose would expect a different code.",
+      "remediation": "Have the architect/Product Owner reconcile the contract text with AC-176 and the error catalogue in the next baseline revision."
+    },
+    {
+      "id": "QA-014",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/identity/infrastructure/SecurityConfiguration.java:46",
+      "evidence": "The candidate changes /api/v1/moderation/** from .authenticated() to .hasAnyRole('MODERATOR','ADMIN') and adds @EnableMethodSecurity. FEAT-004's FRs/ACs do not mention moderation endpoints, and no moderation controller or test exists yet.",
+      "impact": "A cross-feature authorization boundary is changed outside FEAT-004's approved scope; FEAT-010 owns moderation and may have its own expectations.",
+      "remediation": "Confirm the change with the FEAT-010 owner, record it in that feature's design/checks, and add a test when the moderation endpoints exist."
+    },
+    {
+      "id": "QA-015",
+      "severity": "suggestion",
+      "location": "frontend/src/features/admin/AdminPage.tsx",
+      "evidence": "routes.tsx replaced AdminPage with AdminOverviewPage and no module imports AdminPage anymore.",
+      "impact": "Dead code remains in the tree and can confuse future navigation work.",
+      "remediation": "Delete AdminPage.tsx or reuse it deliberately."
+    },
+    {
+      "id": "QA-016",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/access/application/AdminUserService.java:88-93 and 123-128",
+      "evidence": "The self-change check runs before adminRole(role) validation, so an admin who grants or revokes USER/SELLER on themselves receives 403 MARKETPLACE_SELF_ROLE_CHANGE instead of the 400 MARKETPLACE_INVALID_ROLE that AC-176 literally requires for those roles.",
+      "impact": "Behaviour for the self + invalid-role combination is ambiguous and untested; either AC could be cited.",
+      "remediation": "Decide the precedence (validate the role first or keep self-first), document it, and add a test for self + USER/SELLER."
+    },
+    {
+      "id": "QA-017",
+      "severity": "suggestion",
+      "location": "frontend/src/features/admin-users/UserListPage.tsx:102 and backend/src/main/java/com/marketplace/access/infrastructure/JdbcAccessRepository.java:90-95",
+      "evidence": "The UI offers a 'User' role filter, but the SQL deliberately skips the role predicate when role=USER, so selecting it returns every non-deleted user.",
+      "impact": "The filter label implies a restriction that does not occur; users may think the filter is broken.",
+      "remediation": "Remove the USER option, label it as 'All users', or keep it and explain that every account holds USER."
+    }
+  ]
+}
