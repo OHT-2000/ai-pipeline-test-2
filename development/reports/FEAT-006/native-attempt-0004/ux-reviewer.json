@@ -24,7 +24,7 @@
     {
       "id": "visual",
       "status": "pass",
-      "evidence": "Inspected all 16 captured PNGs. Clear hierarchy (h1 Catalog, card h2 titles), consistent spacing and borders, 3-column card grid at 1280 and single column at 360, price rendered as '25,00 EUR' with the app money format, auction card showing CURRENT BID, time left and end date, 16:9 gallery with thumbnail strip, seller panel with labelled Email/Phone, description section, footer. Loading skeletons, empty, no-results, invalid-filter, 503, sold and 404 states each render distinct, legible content with no overlapping or clipped body text. Minor visual issues are recorded as findings UX-001 (clipped date year) and UX-005 (clipped search placeholder)."
+      "evidence": "Inspected all 17 captured PNGs. Clear hierarchy (h1 Catalog, card h2 titles), consistent spacing and borders, 3-column card grid at 1280 and single column at 360, price rendered as '25,00 EUR' with the app money format, auction card showing CURRENT BID, time left and end date, 16:9 gallery with thumbnail strip, seller panel with labelled Email/Phone, description section, footer. Loading skeletons, empty, no-results, invalid-filter, 503, sold and 404 states each render distinct, legible content with no overlapping or clipped body text. Minor visual issues are recorded as findings UX-001 (clipped date year) and UX-005 (clipped search placeholder)."
     },
     {
       "id": "responsive",
