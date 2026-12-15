@@ -139,6 +139,16 @@ test.describe('public catalog (AC-060, AC-068, AC-214, AC-215)', () => {
     });
   }
 
+  test('multi-digit price filter keeps the typed amount and commits minor units', async ({ page }) => {
+    await routeCatalog(page);
+    await page.goto('/catalog');
+    const minimum = page.getByLabel('Minimum price (EUR)');
+    await minimum.fill('12.50');
+    await minimum.blur();
+    await expect(page).toHaveURL(/minPriceMinor=1250/);
+    await expect(minimum).toHaveValue('12.50');
+  });
+
   test('search, filter and sort state are preserved in the URL and no-results can be cleared', async ({ page }) => {
     await routeCatalog(page, { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
     await page.goto('/catalog?query=nothing');

@@ -78,6 +78,23 @@ describe('catalog page (AC-060, AC-061, AC-062, AC-063, AC-068)', () => {
     await waitFor(() => expect(rendered.getLocation().search).toContain('query=camera'));
   });
 
+  it('commits a multi-digit price filter without dropping digits', async () => {
+    server.use(
+      http.get('/api/v1/categories', () => HttpResponse.json([category])),
+      http.get('/api/v1/catalog/listings', () => HttpResponse.json(page)),
+    );
+    const rendered = renderApp(['/catalog']);
+    const browser = userEvent.setup();
+    const input = await screen.findByLabelText('Minimum price (EUR)');
+
+    await browser.type(input, '12.50');
+    expect(input).toHaveValue(12.5);
+    expect(rendered.getLocation().search).not.toContain('minPriceMinor');
+
+    await browser.tab();
+    await waitFor(() => expect(rendered.getLocation().search).toContain('minPriceMinor=1250'));
+  });
+
   it('shows a clear-filters empty state when filters match nothing', async () => {
     server.use(
       http.get('/api/v1/categories', () => HttpResponse.json([category])),

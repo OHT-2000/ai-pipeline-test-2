@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import type { Category } from '../listings/listingTypes';
@@ -53,6 +53,17 @@ export function SearchFilters({
   onClear,
   categories,
 }: SearchFiltersProps) {
+  const [minPriceDraft, setMinPriceDraft] = useState(() => euros(values.minPriceMinor));
+  const [maxPriceDraft, setMaxPriceDraft] = useState(() => euros(values.maxPriceMinor));
+
+  useEffect(() => {
+    setMinPriceDraft(euros(values.minPriceMinor));
+  }, [values.minPriceMinor]);
+
+  useEffect(() => {
+    setMaxPriceDraft(euros(values.maxPriceMinor));
+  }, [values.maxPriceMinor]);
+
   return (
     <form
       role="search"
@@ -107,8 +118,14 @@ export function SearchFilters({
             min="0"
             step="0.01"
             inputMode="decimal"
-            value={euros(values.minPriceMinor)}
-            onChange={(event) => onChange({ minPriceMinor: minorFromEuros(event.target.value) })}
+            value={minPriceDraft}
+            onChange={(event) => setMinPriceDraft(event.target.value)}
+            onBlur={() => onChange({ minPriceMinor: minorFromEuros(minPriceDraft) })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.currentTarget.blur();
+              }
+            }}
           />
         </Field>
         <Field id={`${idPrefix}-max-price`} label="Maximum price (EUR)">
@@ -118,8 +135,14 @@ export function SearchFilters({
             min="0"
             step="0.01"
             inputMode="decimal"
-            value={euros(values.maxPriceMinor)}
-            onChange={(event) => onChange({ maxPriceMinor: minorFromEuros(event.target.value) })}
+            value={maxPriceDraft}
+            onChange={(event) => setMaxPriceDraft(event.target.value)}
+            onBlur={() => onChange({ maxPriceMinor: minorFromEuros(maxPriceDraft) })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.currentTarget.blur();
+              }
+            }}
           />
         </Field>
       </div>
