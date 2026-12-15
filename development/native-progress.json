@@ -5,7 +5,7 @@
   "baseline_sha256": "7f79139bcfff8e706fb0e82347664e6add457ab48fd7215455df04cff7ddfc1c",
   "branch": "feat/FEAT-005-selling",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-15T11:17:00+00:00",
+  "updated_at": "2026-12-15T11:19:00+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -573,7 +573,7 @@
       "completed_at": "2026-12-15T09:39:57.179587+00:00"
     },
     "FEAT-005": {
-      "status": "in_progress",
+      "status": "blocked",
       "attempts": 1,
       "attempt_dir": "development/reports/FEAT-005/native-attempt-0001",
       "branch": "feat/FEAT-005-selling",
@@ -639,7 +639,7 @@
           "candidate_sha256": "346fc8619b565fe8045b2c9806073518741930fe14e6ce6096e18ed6e61fb807"
         }
       ],
-      "blocker": "backend-deps cannot run in this sandbox: dependency-check has no NVD database and autoUpdate is disabled by backend/pom.xml; frontend and backend functional checks pass.",
+      "blocker": "backend-deps cannot execute (no NVD database; autoUpdate=false), and independent code/QA/UX reviews cannot start until feat/FEAT-005-selling is pushed or a reviewer workspace is authorized.",
       "notes": [
         "Implementation committed locally on feat/FEAT-005-selling; not pushed or merged.",
         "Independent code, QA and UX reviews are still required before completion.",
