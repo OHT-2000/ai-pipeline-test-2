@@ -93,6 +93,10 @@ public class IdentityService {
             return Result.err(validation("termsVersion and privacyVersion are required",
                     "termsVersion", "must identify the accepted document version"));
         }
+        if (command.termsVersion().length() > 20 || command.privacyVersion().length() > 20) {
+            return Result.err(validation("Document versions are too long",
+                    "termsVersion", "must be at most 20 characters"));
+        }
         Optional<Long> limited = rateLimiter.check("register-ip:" + clientKey(client),
                 5, REGISTRATION_WINDOW);
         if (limited.isPresent()) {
@@ -315,6 +319,7 @@ public class IdentityService {
             return Result.err(validation("Reset token is invalid or expired",
                     "token", "must be a valid, unused reset token"));
         }
+        repository.consumeResetTokens(account.get().id(), now);
         repository.updatePasswordHash(account.get().id(), passwordHasher.hash(newPassword), now);
         repository.revokeAllRefreshTokens(account.get().id(), now);
         return Result.ok(Boolean.TRUE);
@@ -402,8 +407,34 @@ public class IdentityService {
         }
         Instant now = clock.now();
         repository.updatePasswordHash(userId, passwordHasher.hash(newPassword), now);
+        repository.consumeResetTokens(userId, now);
         repository.revokeAllRefreshTokens(userId, now);
         return Result.ok(Boolean.TRUE);
+    }
+
+    /**
+     * Cancels a pending erasure request (AC-205, RULE-309).
+     *
+     * @param userId authenticated account id
+     * @return the resulting account status or a business error
+     */
+    @Transactional
+    public Result<String> cancelDeletion(UUID userId) {
+        Optional<Account> found = repository.findAccountById(userId);
+        if (found.isEmpty()) {
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_NOT_FOUND, "Account was not found"));
+        }
+        if (found.get().status() != AccountStatus.PENDING_DELETION) {
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
+                    "Account is not pending deletion"));
+        }
+        Instant now = clock.now();
+        if (!repository.cancelDeletion(userId, now)) {
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
+                    "Account is not pending deletion"));
+        }
+        repository.insertAudit(userId, "ERASURE_CANCELLED", "USER", userId, "{}", now);
+        return Result.ok(AccountStatus.ACTIVE.name());
     }
 
     private AuthSession issueSession(Account account, Instant now) {

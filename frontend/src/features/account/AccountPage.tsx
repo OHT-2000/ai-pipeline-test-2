@@ -19,6 +19,9 @@ export function AccountPage() {
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorCode, setLoadErrorCode] = useState<string | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
@@ -48,6 +51,7 @@ export function AccountPage() {
       .catch((error: unknown) => {
         if (!cancelled) {
           setLoadError(isApiError(error) ? error.message : 'Your profile could not be loaded.');
+          setLoadErrorCode(isApiError(error) ? error.code ?? null : null);
         }
       })
       .finally(() => {
@@ -135,16 +139,23 @@ export function AccountPage() {
     setSharingBusy(true);
     setContactSharing(next);
     try {
-      const updated = await authApi.updateProfile({ contactSharingEnabled: next });
+      const patch: ProfilePatch = { contactSharingEnabled: next };
+      if (next && phoneDirty) {
+        patch.phone = phone.trim();
+      }
+      const updated = await authApi.updateProfile(patch);
       setProfile(updated);
       setContactSharing(updated.contactSharingEnabled);
-      if (next && !phoneDirty && updated.phone !== null) {
+      if (next && updated.phone !== null) {
         setPhone(updated.phone);
+        setPhoneDirty(false);
       }
       showToast({
         title: updated.contactSharingEnabled ? 'Contact sharing enabled' : 'Contact sharing disabled',
         description: updated.contactSharingEnabled
-          ? 'Your email and phone now appear on your active listings.'
+          ? updated.phone !== null
+            ? 'Your email and phone now appear on your active listings.'
+            : 'Your email now appears on your active listings. Add a phone to share it too.'
           : 'Your contact details are now private.',
         variant: 'success',
       });
@@ -185,11 +196,51 @@ export function AccountPage() {
     }
   }
 
+  async function cancelDeletion() {
+    setCancelError(null);
+    setCancelBusy(true);
+    try {
+      await authApi.cancelErasure();
+      const view = await authApi.profile();
+      applyProfile(view);
+      setLoadError(null);
+      setLoadErrorCode(null);
+    } catch (error) {
+      setCancelError(
+        isApiError(error) ? error.message : 'The deletion request could not be cancelled. Try again.',
+      );
+    } finally {
+      setCancelBusy(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="mx-auto flex max-w-[640px] flex-col gap-4">
         <h1 className="text-3xl">Account</h1>
         <p role="status" className="text-text-muted">Loading your account…</p>
+      </div>
+    );
+  }
+
+  if (loadErrorCode === 'MARKETPLACE_ACCOUNT_PENDING_DELETION') {
+    return (
+      <div className="mx-auto flex max-w-[640px] flex-col gap-4">
+        <h1 className="text-3xl">Account scheduled for deletion</h1>
+        <Alert variant="warning" title="This account is pending deletion">
+          Your account is in the deletion grace period. Cancel the deletion to keep your account.
+        </Alert>
+        {cancelError ? (
+          <Alert variant="danger" title="Could not cancel deletion">
+            {cancelError}
+          </Alert>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-4">
+          <Button type="button" busy={cancelBusy} onClick={() => void cancelDeletion()}>
+            Cancel deletion
+          </Button>
+          <AppLink to="/">Back to home</AppLink>
+        </div>
       </div>
     );
   }

@@ -226,6 +226,76 @@ describe('account page (AC-028, AC-206, AC-036)', () => {
     });
   });
 
+  it('shows the pending-deletion state and cancels deletion', async () => {
+    let profileCalls = 0;
+    let cancelled = false;
+    server.use(
+      http.get('/api/v1/me', () => {
+        profileCalls += 1;
+        if (profileCalls === 1) {
+          return HttpResponse.json(
+            {
+              status: 403,
+              code: 'MARKETPLACE_ACCOUNT_PENDING_DELETION',
+              instance: 'corr-pending',
+              title: 'Account in erasure grace period',
+              detail: 'Account is pending deletion',
+            },
+            { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+          );
+        }
+        return HttpResponse.json(profile);
+      }),
+      http.post('/api/v1/me/privacy/erasure/cancel', () => {
+        cancelled = true;
+        return HttpResponse.json({ status: 'ACTIVE' });
+      }),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Account scheduled for deletion' }),
+    ).toBeInTheDocument();
+    await browser.click(screen.getByRole('button', { name: 'Cancel deletion' }));
+
+    await waitFor(() => expect(cancelled).toBe(true));
+    expect(await screen.findByLabelText(/Display name/)).toHaveValue('Test Seller');
+  });
+
+  it('saves a typed phone when contact sharing is enabled from the switch', async () => {
+    let body: unknown;
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json(profile)),
+      http.patch('/api/v1/me', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          ...profile,
+          phone: '+491701234567',
+          contactSharingEnabled: true,
+          consents: [
+            ...profile.consents,
+            {
+              type: 'CONTACT_SHARING',
+              documentVersion: '1.0',
+              grantedAt: '2026-02-01T00:00:00Z',
+              revokedAt: null,
+            },
+          ],
+        });
+      }),
+    );
+    renderApp(['/account'], { session });
+    const browser = userEvent.setup();
+
+    await browser.type(await screen.findByLabelText(/Phone/), '+491701234567');
+    await browser.click(screen.getByRole('switch'));
+
+    expect(await screen.findByText('Contact sharing enabled')).toBeInTheDocument();
+    expect(body).toEqual({ contactSharingEnabled: true, phone: '+491701234567' });
+    expect(screen.getByLabelText(/Phone/)).toHaveValue('+491701234567');
+  });
+
   it('shows when contact sharing was turned off', async () => {
     server.use(
       http.get('/api/v1/me', () =>

@@ -36,7 +36,7 @@ interface AuthContextValue {
   roles: Role[];
   isAuthenticated: boolean;
   hasRole: (required: Role) => boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SessionUser>;
   register: (input: RegisterInput) => Promise<void>;
   updateUser: (user: AuthUser) => void;
   signOut: (redirectTo?: string) => void;
@@ -97,13 +97,13 @@ export function AuthProvider({
 
   const applyAuth = useCallback((auth: AuthResponse) => {
     authStore.setAccessToken(auth.accessToken);
-    setSession({ user: toSessionUser(auth.user), accessToken: auth.accessToken });
+    const user = toSessionUser(auth.user);
+    setSession({ user, accessToken: auth.accessToken });
+    return user;
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      applyAuth(await authApi.login(email, password));
-    },
+    async (email: string, password: string) => applyAuth(await authApi.login(email, password)),
     [applyAuth],
   );
 
