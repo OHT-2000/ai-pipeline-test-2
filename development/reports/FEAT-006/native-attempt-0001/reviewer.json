@@ -1,0 +1,113 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "c596782ea03a10168ab6e8f6fb943cf5ff1b21e7b0c5792f05251e1fba3a8763",
+  "verdict": "fail",
+  "acceptance": [
+    {
+      "id": "AC-060",
+      "status": "pass",
+      "evidence": "JdbcCatalogRepository.where(activeOnly=true) always appends \"AND l.status = 'ACTIVE'\" (JdbcCatalogRepository.java:94-98); catalog search/count both pass activeOnly=true (lines 53,65). Feature006IntegrationTest.catalogVisibilitySearchFiltersAndPaging seeds ACTIVE FIXED_PRICE + ACTIVE AUCTION plus DRAFT/SUSPENDED/ARCHIVED/SOLD and asserts GET /api/v1/catalog/listings totalElements=2 with ids exactly the two ACTIVE listings, and query=cam also returns only those 2. backend-tests.log: 'Tests run: 4, Failures: 0, Errors: 0'."
+    },
+    {
+      "id": "AC-061",
+      "status": "pass",
+      "evidence": "CatalogService.parse trims the keyword and treats length < 2 as null so a one-character query is an unfiltered browse (CatalogService.java:115-121). search_vector is generated with to_tsvector('simple', title||description) (V005__catalog_search.sql:4-8), which lowercases, and the query uses to_tsquery('simple', prefix) (JdbcCatalogRepository.java:99-101,139-152). Tests: query=cam -> 2, query=c -> 2 (unfiltered), searchMatchesDescription query=HONEST matches a description-only term and query=zzzz -> 0 (Feature006IntegrationTest)."
+    },
+    {
+      "id": "AC-062",
+      "status": "pass",
+      "evidence": "where() ANDs category slug, sale mode, min/max price and posted range into one WHERE clause (JdbcCatalogRepository.java:103-126). parse rejects unknown sale mode, non-numeric/negative price, min>max, unknown category and inverted dates with MARKETPLACE_INVALID_FILTER (CatalogService.java:122-154). Test combined category=electronics&saleMode=FIXED_PRICE&minPriceMinor=2000&maxPriceMinor=3000 returns only the matching ACTIVE listing; assertInvalid() confirms 400 + code MARKETPLACE_INVALID_FILTER for bad saleMode, minPriceMinor=-1, inverted dates, sort=bogus and category=missing-category."
+    },
+    {
+      "id": "AC-063",
+      "status": "pass",
+      "evidence": "parse caps page size via Math.min(pageSize, 100) with default 20 and page default 0 (CatalogService.java:162-173). CatalogPage returns content, page, size, totalElements, totalPages (CatalogPage.java:15). Test GET /api/v1/catalog/listings?size=500 returns size=100 (capped) and default browse returns page=0,size=20; backend-tests.log shows 4 tests pass."
+    },
+    {
+      "id": "AC-064",
+      "status": "pass",
+      "evidence": "detail() computes canBid/canBuyNow only when actor != null, not owner and status ACTIVE (CatalogService.java:102-106), so both are false for anonymous callers. seller() builds contact only when contact_sharing_enabled (CatalogService.java:213-217). DetailView/CardView contain no moderation fields (CatalogViews.java:16-49). Test detailVisibilityContactAndAnonymousFlags asserts canBid=false, canBuyNow=false, detail.has(\"moderation\")==false, and after UPDATE contact_sharing_enabled=false the next GET returns seller.contact=null."
+    },
+    {
+      "id": "AC-066",
+      "status": "pass",
+      "evidence": "Catalog search is ACTIVE-only (JdbcCatalogRepository.java:96-98), so SOLD/EXPIRED are excluded from list results (test catalogVisibilitySearchFiltersAndPaging: SOLD row excluded from totalElements=2). detail() permits PUBLIC_STATUSES {ACTIVE,SOLD,EXPIRED} for non-owners (CatalogService.java:35,93) and returns the stored status and price. Test asserts GET /catalog/listings/{sold} status=SOLD price.amountMinor=1800 and GET /catalog/listings/{expired} status=EXPIRED."
+    },
+    {
+      "id": "AC-067",
+      "status": "pass",
+      "evidence": "seller() derives ContactView from seller_email/phone only when contactSharingEnabled is true (CatalogService.java:213-217); there is no caching layer, each request re-reads app_user via the projection, so a disable takes effect on the next request (well under 60 s). Test: with sharing enabled the detail returns seller.contact.email/phone; after UPDATE app_user SET contact_sharing_enabled=false the next GET returns seller.contact=null."
+    },
+    {
+      "id": "AC-068",
+      "status": "pass",
+      "evidence": "UI verified by e2e + independent browser run. e2e/catalog.spec.ts passes 5/5 in my independent run (npm ci + vite e2e build + playwright chromium): catalog renders cards/filters/pagination at 1280x800 and 360x800 with no horizontal overflow and axe serious/critical=0; mobile Filters drawer opens a labelled dialog; search/sort state in URL; no-results 'No listings match these filters.' + Clear filters; detail desktop shows gallery thumbnails, opens full-size dialog only on click, closes with Escape, axe/overflow clean. My own Playwright check at 360x800 on /listings/listing-1 confirmed: heading, contact, thumbnail 'View image 2', scrollWidth=clientWidth=360 (no overflow), dialog opens on click, closes with Escape, focus restored to 'Open image 1 of 2 full size', axe serious/critical=0, no console errors. Loading skeletons (CatalogPage.tsx:222-227), empty state 'No listings yet' and no-results state with Clear filters (CatalogPage.tsx:228-252), URL-backed filters (useSearchParams/update, CatalogPage.tsx:113-126). Screenshots catalog-desktop.png, catalog-mobile.png, listing-detail-desktop.png present."
+    },
+    {
+      "id": "AC-069",
+      "status": "pass",
+      "evidence": "CatalogPage.test.tsx (7/7 pass in my independent run): invalid filter renders role=alert 'One or more filters are not valid.' with a Clear filters action (lines 94-104); seller contact null renders 'This seller has not shared contact details.' + 'Ask the seller' and the anonymous 'Sign in to bid or buy' prompt while listing content stays visible (lines 136-147); unknown listing renders 'Page not found' (lines 149-157). e2e/catalog.spec.ts 'shows a safe not-found page for a hidden listing' passes. ListingDetailPage returns NotFoundPage on 404/MARKETPLACE_NOT_FOUND (ListingDetailPage.tsx:116-118) and replaces action controls with a sign-in prompt (lines 204-214)."
+    },
+    {
+      "id": "AC-214",
+      "status": "fail",
+      "evidence": "Determinism and the unknown-sort guard are present: order() adds an id tiebreaker to all four modes and parse rejects unknown sort with 400 (JdbcCatalogRepository.java:130-137, CatalogService.java:155-161; test assertInvalid sort=bogus). However the 'newest' order is implemented as \"l.published_at DESC, l.id DESC\" (JdbcCatalogRepository.java:135) and V005 adds idx_listing_catalog_published on (published_at DESC, id DESC) (V005__catalog_search.sql:11), whereas the documented order is created_at DESC, id DESC per RULE-603 (business-rules.md:324), database.md:91, specifications/database/schema.sql:155, V004__selling.sql:42 and ADR-002:15. created_at is the draft-creation time (JdbcSellingRepository.insertListing, created_at=now at draft) and published_at is set only at publish (ListingService.publish -> updateListingStatus published_at=now), so the two diverge for drafts published later and the delivered 'newest' order can differ from the approved rule. The fixture cannot catch this because creation order and publication order coincide (Feature006IntegrationTest.sortingAndPostedRange), so TEST-613 does not exercise a distinguishing case."
+    },
+    {
+      "id": "AC-215",
+      "status": "pass",
+      "evidence": "parseDate/parse convert postedFrom/postedTo to inclusive UTC instants: from = date.atStartOfDay(UTC), to = date.plusDays(1).atStartOfDay(UTC) - 1 ns (CatalogService.java:144-176); inverted range -> MARKETPLACE_INVALID_FILTER (fromDate.isAfter(toDate)); malformed ISO date throws DateTimeParseException -> MARKETPLACE_INVALID_FILTER. Test: postedFrom=2026-03-10&postedTo=2026-03-10 returns only the same-day listing (inclusive), postedFrom only returns all 3, inverted range -> 400. URL state is preserved by CatalogPage's useSearchParams/update (CatalogPage.tsx:113-126); unit test asserts sort=price_asc and query=camera appear in the URL and e2e asserts ?query=nothing then clear -> /catalog."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "major",
+      "location": "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:135 ; backend/src/main/resources/db/migration/V005__catalog_search.sql:11",
+      "evidence": "The 'newest' sort is implemented as \"l.published_at DESC, l.id DESC\" and V005 indexes (published_at DESC, id DESC). The documented order for 'newest' is created_at DESC, id DESC: RULE-603 (specifications/business-rules.md:324), specifications/database.md:91, specifications/database/schema.sql:155, V004__selling.sql:42 (idx_listing_catalog_newest) and ADR-002:15. created_at is set at draft creation (JdbcSellingRepository.insertListing) while published_at is set at publish (ListingService.publish), so the fields diverge for drafts published later and the catalog order can differ from the approved rule.",
+      "impact": "AC-214's documented 'newest' order is not delivered. A listing created long ago but published recently sorts above a listing created recently but published earlier, contrary to RULE-603. The existing test cannot detect this because its fixture makes creation order equal publication order, so the gate passes while the approved ordering rule is unmet.",
+      "remediation": "Order 'newest' by l.created_at DESC, l.id DESC (and index (created_at DESC, id DESC) WHERE status='ACTIVE') to match RULE-603/database.md/schema.sql/ADR-002, and add a regression test where created_at and published_at diverge. If published_at is actually intended, raise a change request to update RULE-603, database.md, schema.sql and ADR-002 and get Product Owner approval before treating the implementation as compliant."
+    },
+    {
+      "id": "QA-002",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java:132-133,32",
+      "evidence": "price_asc/price_desc order by COALESCE(a.start_price_minor, l.price_minor) and current_price_minor is defined the same way. RULE-603 defines price order by 'current price', i.e. the high bid when present, otherwise the fixed or start price. auction.current_high_bid_id is never used. There are no bids in FEAT-006 (bid table/auction projections are FEAT-007), so start price currently equals current price and the behavior is correct for now.",
+      "impact": "Once FEAT-007 records bids, price_asc/price_desc and the displayed currentHighBid will use the start price instead of the high bid, producing an order that differs from RULE-603.",
+      "remediation": "Derive current price from auction.current_high_bid_id (high bid) with fallback to start/fixed price, or explicitly hand this projection to FEAT-007 and add a cross-feature check so the price sort stays correct when bids exist."
+    },
+    {
+      "id": "QA-003",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:187-189,102-110 ; frontend/src/features/catalog/ListingCard.tsx:68-81",
+      "evidence": "currentBid() returns current_price_minor (COALESCE(start_price, price)) for every auction, so an auction with bid_count=0 returns a non-null currentHighBid equal to the start price. contracts/api-v1.md §7 documents currentHighBid as 'auction, null when no bids'. ListingCard renders 'Current bid' whenever currentHighBid is non-null, so a zero-bid auction is labelled 'Current bid'.",
+      "impact": "Auction cards with no bids show a 'Current bid' equal to the starting price instead of 'Starting price'/'—'. Auction display is nominally FEAT-007 (AC-068 states the auction summary is added by FEAT-007), so this is not an AC failure for the 11 QA ACs, but it is a contract deviation on the FEAT-006 card payload.",
+      "remediation": "Return currentHighBid only when bid_count > 0 (or current_high_bid_id is set), and align the FEAT-007 auction projection before relying on this field."
+    },
+    {
+      "id": "QA-004",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/catalog/Feature006IntegrationTest.java:92-171",
+      "evidence": "TEST-613 asks for tied sort values with a deterministic tiebreaker; sortingAndPostedRange uses distinct prices/dates and aligned created_at/published_at, so the id tiebreaker and the created_at-vs-published_at distinction are never exercised. TEST-614 asks for invalid dates; only an inverted range is asserted, not a malformed date string. AC-066 asserts SOLD is excluded from the list but does not directly assert EXPIRED is excluded (only its detail is checked).",
+      "impact": "Regressions in tie-breaking, newest-field semantics, invalid-date handling and EXPIRED list exclusion would not be caught by the feature test suite.",
+      "remediation": "Add tests with tied sort keys (assert id tiebreaker), a fixture where created_at != published_at, a malformed postedFrom/postedTo value expecting 400 MARKETPLACE_INVALID_FILTER, and an EXPIRED listing asserted absent from default catalog results."
+    },
+    {
+      "id": "QA-005",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/catalog/application/CatalogViews.java:19 ; specifications/contracts/api-v1.md §7 ; specifications/business-rules.md RULE-602",
+      "evidence": "SellerView includes seller.id (a user UUID) in both card and detail responses. RULE-602 says the anonymous read exposes seller display name, city, listing content and images with 'no internal ids of other users', while contracts/api-v1.md §7 ListingCard explicitly shows seller.id. The implementation follows the contract.",
+      "impact": "An internal user identifier is exposed to anonymous callers, conflicting with RULE-602. AC-064 does not mention ids so this is not an AC-064 failure, but the rule/contract conflict should be resolved.",
+      "remediation": "Reconcile RULE-602 and contracts/api-v1.md §7: either drop seller.id from the public seller summary or record an approved decision that a public seller id is allowed."
+    },
+    {
+      "id": "QA-006",
+      "severity": "suggestion",
+      "location": "frontend/src/lib/focus.ts:42",
+      "evidence": "useRouteFocus dependency array was changed from [location.pathname, location.search] to [location.pathname]. This correctly stops the catalog search box from losing focus on debounced URL updates, but it also means pagination/filter-only navigations no longer re-announce the page via the route announcer or refocus the heading.",
+      "impact": "Screen-reader users may not be told that a page/filter navigation happened. Not covered by an AC, and the change is a reasonable trade-off against focus theft.",
+      "remediation": "Keep the pathname-only focus reset but add an explicit aria-live announcement (e.g. current page / result count) for pagination and filter changes."
+    }
+  ]
+}
