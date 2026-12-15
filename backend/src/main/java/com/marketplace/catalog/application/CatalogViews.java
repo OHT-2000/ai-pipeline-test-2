@@ -28,7 +28,7 @@ public final class CatalogViews {
     public record ImageView(UUID id, UUID mediaId, String previewUrl, boolean primary, int width, int height) {
     }
 
-    public record AuctionView(Money startPrice, Money reservePrice, Money buyNowPrice, Money minimumIncrement,
+    public record AuctionView(Money startPrice, Money buyNowPrice, Money minimumIncrement,
             Instant endsAt, String status, Money currentHighBid, int bidCount) {
     }
 

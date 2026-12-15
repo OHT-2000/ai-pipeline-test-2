@@ -19,7 +19,6 @@ export interface RatingSummary {
 
 export interface CatalogAuction {
   startPrice: Money;
-  reservePrice: Money | null;
   buyNowPrice: Money | null;
   minimumIncrement: Money;
   endsAt: string;

@@ -152,6 +152,12 @@ class Feature006IntegrationTest extends AbstractIntegrationTest {
         JsonNode hiddenContact = ok("/api/v1/catalog/listings/" + listing);
         assertThat(hiddenContact.get("seller").get("contact").isNull()).isTrue();
 
+        UUID reserved = listing(sharingSeller, "Reserved camera", "AUCTION", "ACTIVE", null,
+                Instant.now().minus(2, ChronoUnit.HOURS));
+        auction(reserved, 1000L, 5000L, 100L, Instant.now().plus(2, ChronoUnit.HOURS));
+        JsonNode reservedDetail = ok("/api/v1/catalog/listings/" + reserved);
+        assertThat(reservedDetail.get("auction").has("reservePrice")).isFalse();
+
         UUID sold = listing(sharingSeller, "Sold camera", "FIXED_PRICE", "SOLD", 1800L,
                 Instant.now().minus(10, ChronoUnit.HOURS));
         JsonNode soldDetail = ok("/api/v1/catalog/listings/" + sold);

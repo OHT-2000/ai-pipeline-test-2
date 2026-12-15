@@ -224,7 +224,7 @@ public class CatalogService {
         if (!"AUCTION".equals(row.saleMode()) || row.startPrice() == null) {
             return null;
         }
-        return new CatalogViews.AuctionView(row.startPrice(), row.reservePrice(), row.buyNowPrice(),
+        return new CatalogViews.AuctionView(row.startPrice(), row.buyNowPrice(),
                 row.minimumIncrement(), row.endsAt(), row.auctionStatus(), currentBid(row), row.bidCount());
     }
 
