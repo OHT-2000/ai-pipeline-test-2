@@ -5,7 +5,7 @@
   "baseline_sha256": "feddc173361873163346e1d99f742c2d4fe7270aec4b10a8559db62dc4b57cbd",
   "branch": "feat/FEAT-004-access-admin",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-15T08:06:18.160383+00:00",
+  "updated_at": "2026-12-15T09:11:50.376010+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -394,7 +394,7 @@
       "review_verification": "Reviewer reports carry the reviewed diff hash ae8f3b56...; the runner verify-reviews helper expects the candidate file fingerprint 97251f2..., so the helper command was not satisfied. Coordinator verified the three pass reports and the merged PR."
     },
     "FEAT-004": {
-      "status": "in_progress",
+      "status": "blocked",
       "attempts": 1,
       "attempt_dir": "development/reports/FEAT-004/native-attempt-0001",
       "branch": "feat/FEAT-004-access-admin",
@@ -470,14 +470,52 @@
             "frontend-build": 0,
             "frontend-browser": 0
           }
+        },
+        {
+          "event": "reviews_completed",
+          "at": "2026-12-15T09:11:50.376010+00:00",
+          "attempt": 1,
+          "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+          "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+          "code_reviewer": "fail",
+          "qa_reviewer": "pass",
+          "ux_ui_expert": "pass"
         }
       ],
-      "blocker": "All 10 approved checks pass. Independent code-reviewer, qa-reviewer and ux-ui-expert sessions have not been run; the feature branch is local only and has not been pushed, so Cloud reviewer conversations cannot check out the candidate.",
+      "blocker": "Code review fails on CR-001: V003 creates category (DB-007), but the frozen migration plan assigns category to V004/FEAT-005. Product Owner/DB-owner decision required before the candidate can pass. QA and UX reviews pass.",
       "notes": [
         "All 10 approved FEAT-004 checks exit 0 in the implementation workspace.",
         "Playwright captures desktop and mobile screenshots plus grant-success and last-admin-error scenarios in the attempt folder.",
         "Do not mark FEAT-004 done until independent reviewers pass the same candidate SHA."
-      ]
+      ],
+      "reviews": {
+        "code-reviewer": {
+          "status": "finished",
+          "verdict": "fail",
+          "app_conversation_id": "b76808eaa2e040e29f9e7e00cd2b0ed0",
+          "ui_url": "https://app.all-hands.dev/canvas/conversations/b76808eaa2e040e29f9e7e00cd2b0ed0",
+          "report": "development/reports/FEAT-004/native-attempt-0001/code-reviewer.json",
+          "major_findings": [
+            "CR-001"
+          ]
+        },
+        "qa-reviewer": {
+          "status": "finished",
+          "verdict": "pass",
+          "app_conversation_id": "7447964465d3488493bba7e1117691a2",
+          "ui_url": "https://app.all-hands.dev/canvas/conversations/7447964465d3488493bba7e1117691a2",
+          "report": "development/reports/FEAT-004/native-attempt-0001/reviewer.json",
+          "acceptance_passed": "14/14"
+        },
+        "ux-ui-expert": {
+          "status": "finished",
+          "verdict": "pass",
+          "app_conversation_id": "a4da9828ea074670a56f1b72648cecc4",
+          "ui_url": "https://app.all-hands.dev/canvas/conversations/a4da9828ea074670a56f1b72648cecc4",
+          "report": "development/reports/FEAT-004/native-attempt-0001/ux-reviewer.json",
+          "screenshots": "development/reports/FEAT-004/native-attempt-0001/ux-review/screenshots"
+        }
+      }
     }
   }
 }
