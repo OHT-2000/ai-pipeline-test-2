@@ -1,0 +1,129 @@
+{
+  "feature_id": "FEAT-005",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-049",
+      "status": "pass",
+      "evidence": "Desktop 1280x800 and mobile 360x800 renders inspected in seller-workspace-*.png and listing-editor-*.png. Workspace: heading 'Seller workspace', 'Create a listing' action, status filters All/Draft/Active/Archived/Suspended and one card per state (Draft, Active, Archived, Suspended with red 'Suspended: MISLEADING'), pagination 'Page 1 of 1 · 4 listings'. Editor: Title and Description with counters 14/120 and 51/4000, Category select, Condition radio group, Sale mode radio group, Price (EUR); the auction variant (start price, minimum increment, reserve, buy-now, auction ends) is rendered in listing-invalid-price-window-desktop.png. Images uploader shows Upload image, per-image 'Image 1 Primary 800x600', move up/down, Make primary and Remove (listing-image-upload-desktop.png, listing-multi-image-desktop.png) and the Preview panel renders the primary image slot plus title/category/price/description. No horizontal overflow: measured scrollWidth == clientWidth at 1280 (1280/1280), 360 (360/360) and additionally 320 (320/320). Axe (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) returned zero violations on the workspace and on the editor at both viewports. Mobile action bar is computed position:sticky, 69 px high, and stayed pinned at viewport top (y=0) after scrolling 700 px; reverse-tabbing 18 controls and forward-tabbing 14 controls produced no focused control hidden behind the bar."
+    },
+    {
+      "id": "AC-050",
+      "status": "pass",
+      "evidence": "Publish without image (422 MARKETPLACE_LISTING_NOT_PUBLISHABLE): summary 'Check the listing' with item 'Add at least one image before publishing.' rendered as a link with href '#listing-images'; the target element exists and clicking the link moves focus to #listing-images; entered title 'Vintage camera' and price '25.00' are preserved (listing-publish-prerequisites-desktop.png). Invalid price and invalid auction window: linked summary item 'Choose an end time between 1 hour and 30 days from now.' plus the inline red field error under 'Auction ends', with the auction values kept (listing-invalid-price-window-desktop.png); a submit with four invalid fields produced four summary links (#listing-title, #listing-description, #listing-category, #listing-price), each focusing its own field, with all entered values preserved. Focus moves to the summary container (document.activeElement is the tabindex=-1 summary div) in every validation case. Publish and Save draft are disabled while the create/publish request is in flight (observed disabled=true on both during a delayed POST). Stale version: 409 shows the 'This listing changed in another tab' warning with a 'Reload listing' button and keeps the edited title 'Updated camera title' (listing-version-conflict-desktop.png)."
+    }
+  ],
+  "checks": [
+    {
+      "id": "visual",
+      "status": "pass",
+      "evidence": "All nine PNGs in the attempt folder opened and inspected. Hierarchy matches the approved UX spec: page title, breadcrumb, status pill, form card, Images section, Preview panel, destructive action separated from primary actions. Status pills are legible and colour-consistent; the suspended reason is shown in red text. Counters are right-aligned under their fields. The editor renders as two columns at 1280 (form 709 px at x=24, preview 499 px at x=757) and one column at 360. Thumbnails and the preview frame appear empty in the coder captures only because the e2e fixture preview URL is a 1x1 transparent PNG; re-running the same screen with an opaque image confirmed the thumbnail (alt 'Listing image 1, primary') and the 'Primary listing preview' image both render the image content with object-contain."
+    },
+    {
+      "id": "responsive",
+      "status": "pass",
+      "evidence": "1280x800: two-column editor, workspace cards with the status pill top-right. 360x800: single column, status filters wrap to two rows with 'Suspended' on its own row, condition radios wrap to two rows, preview moves below the uploader, sticky Save draft/Publish listing bar sits under the breadcrumb. document.scrollWidth never exceeds clientWidth (1280/1280, 360/360, 320/320). No clipped labels or truncated action verbs; all action labels remain complete at 320 px."
+    },
+    {
+      "id": "interactions",
+      "status": "pass",
+      "evidence": "Status tabs switch filters (aria-current on the selected tab); image actions work (Make primary changes the badge and announces 'Primary image updated.', move up announces 'Image order updated.', disabled arrows at the list edges); upload announces 'Image uploaded and attached.'. Mobile sticky bar remains reachable while scrolled and never obscured a focused control in 18 reverse-tab and 14 forward-tab steps. Confirm dialog ('Delete this draft?') opens as a modal, dims the page (bar area sampled at rgb(144,145,146), i.e. under the overlay), elementFromPoint over the sticky Save draft returns the overlay element and an attempted click on it is intercepted, so the bar cannot act behind the modal. Reload listing button is present on 409 and reloads."
+    },
+    {
+      "id": "error_handling",
+      "status": "pass",
+      "evidence": "Field errors render both inline (red border plus message) and in the summary with working fragment links to #listing-title, #listing-description, #listing-category, #listing-price, #listing-images; focus lands on the summary, values survive. Server 422 keeps the form state and shows the prerequisite message. 409 shows a dedicated warning with a recovery action and keeps the draft. Client-side oversize upload shows 'Each image must be 5 MB or smaller.' without losing the listing. 'Save the draft first' info block prevents uploading before the draft exists."
+    },
+    {
+      "id": "accessibility",
+      "status": "pass",
+      "evidence": "Automated axe run (wcag2a/aa, 21a/21aa, 22aa) reports zero violations on workspace and editor at 1280 and 360, so no serious or critical findings. Every control is programmatically labelled ('Title (Required)', 'Description (Required)', 'Category (Required)', 'Price (EUR) (Required)', 'Auction ends', 'Choose an image file', 'Move image 1 up', 'Make primary - image 2', 'Remove image 1'); images carry alt text 'Listing image N, primary'; the error summary is focusable and focused; visible focus ring observed on the focused price field after following a summary link; measured touch targets are 44 px high (Save draft 102x44, Publish listing 128x44, Upload image 151x44, move arrows 50x44, Make primary 150x44, Remove 109x44). Not claimed as full WCAG conformance: only these automated and manual spot checks were performed."
+    },
+    {
+      "id": "console",
+      "status": "pass",
+      "evidence": "Independent re-run of the listing browser suite passed 8/8, and probe sessions across workspace, editor, upload, reorder, validation, 409, dialog and 320 px reflow recorded no application console errors or page errors. The only console entry is the browser resource log 'Failed to load resource: the server responded with a status of 422' emitted by the deliberately mocked failing publish request."
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/seller-workspace-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Seller workspace at 1280x800 with four listings covering Draft, Active, Archived and Suspended",
+      "observation": "Full-page capture of a 1280x800 viewport. 'Seller workspace' heading, 'Create a listing' primary button top-right, status filters All/Draft/Active/Archived/Suspended, one card per state with the matching pill (Suspended card also shows red 'Suspended: MISLEADING'), 'Edit draft' for the draft and 'View or edit' for the others, pagination 'Page 1 of 1 · 4 listings'. No horizontal overflow, no clipped text."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/seller-workspace-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Seller workspace at 360x800 with the same four listings",
+      "observation": "Single-column cards; the status filter row wraps with 'Suspended' on a second row; the status pill drops below the metadata line; action buttons are full-height 44 px and not truncated. Footer stacks vertically. No horizontal scrolling."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-editor-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Draft editor at 1280x800 (fixed price) before any image is attached",
+      "observation": "Two columns: form card with Title 14/120, Description 51/4000, Category 'Electronics', Condition radios (Good selected), Sale mode radios (Fixed price selected) and Price (EUR) 25.00; Preview column shows the 'No image yet' placeholder, title, category, '25,00 €' and description. Images section offers 'Upload image' and states 'No images yet. Add at least one before publishing.'. Save draft and Publish listing are placed below the Images section, Delete draft is separated and red."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-editor-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Draft editor at 360x800 (fixed price)",
+      "observation": "Single column. The Save draft / Publish listing bar sits directly under the breadcrumb, spans the full width and was measured as position:sticky (69 px) staying at the top of the viewport while scrolling. Counters right-aligned, condition radios wrap to two rows, preview card renders below the uploader, Delete draft last. No overflow."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-image-upload-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Upload and attach one image at 1280x800",
+      "observation": "Status line 'Image uploaded and attached.'; one image card labelled 'Image 1', 'Primary' pill, dimensions '800x600', move up/down, 'Make primary' (disabled for the primary) and 'Remove'. The Preview frame switches from the 'No image yet' placeholder to an image element. The frame looks empty only because the e2e fixture preview URL is a 1x1 transparent PNG; an independent run with an opaque image rendered the same frames correctly."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-multi-image-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Two attached images after a primary change and a reorder at 1280x800",
+      "observation": "Two cards in a two-column grid: 'Image 1' with the Primary pill and up arrow disabled, 'Image 2' with 'Make primary' enabled; each card has move up/down and Remove; status line 'Image order updated.'. Reorder and primary selection controls are visible and clearly associated with their image by label and position."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-publish-prerequisites-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Publish rejected with 422 because no image is attached",
+      "observation": "Red 'Check the listing' summary at the top of the page with the message 'This listing is not ready to publish. Complete the highlighted items.' and a bullet item 'Add at least one image before publishing.' styled as a link. Entered title, description, category, condition, sale mode and price are all preserved. The Images section still renders its neutral grey 'No images yet.' text, so nothing is visually highlighted despite the summary wording."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-invalid-price-window-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Auction listing with an end time in the past, submitted at 1280x800",
+      "observation": "Auction terms render as start price 10.00, minimum increment 1.00, empty optional reserve and buy-now, and Auction ends 01/01/2020 10:00 AM. The summary shows 'Check the listing / Check the highlighted fields and try again.' with the link 'Choose an end time between 1 hour and 30 days from now.'; the same message appears inline in red under the field, which has a red border. Entered values are preserved, the preview shows 'Auction from 10,00 €', and the Images section explains 'Save the draft first'."
+    },
+    {
+      "path": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-version-conflict-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Save rejected with 409 MARKETPLACE_VERSION_CONFLICT at 1280x800",
+      "observation": "Amber warning 'This listing changed in another tab' with 'Your entered values are preserved. Reload to fetch the latest version before saving.' and a 'Reload listing' button. The edited title 'Updated camera title' (counter 20/120) is still in the form and reflected in the preview, so the draft is not discarded."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "location": "frontend/src/features/listings/ListingEditorPage.tsx:288",
+      "evidence": "The editor heading renders 'Edit a listing' (visible in listing-editor-desktop.png and listing-editor-mobile.png), while the approved UX copy in specifications/features/FEAT-005.md section 11 specifies the headings 'Create a listing' and 'Edit listing'. The breadcrumb on the same screen already reads 'Edit listing'.",
+      "impact": "The two headings for the same screen disagree and the page title deviates from the approved UX specification, which weakens consistency across the seller flow and makes the acceptance evidence for approved copy ambiguous.",
+      "remediation": "Use the approved 'Edit listing' heading (or raise a specification change through the PM if 'Edit a listing' is preferred) and align the browser test expectation with the approved copy."
+    },
+    {
+      "severity": "minor",
+      "location": "frontend/src/lib/errors.ts:67 and frontend/src/features/listings/ImageUploader.tsx:65",
+      "evidence": "The 422 publish-without-image summary says 'Complete the highlighted items.' (listing-publish-prerequisites-desktop.png), but the Images section receives no invalid state: it has no aria-invalid, no red border and no inline error, and still shows the neutral 'No images yet. Add at least one before publishing.' text. Only the summary link jumps to it.",
+      "impact": "The instruction points users to a highlight that does not exist, so the user has to infer which part of the page is wrong from the summary alone.",
+      "remediation": "Pass the listing-images error into the Images section and mark it invalid (for example aria-invalid plus a red inline message under the heading), or reword the summary so it does not promise a highlight."
+    },
+    {
+      "severity": "suggestion",
+      "location": "development/reports/FEAT-005/native-attempt-0001/screenshots/listing-editor-mobile.png",
+      "evidence": "The mobile editor capture shows the uploader only in its empty state and the preview only with the 'No image yet' placeholder, so the mobile evidence does not itself show the reorder, primary-selection and populated-preview elements that AC-049 lists for 360x800.",
+      "impact": "The requirement is met in the product (independently confirmed at 360 px: two image cards with 44 px move/make-primary/remove controls, populated preview, no overflow), but the stored evidence set does not demonstrate it, which makes the AC-049 mobile record weaker than the desktop record.",
+      "remediation": "Add a 360x800 capture of the editor with two attached images and a populated preview to the attempt folder so the mobile evidence covers the full AC-049 element list."
+    }
+  ]
+}

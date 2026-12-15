@@ -1,0 +1,114 @@
+{
+  "feature_id": "FEAT-005",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "Reviewed ListingService create/update/publish/archive/delete/attachImage/removeImage/reorderImage, validation (title 5-120, description 20-4000 plain text, active category, condition/saleMode enums, fixed price 100..100000000 minor, auction start/reserve/buy-now/increment/window, auction lock after bid), DRAFT/ACTIVE/ARCHIVED state rules, ownership and SELLER checks, version checks and the 8-image limit. Feature005IntegrationTest asserts documented status/code/no-write behavior for AC-040..052, AC-165, AC-177..179, AC-203 and AC-209..213 (Feature005IntegrationTest.java:99-257,260-631). Minor deviations are CR-001 (oversize >6 MiB code), CR-002 (missing sortOrder) and CR-007 (concurrent attach); no correctness defect that violates an approved acceptance criterion in the normal path was found."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "The selling module is split into api/application/domain/infrastructure; ListingController, MediaController and CategoryController delegate to services; ListingRepository is a domain port implemented by JdbcSellingRepository; Money, Result, ClockPort and MediaStorage are reused from the platform module; ADR-005 local-media storage is honoured; the frontend lives in src/features/listings and routes /sell, /sell/new and /sell/:id/edit are wired through RequireRole. No circular service dependency (ListingService -> MediaService -> ListingRepository). Minor stale package-info is recorded as CR-006."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "Server-side authorization is enforced in ListingService.requireSeller/requireContentAccess and MediaService.isSeller/content; list queries are scoped by seller_id. JDBC is parameterized throughout (JdbcSellingRepository). Upload paths are server-generated as u/{userId}/{mediaId}.ext and LocalMediaStorage.resolveInsideRoot rejects absolute and escaping paths. ImageInspector verifies magic bytes, declared type and 400-6000 px dimensions. Unattached media requires authentication plus owner; attached media is public as the contract allows. No secrets, no sensitive request-body logging, problem responses carry no stack traces. backend-deps exit 0 with no CVSS >= 7 finding and frontend-deps reports 0 vulnerabilities (checks logs)."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V004__selling.sql adds the category seed and listing/auction/media_upload/listing_image/listing_revision with CHECK constraints (price mode, auction window/reserve/buy-now, byte size 1..5242880, dimensions, position 0..7) and UNIQUE constraints (listing_image.media_id, listing_id+position, partial unique primary). ListingService uses findListingForUpdate (FOR UPDATE OF l) plus optimistic version predicates and keeps publish state plus revision writes in one transaction. The GC query guards with NOT EXISTS (listing_image). Minor observations about non-transactional file cleanup and concurrent same-media attach are recorded as CR-007/CR-008; no observed data-loss or constraint-bypass defect."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Seller page size is bounded to 1..100, a listing is capped at 8 images, media reads are capped at 5 MiB, and the GC batch is limited to 100. An avoidable N+1 exists: ListingService.list maps each row through view(row.id()), which issues findListing + findImages + findAuction per row (ListingService.java:330-331,525-547), about 62 queries for a 20-row page and about 302 at size=100. It is bounded and acceptable for the POC and is recorded as CR-003. NFR-002 is an explicitly non-gated design target."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Consistent records and Javadoc, thin controllers, clear repository port, and static analysis is clean: Checkstyle 0 violations, PMD, SpotBugs 0 BugInstance, backend-static exit 0. No TODO/placeholder/mock in FEAT-005 production paths (the ListingDetailPage placeholder belongs to FEAT-006). Minor issues are recorded: snapshot swallows serialization failures, archive ignores the affected-row count, updateAuction has an unused ListingRow parameter, selling package-info is stale (CR-006), and the upload path bypasses apiClient (CR-004)."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Observed check logs: backend-tests exit 0 (19 tests: 17 Feature005IntegrationTest, 1 Feature005RateLimitIntegrationTest, 1 UploadRateLimiterTest), backend-regression exit 0 (46 tests), frontend-tests exit 0 (11 tests/2 files), frontend-tests-full exit 0 (149 tests/18 files), frontend-browser exit 0 (35 Playwright tests including axe at desktop/mobile), frontend-lint/typecheck/build/deps exit 0. Inspected the tests: meaningful assertions on status/code/no-write, image order/primary, revision snapshots, GC and rate limits; no @Disabled, skipped or weakened/deleted tests; the only modified existing test is Feature004IntegrationTest adapted to the new listing table. Backend checks were not rerun in this sandbox (no JDK/Maven) and frontend node_modules is absent, so evidence is the supplied logs plus code inspection. Coverage gaps are recorded as CR-005."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "backend-regression passes 46 tests including FEAT-003 and FEAT-004; the full frontend suite passes 149 tests and e2e passes 35. Diff e482927..4e32078 is confined to selling backend, listings frontend, route/SellPage placeholder replacement, additive security matchers, multipart limits, SpotBugs exclusions and the FEAT-004 test fixture. No changes to specifications/, .agents/, pipeline/ or development/development-plan.json (baseline() at the candidate equals the current HEAD baseline), and V004 is additive. The existing Feature004 category-deletion test was adapted and still passes; no unrelated work was overwritten."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "minor",
+      "location": "backend/src/main/resources/application.yml:28; backend/src/main/java/com/marketplace/platform/infrastructure/web/GlobalExceptionHandler.java:155-161; backend/src/main/java/com/marketplace/selling/application/MediaService.java:67-77",
+      "evidence": "spring.servlet.multipart.max-file-size is 6MB. MediaService returns MARKETPLACE_IMAGE_TOO_LARGE only for 5 MiB < size <= 6 MiB; an upload larger than 6 MiB raises MaxUploadSizeExceededException, which GlobalExceptionHandler maps to MARKETPLACE_PAYLOAD_TOO_LARGE. Feature005IntegrationTest.media_validationAndStorage only uploads exactly 6 MiB (line 438-442).",
+      "impact": "AC-047 names 413 MARKETPLACE_IMAGE_TOO_LARGE for a file larger than 5 MiB; uploads above 6 MiB return a different code, so clients keying on the documented code are not fully satisfied, although the status is still 413 and no object is retained.",
+      "remediation": "Handle MaxUploadSizeExceededException on /api/v1/media/uploads as MARKETPLACE_IMAGE_TOO_LARGE (or raise the servlet limit and let MediaService validate) and add a >6 MiB upload test."
+    },
+    {
+      "id": "CR-002",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/selling/application/SellingViews.java:16; backend/src/main/java/com/marketplace/selling/api/CategoryController.java:26",
+      "evidence": "specifications/contracts/api-v1.md section 2 requires GET /categories to return 200 [{id,slug,name,sortOrder}], but the public SellingViews.CategoryView has only id, slug and name.",
+      "impact": "The public category response is missing the contract sortOrder field, so a client relying on that field receives nothing.",
+      "remediation": "Include sortOrder in the public category view (or split public and admin category views) and add a contract test."
+    },
+    {
+      "id": "CR-003",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/selling/application/ListingService.java:330-331,525-547",
+      "evidence": "list() loads ListingRow objects and then calls view(row.id()) for each row; view() issues findListing, findImages and findAuction. A 20-row page therefore issues about 62 queries and a 100-row page about 302.",
+      "impact": "Avoidable N+1 queries on the seller workspace. The page size is bounded at 100 so it is not blocking for the POC, but it will degrade as data grows.",
+      "remediation": "Map ListingRow directly to ListingManageView and batch-load images and auctions, or use a joined query for the list endpoint."
+    },
+    {
+      "id": "CR-004",
+      "severity": "minor",
+      "location": "frontend/src/features/listings/listingsApi.ts:23-52",
+      "evidence": "upload() uses raw fetch('/api/v1/media/uploads') with the current access token. It does not go through apiClient, so it has no 401 refresh/retry and does not send X-Correlation-Id, unlike every other listing call.",
+      "impact": "After the access token expires, an upload fails with 401 while other editor calls transparently refresh and retry; correlation ids are inconsistent between uploads and other requests.",
+      "remediation": "Add multipart support to apiClient (or wrap upload with the existing refreshOnce/retry path and correlation id)."
+    },
+    {
+      "id": "CR-005",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/selling/Feature005IntegrationTest.java:99,183,604,630",
+      "evidence": "Invalid content and price cases are exercised only through POST /listings (create); there is no PUT update-path negative test for AC-209/AC-210. sellerListAndForeignRead checks only one page (no page-2/totalPages assertion). archive_isBlockedByActiveOrder covers AWAITING_PAYMENT but not PAID. Foreign unattached media and the >6 MiB upload code are untested.",
+      "impact": "A regression in update-path validation, pagination, PAID-order archive blocking, GC owner isolation or the oversize error code could pass the current suite.",
+      "remediation": "Add targeted update-path invalid-content/price tests, a second-page pagination assertion, a PAID-order archive test, a foreign-unattached-media GC test and a >6 MiB upload test."
+    },
+    {
+      "id": "CR-006",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/selling/application/ListingService.java:140,246-278,653-694; backend/src/main/java/com/marketplace/selling/package-info.java:2",
+      "evidence": "snapshot() catches RuntimeException and returns '{}'; archive() calls updateListingStatus without checking the affected-row count; updateAuction() takes an unused ListingRow old parameter; the selling package-info still says business behaviour is delivered by a later feature and that FEAT-001 only declares the module.",
+      "impact": "A serialization failure would silently store an empty revision (weakening AC-048 evidence), an ignored update result hides a failed write, and the dead parameter/stale module doc reduce clarity.",
+      "remediation": "Propagate snapshot serialization failures, check the update row count and return a version conflict on 0, remove the unused parameter, and update the package-info."
+    },
+    {
+      "id": "CR-007",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/selling/application/ListingService.java:362-419; backend/src/main/resources/db/migration/V004__selling.sql:80-95",
+      "evidence": "attachImage performs repository.isMediaAttached(mediaId) and then repository.insertImage. Two concurrent attaches of the same media to different listings lock different listing rows, so both can pass the check; one then violates the listing_image.media_id UNIQUE constraint and the uncaught DataIntegrityViolationException surfaces as a 500.",
+      "impact": "A rare concurrent same-media attach returns 500 instead of the documented MEDIA_NOT_FOUND/409 behaviour.",
+      "remediation": "Catch the unique-constraint violation in attachImage and return MARKETPLACE_MEDIA_NOT_FOUND or a 409 conflict, and add a concurrency test."
+    },
+    {
+      "id": "CR-008",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/selling/application/ListingService.java:280-314,421-458,500-508",
+      "evidence": "removeImage and delete delete the stored file before deleting the media row, and the filesystem delete is not part of the database transaction.",
+      "impact": "If the media-row delete or the enclosing transaction fails after the file is removed, the database can retain a row whose file is gone. The window is small because the operations are local and normally succeed.",
+      "remediation": "Delete the media row inside the transaction first and remove the file after commit, or compensate on failure."
+    }
+  ]
+}
