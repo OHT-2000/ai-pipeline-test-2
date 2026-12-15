@@ -1,0 +1,129 @@
+{
+  "feature_id": "FEAT-008",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
+  "candidate_commit": "84c0fdba271813fa3464622135dc1cc8ca2bfffb",
+  "attempt": "development/reports/FEAT-008/native-attempt-0003",
+  "reviewed_ranges": "a5eb3ed..84c0fdb (whole feature) with focused re-review of 8b42dee..84c0fdb (attempt-3 repair)",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "The attempt-2 blocker CR-101/QA-001 is fixed in the delivered code, not only in review-fixes.md. frontend/src/features/orders/ordersApi.ts:38-51 now wraps both mutating calls: create (54-62, scope order:<listingId>) and pay (76-84, scope payment:<orderId>) clear the stored key after a fulfilled response (42) and after any 4xx (46-48), and keep it only for an unknown outcome (5xx or network error, where apiClient throws ApiError with status 0 at lib/apiClient.ts:168-174, so the 400<=status<500 guard does not fire). Verified end-to-end in a real Chromium session against the built app with a backend-faithful stub (reserve/complete/release + replay): (a) buy -> cancel -> buy again created order-2 with a different Idempotency-Key (72a0e588... vs 21e76ee0...) and the cancelled order stayed CANCELLED (AC-186); (b) expire order-2 -> buy again created order-3 AWAITING_PAYMENT while order-2 stayed EXPIRED (AC-185); (c) a 500 on the first create, then a retry, reused the same key f2a5... twice and created exactly one order (order-4), and replaying that key returned the original 201 body with no new row. The re-buy path is reachable in the UI because JdbcOrderRepository.restoreListing:141-149 returns the listing to ACTIVE, CatalogService.canBuyNow:105-106 is true for an ACTIVE fixed-price listing, and ListingDetailPage.tsx:158-171/241-253 renders Buy now and calls ordersApi.create. Clearing the key cannot cause a duplicate payment: TradingService.pay:208-210 returns the existing view for an already PAID/COMPLETED order and the AWAITING_PAYMENT->PAID transition at :220-233 is conditional, backed by uq_payment_captured (V006:47). 5xx retry safety is real: IdempotencyFilter.java:120-125 releases the reservation for status >= 500 (and :127-130 on an exception), so a same-key retry re-executes the transactional handler instead of replaying a stale body, while a lost response after commit keeps the stored row and replays it (JdbcIdempotencyStore.find:22-38 only returns completed rows)."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "trading/api/OrderController.java delegates to trading/application/TradingService.java and TradingViews/TradingPage; persistence is behind trading/domain/OrderRepository with trading/infrastructure/JdbcOrderRepository.java and TradingScheduler.java; no HTTP logic leaks into the adapter and the migration is the additive forward-only V006. The attempt-3 repair touches only four frontend files (git diff --name-status 8b42dee..84c0fdb), so no backend boundary moved. One approved design element is still missing (minor CR-204): FEAT-008 section 5 and ADR-007 specify a PaymentGateway port with a SimulatedGateway adapter and a Ledger type, but `grep -rn 'PaymentGateway|SimulatedGateway' backend/src` returns nothing and provider 'SIMULATED' is hardcoded in JdbcOrderRepository.java:152-157. The platform idempotency filter now runs after Spring Security (IdempotencyFilter.java:50 @Order(-90) vs SecurityProperties.DEFAULT_FILTER_ORDER -100), which is what lets JwtAuthenticationFilter.java:97 publish the authenticated actor to the filter; the previous HIGHEST_PRECEDENCE ordering would have keyed every request to the anonymous actor."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "Authorization stays server-side: TradingService.detail:172-186 returns 404 for non-participants, cancel:250 and confirm:279 are buyer-only, pay:202-207 rejects the seller with MARKETPLACE_SELF_PURCHASE and hides other buyers' orders behind 404, rate:318-320 is buyer-only. Counterparty email/phone are projected only for PAID/COMPLETED and only when the counterparty account is ACTIVE (TradingService.toView:383-405, RULE-906), and admin views never receive them (:386). /api/v1/orders/** requires authentication (SecurityConfiguration.java:60,86-87). Idempotency rows are scoped by user_id (JdbcIdempotencyStore.java:40-53) and the actor attribute is set by the authenticated JWT filter, so two users cannot collide on a key. All repository SQL uses bound parameters (JdbcOrderRepository.java throughout), errors are static problem documents, and no secret, token or PII is logged. The new frontend code stores only random UUIDs in sessionStorage (ordersApi.ts:15-28) and shows only mapped copy (lib/errors.ts:59-60). frontend-deps.log reports 0 vulnerabilities; backend-deps.log exits 0 but OSS Index is disabled and the NVD analyzer finished in 0 s, so no full backend dependency scan is claimed."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V006__orders_payments_ratings.sql enforces the feature invariants: chk_order_parties (:24), chk_order_total (:25), chk_order_paid_at/completed_at (:26-27), partial unique uq_order_active_listing on (listing_id) WHERE status IN ('AWAITING_PAYMENT','PAID','COMPLETED') (:29-30) so CANCELLED/EXPIRED orders never block resale (AC-185/AC-186), uq_payment_captured (:47), ledger_entry UNIQUE (order_id, account, direction) (:56) plus append-only triggers on ledger_entry and order_rating (:70-77). State changes are guarded single-row updates (JdbcOrderRepository.updateStatus:114-125) inside @Transactional service methods, so pay/cancel/expire/complete can only win once, and financial rows are written only after the PAID transition succeeds (TradingService.java:220-236). deleteOrder:137-139 removes the freshly inserted order when markListingSold loses the race. I re-ran the feature suite against a real PostgreSQL 16 container: 9 tests, 0 failures, including the AC-218 append-only and no-duplicate-ledger assertions."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Order listing is bounded (TradingService.list:149-162 caps size at 100 and guards page*pageSize overflow) and backed by idx_order_buyer/idx_order_seller (V006:31-32); detail uses one joined query; expiry and auto-completion process at most 100 rows per run behind idx_order_expiry/idx_order_completion (V006:33-34). The attempt-3 change adds one sessionStorage read and at most one removeItem per purchase attempt (ordersApi.ts:15-36), which is not on any render or polling path. No new N+1 or unbounded collection was introduced, and no benchmark is claimed."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "The repair is small and readable: a single withIdempotency helper (ordersApi.ts:38-51) replaces two ad-hoc call sites, the try/catch intent is documented in one comment (:45), and clearIdempotencyKey tolerates unavailable storage (:30-36). No placeholder, mock or hardcoded production behavior was added; no exception is silently swallowed (the catch rethrows at :49). Residual debt is recorded as minor/suggestion findings: the undisclosed removal of MARKETPLACE_SELF_PURCHASE from the terminal set (CR-201), the paymentBlocked reset keyed on order.id only (CR-202), unused OrderStatus/OrderOrigin enums and unused OrderRepository.ratingAverage/ratingCount (CR-206), and a broad DataIntegrityViolationException catch in TradingService.create/createAuctionWin (CR-207)."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "I read the real logs and re-executed the suites myself rather than trusting the attempt folder. frontend/src/features/orders/ordersApi.test.ts is new and asserts the exact lifecycle: a new key for each create after a completed call (lines 18-33) and key reuse across two 503 responses followed by a fresh key after a 409 (lines 35-68). `npm --prefix frontend run test -- --run src/features/orders` -> 2 files / 6 tests passed. `mvn -B -f backend/pom.xml test -Dgroups=feature-008` -> Tests run: 9, Failures: 0, Errors: 0, BUILD SUCCESS against PostgreSQL 16 (the attempt-3 log shows the same 9/0/0/0). `npm --prefix frontend run typecheck` and `npm --prefix frontend run lint` both exit 0. `npm --prefix frontend run test:e2e` reproduced 49/50 with one failure that was not an assertion: `browserContext.close: ENOENT ... .playwright-artifacts-0/traces/screencast/page@*.jpeg`, and the same spec passed 9/9 when re-run alone, so it is a trace-artifact flake, not a product defect. No test was deleted, weakened or disabled in the attempt-3 diff (only ordersApi.test.ts is new; OrdersPage.test.tsx and the backend suites are untouched). Coverage gaps that remain are recorded as CR-203 (no browser-level AC-185/AC-186 test, no 5xx UI test for AC-099)."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "git diff --name-status 8b42dee..84c0fdb shows only frontend/src/features/orders/{ordersApi.ts,ordersApi.test.ts,PaymentPanel.tsx,OrderDetailPage.tsx}; no specification, plan, AGENTS.md, pipeline or backend file changed in the repair, and git diff --name-only a5eb3ed..HEAD shows no edits under specifications/, development/development-plan.json, pipeline/ or .agents/. The attempt-2 regression is removed: the key is no longer reused per listing for the life of the tab, so the attempt-1 behaviour (a fresh key per purchase) is restored while double-submit protection is preserved through the in-flight key and the disabled/busy buttons. backend-regression.log records 59 passing tests across FEAT-003/004/005/006/008; frontend-browser.log records 50 passing shell/orders tests. V006 is additive and FlywayMigrationTest expects V001-V006. The UX-011 change (Cancel order stays available after a blocked payment) does not alter the 409 PAYMENT_WINDOW_CLOSED behaviour asserted by e2e orders.spec.ts:184-209, which still passes."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-201",
+      "severity": "minor",
+      "location": "frontend/src/features/orders/PaymentPanel.tsx:12-16 (TERMINAL_PAYMENT_CODES), 72-77, 107-123",
+      "evidence": "git diff 8b42dee..84c0fdb removes 'MARKETPLACE_SELF_PURCHASE' from TERMINAL_PAYMENT_CODES. As a result a 403 SELF_PURCHASE on payment now leaves paymentBlocked false, so 'Pay now' stays enabled and no 'Reload order' action is offered, while AC-099 enumerates 403 MARKETPLACE_SELF_PURCHASE among the failures that must show the mapped message, keep the state, prevent double payment and offer reload or retry only when safe. The removal was not needed to satisfy UX-011: with the new render at :107-118 the Cancel order button is outside the paymentBlocked guard, so keeping SELF_PURCHASE terminal would have hidden only 'Pay now' and still shown 'Cancel order'. review-fixes.md documents UX-010/UX-011 and CR-101 only and does not mention this behavioural change. The branch is not reachable from the buyer UI today because PaymentPanel returns null for non-buyers (:48-50) and chk_order_parties (V006:24) guarantees buyer <> seller, so there is no live defect.",
+      "impact": "If a permanent authorization failure ever reaches this panel (for example after a future refactor or a listing-ownership change), the UI re-offers an action that can never succeed and drops the reload affordance, which is exactly what AC-099 asks to avoid. The error-handling matrix in the code no longer matches the AC it is meant to implement, and the change is invisible in the coder's report.",
+      "remediation": "Restore 'MARKETPLACE_SELF_PURCHASE' to TERMINAL_PAYMENT_CODES (it no longer hides Cancel order) or record the deviation explicitly in review-fixes.md and the AC-099 QA evidence, and add a unit assertion for the 403 branch of PaymentPanel."
+    },
+    {
+      "id": "CR-202",
+      "severity": "minor",
+      "location": "frontend/src/features/orders/PaymentPanel.tsx:36-40; frontend/src/features/orders/OrderDetailPage.tsx:167",
+      "evidence": "paymentBlocked is cleared only by the effect keyed on [order.id]. 'Reload order' calls onReload, which increments the reload counter in OrderDetailPage (:35, :167) and refetches /orders/{id}; the refetch sets a new order object with the same id, so the effect does not run and paymentBlocked stays true. After a 5xx the panel therefore keeps 'Pay now' hidden and 'Reload order' visible forever, and the retained idempotency key (ordersApi.ts:44-49) can only be replayed after a full page reload. This is the same behaviour attempt 2 recorded as QA-005 (suggestion); attempt 3 did not change it.",
+      "impact": "The reload affordance that AC-099 requires after a 5xx does not restore the ability to pay, so the buyer must hard-reload the browser even though the retained key was designed to make the retry safe. It is a usability dead end rather than a data defect: no duplicate payment is possible because TradingService.pay:208-210 and the conditional transition are idempotent.",
+      "remediation": "Reset paymentBlocked when a reload returns an order that is still AWAITING_PAYMENT and within its payment window (for example key the reset effect on order.status plus the reload counter, or clear it in onReload), and add a component test that a 5xx followed by Reload order restores 'Pay now'."
+    },
+    {
+      "id": "CR-203",
+      "severity": "minor",
+      "location": "frontend/e2e/orders.spec.ts (9 tests, none exercises Buy now); frontend/src/features/orders/ordersApi.test.ts:18-68; frontend/e2e/orders.spec.ts:184-209",
+      "evidence": "The new unit test guards key rotation at the module boundary, but no committed test renders ListingDetailPage and clicks Buy now, so the exact user-visible regression that blocked attempt 2 (a replayed stale order after cancel/expiry) has no browser- or component-level guard. I had to reproduce that flow manually in a scratch Chromium session against the built app to confirm AC-185/AC-186 pass end-to-end; that evidence is not committed, so a future change to ListingDetailPage.buyNow or the ordersApi scopes could reintroduce the defect without failing any gate. The 5xx half of AC-099 likewise has no executed UI test (attempt-2 QA-004): grep for 500/503 in orders.spec.ts and OrdersPage.test.tsx finds none, and PaymentPanel.tsx:76 (`reason.status >= 500`) is verified by inspection only.",
+      "impact": "The most expensive defect in this feature is protected by an indirect unit test only, and the 5xx AC-099 branch is protected by nothing. A regression would pass every automated gate and be caught only by a human review.",
+      "remediation": "Add an e2e or component test that buys the same listing twice, once after cancel and once after expiry, asserting two distinct Idempotency-Keys and two orders, plus a 5xx payment case asserting 'Pay now' disappears, 'Reload order' is offered and no second request is sent."
+    },
+    {
+      "id": "CR-204",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trading/ (no PaymentGateway/SimulatedGateway/Ledger type); backend/src/main/java/com/marketplace/trading/infrastructure/JdbcOrderRepository.java:152-157",
+      "evidence": "FEAT-008 section 5 lists trading.domain (Order, Payment, Ledger, Rating, PaymentGateway port) and trading.infrastructure (SimulatedGateway, repositories, scheduler), and ADR-007 states that PaymentGateway is an interface with one SimulatedGateway implementation so a real provider can be added without changing the order aggregate. `grep -rn 'PaymentGateway|SimulatedGateway' backend/src` returns nothing, no Ledger type exists, and insertPayment hardcodes provider 'SIMULATED' in SQL. This is attempt-2 CR-102, still unfixed in attempt 3.",
+      "impact": "The approved extension point is absent, so introducing a real provider would require changing the service and repository rather than swapping an adapter. Current simulated behaviour is correct, so there is no functional defect in this scope.",
+      "remediation": "Introduce the PaymentGateway port and a SimulatedGateway adapter (and a Ledger type if the ledger stays a domain concept), or record an explicitly approved deviation from ADR-007 and FEAT-008 section 5 through change control."
+    },
+    {
+      "id": "CR-205",
+      "severity": "suggestion",
+      "location": "frontend/src/features/orders/ordersApi.ts:44-49",
+      "evidence": "Every 4xx clears the key, including 409 MARKETPLACE_IDEMPOTENCY_CONFLICT, which IdempotencyFilter.java:106-115 returns when the same key is still reserved by an in-flight request. That outcome is genuinely unknown: the concurrent attempt may still commit and store a response under the key, but the client has already discarded it, so a later attempt uses a new key and hits 409 MARKETPLACE_ALREADY_SOLD (TradingService.create:56-67) instead of replaying the created order.",
+      "impact": "Low likelihood (the pay/buy buttons are disabled while busy, and sessionStorage is per tab) and no data corruption, because uq_order_active_listing and the conditional transitions prevent duplicates. The cost is a confusing 'already sold' message for a buyer who in fact owns the order.",
+      "remediation": "Treat MARKETPLACE_IDEMPOTENCY_CONFLICT as an unknown outcome and keep the key, since the retry will either replay the committed response or re-execute once the reservation is released."
+    },
+    {
+      "id": "CR-206",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/trading/domain/OrderStatus.java, OrderOrigin.java; backend/src/main/java/com/marketplace/trading/domain/OrderRepository.java:45-47",
+      "evidence": "OrderStatus and OrderOrigin are declared but referenced nowhere outside their own files; TradingService uses a Set<String> STATUSES (:32-33) and raw strings such as 'AWAITING_PAYMENT'/'BUY_NOW'. OrderRepository.ratingAverage/ratingCount (:45-47) are implemented in JdbcOrderRepository.java:201-215 but have no caller; the catalog aggregate uses its own subqueries.",
+      "impact": "The state machine is stringly typed, so a mistyped status is a runtime error the enums would have prevented, and the unused port methods add dead code to the persistence boundary.",
+      "remediation": "Use the enums for the status set, transitions and origins (or delete them), and remove or wire up the unused aggregate methods."
+    },
+    {
+      "id": "CR-207",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/trading/application/TradingService.java:83-85, 120-122",
+      "evidence": "create and createAuctionWin map every DataIntegrityViolationException to MARKETPLACE_ALREADY_SOLD. The pre-checks make uq_order_active_listing the expected case, but chk_order_parties, chk_order_total or the price range would also be reported as a sale conflict.",
+      "impact": "A genuine integrity failure would be mislabelled to the client and would not be visible as an integrity problem in the logs, slowing diagnosis.",
+      "remediation": "Match the specific unique violation (uq_order_active_listing) or inspect SQLState/constraint name, map other violations to a validation or internal error, and log the unexpected ones."
+    }
+  ],
+  "residual_risks": [
+    "idempotency_key.response_body stores the full order/payment JSON, which can contain counterparty email and phone after payment. specifications/database.md assigns a 24-hour retention delete job to FEAT-013 (FR-1308), which is not implemented yet; FEAT-013 must cover this PII and the table growth.",
+    "A 5xx produced after the transaction commits (for example a response-write failure) releases the reservation (IdempotencyFilter.java:120-130), so a same-key retry re-executes and returns 409 MARKETPLACE_ALREADY_SOLD even though the order exists. This is pre-existing backend semantics and is unchanged by attempt 3; the buyer still finds the order in /orders.",
+    "backend-deps.log exits 0 but OSS Index is disabled for missing credentials and the NVD analyzer finished in 0 seconds, so backend dependency-vulnerability assurance is limited by the environment. frontend npm audit reports 0 vulnerabilities.",
+    "createAuctionWin (TradingService.java:97-126) does not verify auction status, the winning amount against the high bid/reserve, or that the listing is an AUCTION; it relies on FEAT-007's caller and on markListingSold failing for a non-ACTIVE listing.",
+    "ListingDetailPage.tsx calls POST /api/v1/orders for buy-now while contracts/api-v1.md section 8 defines the buyer-facing buy-now endpoint as POST /listings/{id}/buy-now (FEAT-007); reconcile the two when FEAT-007 lands.",
+    "The attempt-3 UX screenshots in the attempt folder are the eight standard captures; no buy-again or 5xx screenshot was added for this repair, so the UX/QA gates must reproduce the re-buy flow themselves."
+  ],
+  "verification": {
+    "executed_by_reviewer": [
+      "python pipeline/runner/pipeline.py fingerprint -> 21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529 (matches the assigned candidate); git rev-parse HEAD -> 84c0fdba271813fa3464622135dc1cc8ca2bfffb; working tree clean before and after review",
+      "npm --prefix frontend run test -- --run src/features/orders -> 2 files, 6 tests passed",
+      "mvn -B -f backend/pom.xml test -Dgroups=feature-008 -> Tests run: 9, Failures: 0, Errors: 0, BUILD SUCCESS (PostgreSQL 16 testcontainer)",
+      "npm --prefix frontend run typecheck -> exit 0; npm --prefix frontend run lint -> exit 0",
+      "npm --prefix frontend run test:e2e -> 49/50, one non-assertion failure at browserContext.close (ENOENT trace screencast artifact); the orders spec re-ran 9/9 green",
+      "Scratch Chromium run of the real UI (built dist-e2e) with a backend-faithful idempotency stub: 7/7 checks - buy/cancel/re-buy creates a second order with a fresh key (AC-186), expire/re-buy creates a third order and keeps the expired one as history (AC-185), a 500 followed by a retry reuses the key and creates exactly one order, and replaying that key returns the original order without a new row"
+    ],
+    "read_only": "No production code, test, specification, plan, AGENTS.md or pipeline file was modified; only this report was written. Scratch scripts, screenshots and logs used for verification live under /tmp and were not committed.",
+    "independence": "Fresh reviewer session; no implementation role was performed here and no prior attempt report was treated as evidence without re-verification."
+  }
+}
