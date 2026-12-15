@@ -39,5 +39,5 @@ export function useRouteFocus(): void {
       announcer.textContent = heading?.textContent?.trim() ?? 'Page loaded';
     }
     focusMainHeading();
-  }, [location.pathname, location.search]);
+  }, [location.pathname]);
 }

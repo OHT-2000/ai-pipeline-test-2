@@ -28,6 +28,7 @@
       <Class name="com.marketplace.selling.application.MediaCollector"/>
       <Class name="com.marketplace.selling.application.MediaService"/>
       <Class name="com.marketplace.selling.infrastructure.JdbcSellingRepository"/>
+      <Class name="com.marketplace.catalog.infrastructure.JdbcCatalogRepository"/>
     </Or>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
