@@ -1,0 +1,209 @@
+{
+  "feature_id": "FEAT-006",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha256": "6d1100b23131259d550b11a0e7416d101c520d74f8123a17c9a6e2dcf7e2e891",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-067",
+      "status": "pass",
+      "evidence": "With seller.contact present, /listings/listing-1 rendered 'Email: jane@example.test' and 'Phone: +491234567890' in the seller panel (ux-review-detail-desktop-contact.png, ux-review-detail-mobile.png). With seller.contact = null the same route rendered 'This seller has not shared contact details.' plus an 'Ask the seller' link to /login?returnTo=%2Flistings%2Flisting-1, and no email or phone string appeared in the page (ux-review-detail-desktop-no-contact.png). The panel renders strictly from the response field, with no cached or locally persisted contact. Backend evidence: Feature006IntegrationTest.detailVisibilityContactAndAnonymousFlags flips contact_sharing_enabled to false and asserts the next detail response has seller.contact = null (development/reports/FEAT-006/native-attempt-0004/checks/backend-tests.log: Tests run: 4, Failures: 0, Errors: 0)."
+    },
+    {
+      "id": "AC-068",
+      "status": "pass",
+      "evidence": "Desktop 1280x800 catalog rendered the filter rail (search, category, sale type, min/max price, posted-from/to, sort), two listing cards with fixed price 25,00 EUR and auction current bid 30,00 EUR, and pagination (ux-review-catalog-desktop.png). Mobile 360x800 rendered a single column with a 'Filters' button that opens a focus-trapped dialog named 'Filters' containing the same fields (ux-review-catalog-mobile.png, ux-review-catalog-filters-mobile.png). Detail showed a 16:9 gallery with two thumbnails; the full-size dialog opened only after clicking or pressing Enter on the main image, closed on Escape and returned focus to the opening button (ux-review-detail-gallery-dialog-desktop.png). Loading showed 6 skeletons (ux-review-catalog-loading-desktop.png), the empty state 'No listings yet' and the no-results state 'No listings match these filters.' with a Clear filters action were both rendered (ux-review-catalog-empty-desktop.png, ux-review-catalog-no-results-desktop.png). URL state round-tripped: /catalog?query=camera&category=electronics&saleMode=AUCTION&minPriceMinor=1000&maxPriceMinor=500000&postedFrom=2026-01-01&postedTo=2026-12-31&sort=price_asc sent the identical query string to /api/v1/catalog/listings and repopulated every input (ux-review-catalog-url-filters-desktop.png). document.scrollWidth equalled clientWidth (1280/1280 and 360/360) on catalog, drawer, detail, open dialog, empty, no-results and error states. axe (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) reported zero serious or critical violations on catalog desktop, catalog mobile, mobile filter drawer, detail, and the open full-size dialog."
+    },
+    {
+      "id": "AC-069",
+      "status": "pass",
+      "evidence": "Hidden listing /listings/listing-hidden rendered 'Page not found' with 'This page or listing is not available.' and no listing id or MARKETPLACE_NOT_FOUND code in the DOM (ux-review-detail-not-found-desktop.png). A mocked 400 MARKETPLACE_INVALID_FILTER on /catalog?postedFrom=2026-05-01&postedTo=2026-01-01 rendered the alert 'Filters not valid' with the safe message 'One or more filters are not valid. Clear the filters and try again.' and a Clear filters action that recovered to /catalog with results (ux-review-catalog-invalid-filter-desktop.png). The seller contact block shows email and phone only when seller.contact is present and otherwise shows the contact-absent notice with 'Ask the seller' (ux-review-detail-desktop-contact.png vs ux-review-detail-desktop-no-contact.png). Anonymous detail keeps title, price, condition, posted date, seller name/city and description visible and replaces action controls with the 'Sign in to bid or buy' alert plus a Sign in link carrying returnTo (ux-review-detail-desktop-contact.png, ux-review-detail-mobile.png)."
+    }
+  ],
+  "checks": [
+    {
+      "id": "visual",
+      "status": "pass",
+      "evidence": "Inspected all 16 captured PNGs. Clear hierarchy (h1 Catalog, card h2 titles), consistent spacing and borders, 3-column card grid at 1280 and single column at 360, price rendered as '25,00 EUR' with the app money format, auction card showing CURRENT BID, time left and end date, 16:9 gallery with thumbnail strip, seller panel with labelled Email/Phone, description section, footer. Loading skeletons, empty, no-results, invalid-filter, 503, sold and 404 states each render distinct, legible content with no overlapping or clipped body text. Minor visual issues are recorded as findings UX-001 (clipped date year) and UX-005 (clipped search placeholder)."
+    },
+    {
+      "id": "responsive",
+      "status": "pass",
+      "evidence": "At 1280x800 the filter rail is a 16rem sticky aside and the results area is a 3-column grid; at 360x800 the rail is replaced by a 'Filters' button and a 288px drawer that fits inside the viewport, cards stack full width, pagination and footer reflow, and the full-size dialog uses w-[calc(100vw-2rem)]. Measured document.documentElement scrollWidth == clientWidth at 1280x800 (catalog, detail, dialog open) and at 360x800 (catalog, drawer open, detail, dialog open, empty, no-results, invalid-filter, 503): no horizontal overflow in any inspected state."
+    },
+    {
+      "id": "interactions",
+      "status": "pass",
+      "evidence": "Search, category, sale type, min/max price, posted range and sort all update the URL query string (replace navigation) and the outgoing request, and reload state from a deep link; changing sort produced /catalog?...&sort=price_desc. Pagination Previous is disabled on page 1 and Next is disabled when page+1 >= totalPages. 'Clear filters' in the rail, in the no-results state and in the invalid-filter alert all reset to /catalog. Gallery thumbnail 2 changed the main image and its aria-label to 'Open image 2 of 2 full size'; Enter on the focused main image opened the 'Full-size image' dialog; Escape closed it and focus returned to 'Open image 2 of 2 full size'. Mobile drawer opened from the Filters button, kept focus inside the dialog across 25 Tab presses, closed on Escape and returned focus to the Filters button (verified after a 400ms settle)."
+    },
+    {
+      "id": "error_handling",
+      "status": "pass",
+      "evidence": "400 MARKETPLACE_INVALID_FILTER shows the mapped safe message with a Clear filters recovery action and no raw detail text; 503 shows 'Catalog unavailable' with a 'Try again' action plus the shell dependency banner carrying only a correlation id (ux-review-catalog-error-desktop.png); a 500 on detail shows 'Listing unavailable' with 'Something went wrong. Try again.' and a Try again button (ux-review-detail-error-desktop.png); 404 on a hidden listing shows the generic Page not found page with no listing id or error code (ux-review-detail-not-found-desktop.png). No stack trace, SQL or internal identifier was exposed in any inspected state."
+    },
+    {
+      "id": "accessibility",
+      "status": "pass",
+      "evidence": "axe wcag2a/wcag2aa/wcag21a/wcag21aa/wcag22aa returned zero serious or critical violations on catalog desktop, catalog mobile, open filter drawer, detail, and open full-size dialog, and on mobile empty/no-results/invalid-filter/503 states. Every filter control has a visible label associated by htmlFor/id; card titles are links; the gallery main image and thumbnails are buttons with accessible names and aria-pressed; the dialog and drawer expose role=dialog with an accessible title and a labelled close control; a visible focus ring was observed on the focused close button; focus is trapped in the drawer and restored after both dialog and drawer close; decorative images use alt=\"\" and missing-image states carry sr-only text. Automated results supplement, not replace, manual evaluation; no WCAG conformance is asserted beyond the observed checks."
+    },
+    {
+      "id": "console",
+      "status": "pass",
+      "evidence": "Console and pageerror listeners were attached to every scenario. No application console errors or uncaught exceptions occurred on the success paths (catalog desktop/mobile, drawer, detail with and without contact, sold detail, gallery dialog, loading, empty, no-results). The only console entries were Chromium's own 'Failed to load resource' network logs for the deliberately mocked 400, 404, 500 and 503 responses, which is expected for those negative-path scenarios."
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Catalog populated at 1280x800 with a fixed-price and an auction listing, filter rail, sort and pagination",
+      "observation": "Sticky filter rail on the left with search, category, sale type, min/max price, posted range, sort and Clear filters; 3-column card grid; 'Vintage camera' shows '25,00 EUR' and 'Camera auction' shows CURRENT BID '30,00 EUR', '1 hour left' and 'Ends Dec 20, 2026, 6:00 PM'; '2 listings' count above the grid; Previous/Next pagination with 'Page 1 of 1'; no horizontal overflow and no clipped body text."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Catalog populated at 360x800",
+      "observation": "Header collapses to logo, theme toggle and menu; single-column cards with full-width images; 'Filters' button on the right of the '2 listings' count; pagination stays inside the viewport; footer links stack; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-filters-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Mobile filter drawer opened from the Filters button at 360x800",
+      "observation": "Left-anchored 288px dialog titled 'Filters' with a close control and all filters (search, category, sale type, min/max price, posted range, sort, Clear filters) fully visible and labelled; dimmed catalog content remains visible to the right; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-loading-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Catalog loading state with a 1.5s delayed API response",
+      "observation": "Six full-width skeleton blocks in a 3x2 grid under the 'Loading listings' status text; the filter rail stays usable; no layout shift artefacts observed when the cards replaced the skeletons."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-empty-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Empty catalog with no filters applied",
+      "observation": "'0 listings' count and an empty-state card with icon, 'No listings yet', 'When sellers publish listings they appear here.' and a 'Be the first to sell' link to /register."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-no-results-desktop.png",
+      "viewport": "desktop",
+      "scenario": "No results for /catalog?query=nothing",
+      "observation": "Search field shows 'nothing', heading 'No listings match these filters.', supporting copy 'Try changing the search or clearing the filters.' and a Clear filters button; clicking it navigated to /catalog and switched to the 'No listings yet' empty state."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-invalid-filter-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Mocked 400 MARKETPLACE_INVALID_FILTER for an inverted posted date range",
+      "observation": "Danger alert 'Filters not valid' with the mapped message 'One or more filters are not valid. Clear the filters and try again.' and a Clear filters action; the entered dates remain in the rail (05/01/2026 and 01/01/2026), the year being clipped to '05/01/2' and '01/01/2' at this rail width; clicking Clear filters recovered the populated catalog."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-url-filters-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Deep link with query, category, sale type, price range, posted range and sort",
+      "observation": "Every control is repopulated from the URL (camera, Electronics, Auction, 10.00/5000.00, 01/01/2..., 12/31/2..., Price: low to high) and the same parameters were sent to /api/v1/catalog/listings; date years are clipped in the two-column rail."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-catalog-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Mocked 503 on the catalog request",
+      "observation": "'Catalog unavailable' alert with 'Something went wrong. Try again.' and a Try again button, alongside the shell dependency banner 'Service unavailable' with a correlation id and Retry; no raw error code, stack trace or internal identifier shown."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-desktop-contact.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail at 1280x800 with contact sharing enabled, after selecting thumbnail 2",
+      "observation": "16:9 main image showing IMAGE 2 with two thumbnails below (second selected), category Electronics, title 'Vintage camera', '25,00 EUR' price block, Condition Good, Posted Mar 10 2026, 'Sign in to bid or buy' alert with a Sign in link, Seller panel with Jane D., Berlin, 'Email: jane@example.test' and 'Phone: +491234567890', and the full description; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-gallery-dialog-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Full-size image dialog opened by keyboard activation of the main image",
+      "observation": "Modal titled 'Full-size image' with description 'Vintage camera', a labelled close control showing the focus ring, and the contained image; the page behind is dimmed; Escape closed it and focus returned to 'Open image 2 of 2 full size'."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-desktop-no-contact.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail with seller.contact = null",
+      "observation": "Seller panel shows 'This seller has not shared contact details.' and an 'Ask the seller' link to /login?returnTo=%2Flistings%2Flisting-1; no email or phone is rendered anywhere; listing content stays fully visible."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-sold-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Sold listing reached by direct link",
+      "observation": "A 'Sold' badge sits next to 'Back to catalog', the final price '42,00 EUR' is displayed and the description remains available; the anonymous 'Sign in to bid or buy' alert is still shown on this ended listing (recorded as finding UX-002)."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-not-found-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Hidden listing /listings/listing-hidden",
+      "observation": "Generic 'Page not found' page with 'This page or listing is not available. Check the address or continue from the home page.' and Go to home / Browse the catalog links; no listing id or error code leaked."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail with a mocked 500 response",
+      "observation": "'Listing unavailable' alert with the safe message 'Something went wrong. Try again.' and a Try again button; no stack trace, code or internal identifier exposed; axe serious/critical = 0."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Listing detail at 360x800 with contact sharing enabled",
+      "observation": "Single-column layout: Back to catalog, 16:9 gallery with two thumbnails, category, title, price block, Condition/Posted row, 'Sign in to bid or buy' alert, seller panel with email and phone, description; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-006/native-attempt-0004/ux-review-detail-gallery-dialog-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Full-size image dialog at 360x800",
+      "observation": "Dialog fits inside the 360px viewport with margins, shows title, description and contained image with a labelled close control; the underlying page is dimmed; Escape closed it; no overflow."
+    }
+  ],
+  "findings": [
+    {
+      "id": "UX-001",
+      "severity": "minor",
+      "location": "frontend/src/features/catalog/SearchFilters.tsx:127 (posted-from/posted-to grid) with the 16rem rail in frontend/src/features/catalog/CatalogPage.tsx:175",
+      "evidence": "At 1280x800 the two date inputs measure 105px wide, so a set value renders as '05/01/2' and '12/31/2' with the year clipped behind the native calendar icon (ux-review-catalog-url-filters-desktop.png, ux-review-catalog-invalid-filter-desktop.png).",
+      "impact": "Users cannot confirm which year is active in the posted-range filter without focusing the field, which increases the risk of an unintended date range and a confusing invalid-filter or empty result.",
+      "remediation": "Let the two date fields span the rail width (stack them in one column or use a single date-range control), or widen the rail/increase the input width so a full yyyy value is visible at 1280."
+    },
+    {
+      "id": "UX-002",
+      "severity": "minor",
+      "location": "frontend/src/features/listings/ListingDetailPage.tsx:208",
+      "evidence": "The anonymous alert 'Sign in to bid or buy' with a Sign in link is rendered for every anonymous detail response, including status SOLD (ux-review-detail-sold-desktop.png) and EXPIRED, where bidding and buying are impossible.",
+      "impact": "A closed listing invites an action that cannot succeed, which is misleading and adds a dead-end login detour for anonymous visitors following a shared link.",
+      "remediation": "Suppress the prompt, or replace it with a status-specific message such as 'This listing has ended.', when detail.status is SOLD or EXPIRED."
+    },
+    {
+      "id": "UX-003",
+      "severity": "minor",
+      "location": "frontend/src/features/catalog/CatalogPage.tsx:287 (Drawer) and specifications/features/FEAT-006.md section 11",
+      "evidence": "The approved UX section describes a 'bottom drawer at mobile', while the implementation opens a full-height left side drawer 288px wide (ux-review-catalog-filters-mobile.png); section 7 grants the Tech Lead discretion over filter UI layout.",
+      "impact": "The shipped interaction differs from the wording of the approved UX artifact, so a later reader cannot tell whether the pattern was deliberately approved; the drawer itself is usable, focus-trapped and overflow-free.",
+      "remediation": "Reconcile the two artifacts: either record the side drawer as the approved mobile pattern (change request on the UX wording) or switch the catalog filters to a bottom sheet."
+    },
+    {
+      "id": "UX-004",
+      "severity": "suggestion",
+      "location": "frontend/src/features/catalog/ImageGallery.tsx:31",
+      "evidence": "The main image is a button whose purpose is only exposed through its accessible name 'Open image N of M full size'; visually it renders as a plain image with no expand affordance (ux-review-detail-desktop-contact.png).",
+      "impact": "Sighted mouse users may not discover that the image opens full size, so the gallery feature is under-used despite working correctly.",
+      "remediation": "Add a small expand icon or an 'View full size' hint overlaid on the main image (aria-hidden, with the existing accessible name kept)."
+    },
+    {
+      "id": "UX-005",
+      "severity": "suggestion",
+      "location": "frontend/src/features/catalog/SearchFilters.tsx:68",
+      "evidence": "The 222px-wide search input truncates its placeholder to 'Search title or descriptic' at 1280x800 (ux-review-catalog-desktop.png).",
+      "impact": "Cosmetic only; the field label 'Search listings' still conveys the purpose.",
+      "remediation": "Shorten the placeholder to 'Search title or description' fitting the width, e.g. 'Search listings', or widen the rail."
+    },
+    {
+      "id": "UX-006",
+      "severity": "suggestion",
+      "location": "frontend/src/features/catalog/CatalogPage.tsx:166",
+      "evidence": "The desktop result count uses aria-live='polite' (line 185), but the mobile result count shown next to the Filters button has no live region, and the drawer closes without announcing the updated count.",
+      "impact": "Screen-reader users on mobile receive no announcement that the filter change produced results or an empty state.",
+      "remediation": "Add aria-live='polite' to the mobile result-count paragraph, or move the shared count into a single live region used at both breakpoints."
+    }
+  ]
+}
