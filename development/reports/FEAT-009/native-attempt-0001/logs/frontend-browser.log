@@ -1,0 +1,143 @@
+npm notice run marketplace-frontend@0.1.0 test:e2e
+npm notice run VITE_OUT_DIR=dist-e2e vite build --mode e2e && node scripts/e2e.mjs
+vite v8.4.2 building client environment for e2e...
+transforming...
+✓ 1779 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-e2e/index.html                                             0.63 kB │ gzip:   0.36 kB
+dist-e2e/assets/inter-vietnamese-400-normal-DMkecbls.woff2      4.97 kB
+dist-e2e/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2      5.10 kB
+dist-e2e/assets/inter-vietnamese-700-normal-DlLaEgI2.woff2      5.10 kB
+dist-e2e/assets/inter-vietnamese-500-normal-DOriooB6.woff2      5.11 kB
+dist-e2e/assets/inter-greek-ext-400-normal-DGGRlc-M.woff2       5.26 kB
+dist-e2e/assets/inter-greek-ext-500-normal-C4iEst2y.woff2       5.42 kB
+dist-e2e/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2       5.43 kB
+dist-e2e/assets/inter-greek-ext-700-normal-qfdV9bQt.woff2       5.44 kB
+dist-e2e/assets/inter-vietnamese-400-normal-Bbgyi5SW.woff       6.50 kB
+dist-e2e/assets/inter-vietnamese-500-normal-mJboJaSs.woff       6.59 kB
+dist-e2e/assets/inter-vietnamese-700-normal-BZaoP0fm.woff       6.63 kB
+dist-e2e/assets/inter-vietnamese-600-normal-BuLX-rYi.woff       6.64 kB
+dist-e2e/assets/inter-greek-ext-400-normal-KugGGMne.woff        7.06 kB
+dist-e2e/assets/inter-greek-ext-500-normal-2j5mBUwD.woff        7.19 kB
+dist-e2e/assets/inter-greek-ext-600-normal-B8X0CLgF.woff        7.21 kB
+dist-e2e/assets/inter-greek-ext-700-normal-BoQ6DsYi.woff        7.21 kB
+dist-e2e/assets/inter-cyrillic-400-normal-obahsSVq.woff2        7.71 kB
+dist-e2e/assets/inter-greek-400-normal-B4URO6DV.woff2           7.77 kB
+dist-e2e/assets/inter-cyrillic-500-normal-BasfLYem.woff2        7.90 kB
+dist-e2e/assets/inter-cyrillic-700-normal-CjBOestx.woff2        7.90 kB
+dist-e2e/assets/inter-greek-500-normal-BIZE56-Y.woff2           7.92 kB
+dist-e2e/assets/inter-greek-700-normal-C3JjAnD8.woff2           7.92 kB
+dist-e2e/assets/inter-greek-600-normal-plRanbMR.woff2           7.94 kB
+dist-e2e/assets/inter-cyrillic-600-normal-CWCymEST.woff2        7.97 kB
+dist-e2e/assets/inter-cyrillic-400-normal-HOLc17fK.woff         9.78 kB
+dist-e2e/assets/inter-cyrillic-700-normal-DrXBdSj3.woff         9.91 kB
+dist-e2e/assets/inter-greek-400-normal-q2sYcFCs.woff            9.92 kB
+dist-e2e/assets/inter-cyrillic-600-normal-4D_pXhcN.woff         9.93 kB
+dist-e2e/assets/inter-cyrillic-500-normal-CxZf_p3X.woff         9.94 kB
+dist-e2e/assets/inter-greek-500-normal-Xzm54t5V.woff            9.98 kB
+dist-e2e/assets/inter-greek-700-normal-BUv2fZ6O.woff            9.98 kB
+dist-e2e/assets/inter-greek-600-normal-BZpKdvQh.woff           10.03 kB
+dist-e2e/assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2   10.23 kB
+dist-e2e/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2   10.43 kB
+dist-e2e/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2   10.48 kB
+dist-e2e/assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2   10.49 kB
+dist-e2e/assets/inter-cyrillic-ext-400-normal-DQukG94-.woff    13.33 kB
+dist-e2e/assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff    13.40 kB
+dist-e2e/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff    13.45 kB
+dist-e2e/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff    13.46 kB
+dist-e2e/assets/inter-latin-400-normal-C38fXH4l.woff2          23.66 kB
+dist-e2e/assets/inter-latin-500-normal-Cerq10X2.woff2          24.27 kB
+dist-e2e/assets/inter-latin-700-normal-Yt3aPRUw.woff2          24.35 kB
+dist-e2e/assets/inter-latin-600-normal-LgqL8muc.woff2          24.45 kB
+dist-e2e/assets/inter-latin-400-normal-CyCys3Eg.woff           30.69 kB
+dist-e2e/assets/inter-latin-600-normal-CiBQ2DWP.woff           31.26 kB
+dist-e2e/assets/inter-latin-500-normal-BL9OpVg8.woff           31.28 kB
+dist-e2e/assets/inter-latin-700-normal-BLAVimhd.woff           31.32 kB
+dist-e2e/assets/inter-latin-ext-400-normal-C1nco2VV.woff2      35.00 kB
+dist-e2e/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2      36.02 kB
+dist-e2e/assets/inter-latin-ext-700-normal-Ca8adRJv.woff2      36.24 kB
+dist-e2e/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2      36.26 kB
+dist-e2e/assets/inter-latin-ext-400-normal-77YHD8bZ.woff       47.56 kB
+dist-e2e/assets/inter-latin-ext-500-normal-BxGbmqWO.woff       48.49 kB
+dist-e2e/assets/inter-latin-ext-700-normal-TidjK2hL.woff       48.63 kB
+dist-e2e/assets/inter-latin-ext-600-normal-CIVaiw4L.woff       48.66 kB
+dist-e2e/assets/index-ZF45kuxN.css                             29.10 kB │ gzip:   6.66 kB
+dist-e2e/assets/index-BH-Bndw8.js                             518.87 kB │ gzip: 154.77 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 839ms
+npm notice run marketplace-frontend@0.1.0 npx
+npm notice run 'playwright' test
+[WebServer] npm notice run marketplace-frontend@0.1.0 preview
+[WebServer] npm notice run vite preview --port 41315 --strictPort --host 127.0.0.1 --bypass-lock
+
+Running 61 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/admin.spec.ts:94:5 › admin overview, users and categories (AC-038, AC-039, AC-175) › desktop admin screens have links, no overflow and no serious axe findings (2.0s)
+  ✓   2 [chromium] › e2e/admin.spec.ts:94:5 › admin overview, users and categories (AC-038, AC-039, AC-175) › mobile admin screens have links, no overflow and no serious axe findings (1.9s)
+  ✓   3 [chromium] › e2e/admin.spec.ts:160:3 › admin overview, users and categories (AC-038, AC-039, AC-175) › role editor is keyboard operable and explains self-change (816ms)
+  ✓   4 [chromium] › e2e/admin.spec.ts:175:3 › admin overview, users and categories (AC-038, AC-039, AC-175) › grants moderator and announces the new role (398ms)
+  ✓   5 [chromium] › e2e/admin.spec.ts:196:3 › admin overview, users and categories (AC-038, AC-039, AC-175) › keeps role state and focuses the alert when the last admin cannot be removed (413ms)
+  ✓   6 [chromium] › e2e/admin.spec.ts:240:3 › admin overview, users and categories (AC-038, AC-039, AC-175) › a non-admin sees no-access and no admin data (282ms)
+  ✓   7 [chromium] › e2e/auth.spec.ts:87:5 › auth forms at desktop and mobile widths (AC-036) › desktop auth forms have labels, no overflow and no serious axe findings (2.2s)
+  ✓   8 [chromium] › e2e/auth.spec.ts:87:5 › auth forms at desktop and mobile widths (AC-036) › mobile auth forms have labels, no overflow and no serious axe findings (2.1s)
+  ✓   9 [chromium] › e2e/auth.spec.ts:104:3 › identity flows (AC-020, AC-024, AC-027, AC-036) › login renders and signs in at desktop and mobile widths (1.3s)
+  ✓  10 [chromium] › e2e/auth.spec.ts:136:3 › identity flows (AC-020, AC-024, AC-027, AC-036) › registration collects mandatory consent and opens the account page (962ms)
+  ✓  11 [chromium] › e2e/auth.spec.ts:165:3 › identity flows (AC-020, AC-024, AC-027, AC-036) › the account page saves the contact-sharing switch and shows consent evidence (1.1s)
+  ✓  12 [chromium] › e2e/auth.spec.ts:219:3 › identity flows (AC-020, AC-024, AC-027, AC-036) › forgot password always shows the same neutral confirmation (726ms)
+  ✓  13 [chromium] › e2e/catalog.spec.ts:121:5 › public catalog (AC-060, AC-068, AC-214, AC-215) › desktop catalog renders cards, filters and pagination without overflow or serious axe findings (809ms)
+  ✓  14 [chromium] › e2e/catalog.spec.ts:121:5 › public catalog (AC-060, AC-068, AC-214, AC-215) › mobile catalog renders cards, filters and pagination without overflow or serious axe findings (800ms)
+  ✓  15 [chromium] › e2e/catalog.spec.ts:142:3 › public catalog (AC-060, AC-068, AC-214, AC-215) › multi-digit price filter keeps the typed amount and commits minor units (279ms)
+  ✓  16 [chromium] › e2e/catalog.spec.ts:152:3 › public catalog (AC-060, AC-068, AC-214, AC-215) › search, filter and sort state are preserved in the URL and no-results can be cleared (246ms)
+  ✓  17 [chromium] › e2e/catalog.spec.ts:163:3 › listing detail (AC-064, AC-066, AC-067, AC-068, AC-069) › renders gallery, contact consent and keyboard-closable full-size image (877ms)
+  ✓  18 [chromium] › e2e/catalog.spec.ts:182:3 › listing detail (AC-064, AC-066, AC-067, AC-068, AC-069) › shows a safe not-found page for a hidden listing (280ms)
+  ✓  19 [chromium] › e2e/inquiries.spec.ts:159:5 › inquiries (AC-107, AC-108, AC-164) › desktop inquiry list shows threads and last activity without overflow or serious axe findings (755ms)
+  ✓  20 [chromium] › e2e/inquiries.spec.ts:159:5 › inquiries (AC-107, AC-108, AC-164) › mobile inquiry list shows threads and last activity without overflow or serious axe findings (702ms)
+  ✓  21 [chromium] › e2e/inquiries.spec.ts:183:5 › inquiries (AC-107, AC-108, AC-164) › desktop inquiry thread shows participants, chronology and composer without overflow or serious axe findings (810ms)
+  ✓  22 [chromium] › e2e/inquiries.spec.ts:183:5 › inquiries (AC-107, AC-108, AC-164) › mobile inquiry thread shows participants, chronology and composer without overflow or serious axe findings (750ms)
+  ✓  23 [chromium] › e2e/inquiries.spec.ts:208:3 › inquiries (AC-107, AC-108, AC-164) › a valid message is appended and announced politely (868ms)
+  ✓  24 [chromium] › e2e/inquiries.spec.ts:240:3 › inquiries (AC-107, AC-108, AC-164) › an invalid message keeps the draft and focuses the alert (872ms)
+  ✓  25 [chromium] › e2e/inquiries.spec.ts:269:3 › inquiries (AC-107, AC-108, AC-164) › the seller closes the conversation and it becomes read-only (849ms)
+  ✓  26 [chromium] › e2e/inquiries.spec.ts:297:3 › inquiries (AC-107, AC-108, AC-164) › a non-participant direct link shows the not-found page (233ms)
+  ✓  27 [chromium] › e2e/inquiries.spec.ts:310:3 › ask the seller entry (AC-106, AC-107) › an anonymous visitor is prompted to sign in with returnTo (756ms)
+  ✓  28 [chromium] › e2e/inquiries.spec.ts:326:3 › ask the seller entry (AC-106, AC-107) › an authenticated buyer opens the thread from the listing (348ms)
+  ✓  29 [chromium] › e2e/inquiries.spec.ts:349:3 › ask the seller entry (AC-106, AC-107) › the seller does not see an action to open their own listing (213ms)
+  ✓  30 [chromium] › e2e/listings.spec.ts:93:5 › listing authoring and publication (AC-049, AC-050) › desktop workspace and editor render without overflow or serious axe findings (1.5s)
+  ✓  31 [chromium] › e2e/listings.spec.ts:93:5 › listing authoring and publication (AC-049, AC-050) › mobile workspace and editor render without overflow or serious axe findings (1.4s)
+  ✓  32 [chromium] › e2e/listings.spec.ts:126:3 › listing authoring and publication (AC-049, AC-050) › publishing without an image shows a focused, linked summary and preserves values (444ms)
+  ✓  33 [chromium] › e2e/listings.spec.ts:159:3 › listing authoring and publication (AC-049, AC-050) › a stale version shows a reload action and keeps entered values (416ms)
+  ✓  34 [chromium] › e2e/listings.spec.ts:185:3 › listing authoring and publication (AC-049, AC-050) › invalid price and auction window show linked, focused summaries (564ms)
+  ✓  35 [chromium] › e2e/listings.spec.ts:210:3 › listing authoring and publication (AC-049, AC-050) › disables publish while the save request is in flight (1.2s)
+  ✓  36 [chromium] › e2e/listings.spec.ts:234:3 › listing authoring and publication (AC-049, AC-050) › multi-image uploader exposes reorder and primary selection (1.1s)
+  ✓  37 [chromium] › e2e/listings.spec.ts:270:3 › listing authoring and publication (AC-049, AC-050) › uploads and attaches an image, then makes it primary (367ms)
+  ✓  38 [chromium] › e2e/orders.spec.ts:116:5 › orders (AC-088, AC-099) › desktop order list shows status, total and payment due without overflow (754ms)
+  ✓  39 [chromium] › e2e/orders.spec.ts:116:5 › orders (AC-088, AC-099) › mobile order list shows status, total and payment due without overflow (752ms)
+  ✓  40 [chromium] › e2e/orders.spec.ts:138:5 › orders (AC-088, AC-099) › desktop order detail shows breakdown, simulated label and actions without overflow (830ms)
+  ✓  41 [chromium] › e2e/orders.spec.ts:138:5 › orders (AC-088, AC-099) › mobile order detail shows breakdown, simulated label and actions without overflow (749ms)
+  ✓  42 [chromium] › e2e/orders.spec.ts:157:3 › orders (AC-088, AC-099) › payment confirmation reveals contact and announces success (927ms)
+  ✓  43 [chromium] › e2e/orders.spec.ts:184:3 › orders (AC-088, AC-099) › payment-window failure shows safe copy and keeps the state (417ms)
+  ✓  44 [chromium] › e2e/orders.spec.ts:213:3 › rating (AC-150, AC-152, AC-153) › eligible buyer rates with keyboard-operable stars (931ms)
+  ✓  45 [chromium] › e2e/orders.spec.ts:243:3 › rating (AC-150, AC-152, AC-153) › rating form is usable at 360x800 (841ms)
+  ✓  46 [chromium] › e2e/orders.spec.ts:259:3 › rating (AC-150, AC-152, AC-153) › duplicate rating shows the mapped safe message (317ms)
+  ✓  47 [chromium] › e2e/shell.spec.ts:77:5 › anonymous shell at desktop and mobile widths › home and login render without overflow or serious axe findings (desktop) (1.2s)
+  ✓  48 [chromium] › e2e/shell.spec.ts:77:5 › anonymous shell at desktop and mobile widths › home and login render without overflow or serious axe findings (mobile) (1.2s)
+  ✓  49 [chromium] › e2e/shell.spec.ts:125:5 › header actions by role (AC-013, AC-016) › USER sees exactly the approved navigation (284ms)
+  ✓  50 [chromium] › e2e/shell.spec.ts:125:5 › header actions by role (AC-013, AC-016) › SELLER sees exactly the approved navigation (243ms)
+  ✓  51 [chromium] › e2e/shell.spec.ts:125:5 › header actions by role (AC-013, AC-016) › MODERATOR sees exactly the approved navigation (262ms)
+  ✓  52 [chromium] › e2e/shell.spec.ts:125:5 › header actions by role (AC-013, AC-016) › ADMIN sees exactly the approved navigation (338ms)
+  ✓  53 [chromium] › e2e/shell.spec.ts:148:3 › header actions by role (AC-013, AC-016) › anonymous users see Browse, Log in and Register (192ms)
+  ✓  54 [chromium] › e2e/shell.spec.ts:159:1 › unknown route renders the not-found page without console errors (AC-011) (211ms)
+  ✓  55 [chromium] › e2e/shell.spec.ts:177:1 › a forced render error shows the recoverable error page (AC-017) (228ms)
+  ✓  56 [chromium] › e2e/shell.spec.ts:188:1 › a mocked 503 shows the persistent retry banner and retry clears it (AC-017) (301ms)
+  ✓  57 [chromium] › e2e/shell.spec.ts:222:1 › mocked mapped and unmapped error codes render safely (AC-012) (447ms)
+  ✓  58 [chromium] › e2e/shell.spec.ts:266:1 › theme switches in both directions and survives reload without a flash (AC-167) (409ms)
+  ✓  59 [chromium] › e2e/shell.spec.ts:293:1 › control boundaries and focus rings meet 3:1 in both themes (AC-167) (286ms)
+  ✓  60 [chromium] › e2e/shell.spec.ts:334:1 › deep links, protected redirects and role gates (AC-202) (476ms)
+  ✓  61 [chromium] › e2e/shell.spec.ts:361:1 › keyboard-only traversal, skip link and mobile drawer focus trap (AC-166) (372ms)
+
+  61 passed (45.8s)

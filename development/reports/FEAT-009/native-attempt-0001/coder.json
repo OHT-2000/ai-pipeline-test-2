@@ -1,0 +1,165 @@
+{
+  "feature_id": "FEAT-009",
+  "role": "coding-agent",
+  "verdict": "implemented",
+  "status": "implemented",
+  "branch": "feat/FEAT-009-inquiries",
+  "base": "main / 56dc659",
+  "summary": "Buyer-seller inquiry threads implemented end to end: V008 migration with unique (listing_id, buyer_id), participant-only relationship authorization, open-or-get, scoped/paginated lists, plain-text message validation and rate limiting, seller-only close, contact-free projections, and responsive inquiry list/thread UI with a safe-area-aware composer and listing-detail entry point.",
+  "changed_files": [
+    "backend/config/spotbugs/exclude.xml",
+    "backend/src/main/java/com/marketplace/communication/package-info.java",
+    "backend/src/main/java/com/marketplace/communication/api/InquiryController.java",
+    "backend/src/main/java/com/marketplace/communication/application/CloseInquiry.java",
+    "backend/src/main/java/com/marketplace/communication/application/GetInquiry.java",
+    "backend/src/main/java/com/marketplace/communication/application/InquiryPage.java",
+    "backend/src/main/java/com/marketplace/communication/application/InquiryViewAssembler.java",
+    "backend/src/main/java/com/marketplace/communication/application/InquiryViews.java",
+    "backend/src/main/java/com/marketplace/communication/application/ListInquiries.java",
+    "backend/src/main/java/com/marketplace/communication/application/MessageRateLimiter.java",
+    "backend/src/main/java/com/marketplace/communication/application/OpenInquiry.java",
+    "backend/src/main/java/com/marketplace/communication/application/SendMessage.java",
+    "backend/src/main/java/com/marketplace/communication/domain/Inquiry.java",
+    "backend/src/main/java/com/marketplace/communication/domain/InquiryRepository.java",
+    "backend/src/main/java/com/marketplace/communication/domain/ListingInquiryInfo.java",
+    "backend/src/main/java/com/marketplace/communication/domain/Message.java",
+    "backend/src/main/java/com/marketplace/communication/infrastructure/JdbcInquiryRepository.java",
+    "backend/src/main/resources/application.yml",
+    "backend/src/main/resources/db/migration/V008__inquiries.sql",
+    "backend/src/test/java/com/marketplace/communication/Feature009IntegrationTest.java",
+    "backend/src/test/java/com/marketplace/platform/FlywayMigrationTest.java",
+    "frontend/e2e/inquiries.spec.ts",
+    "frontend/src/app/routes.tsx",
+    "frontend/src/features/inquiries/InquiriesPage.test.tsx",
+    "frontend/src/features/inquiries/InquiriesPage.tsx",
+    "frontend/src/features/inquiries/InquiryEntry.test.tsx",
+    "frontend/src/features/inquiries/InquiryThreadPage.test.tsx",
+    "frontend/src/features/inquiries/InquiryThreadPage.tsx",
+    "frontend/src/features/inquiries/MessageBubble.tsx",
+    "frontend/src/features/inquiries/MessageComposer.tsx",
+    "frontend/src/features/inquiries/inquiryApi.ts",
+    "frontend/src/features/inquiries/inquiryTypes.ts",
+    "frontend/src/features/listings/ListingDetailPage.tsx"
+  ],
+  "acceptance_evidence": {
+    "AC-100": "TEST-901 openIsIdempotentPerListingAndBuyer (same thread id, one row, two participants)",
+    "AC-101": "TEST-902 sellerCannotOpenOwnListing (403 MARKETPLACE_SELF_PURCHASE, no thread)",
+    "AC-102": "TEST-903 participantOnlyAccess (participants 200, stranger read/write/close 404)",
+    "AC-103": "TEST-904 messageValidationAndStorage (HTML/2001/whitespace 400, trimmed valid message stored, last activity updated)",
+    "AC-104": "TEST-905 closeIsSellerOnlyAndHistoryStaysReadable (buyer close 403, seller close 200, late send 409, both read history)",
+    "AC-105": "TEST-906 inquiryResponsesNeverExposeContactData (open/detail/list/close with sharing on contain no email/phone)",
+    "AC-106": "TEST-907 contactSharingIsIndependentFromThreads (listing detail contact only; thread always contact-free); InquiryEntry e2e",
+    "AC-107": "TEST-908 frontend/e2e/inquiries.spec.ts desktop/mobile list and thread, axe and overflow checks; screenshots in screenshots/",
+    "AC-108": "TEST-909 InquiryThreadPage.test.tsx (400/404/429/500 preserved draft + focus alert, 409 read-only, polite success) and e2e valid/invalid message scenarios",
+    "AC-164": "TEST-910 listIsScopedAndPaginated (own threads newest-first, pagination, foreign 404, anonymous 401)",
+    "AC-188": "TEST-911 messageRateLimit (429 MARKETPLACE_RATE_LIMITED, Retry-After, no row)",
+    "AC-219": "TEST-912 administratorsCannotReadOrWriteThreads (ADMIN/MODERATOR 404 on read/write/close, no admin/moderation message route)",
+    "AC-220": "TEST-913 roleScopingAndInvalidFilter (buyer/seller scoping, invalid role 400, invalid page 400)"
+  },
+  "test_mappings": [
+    "TEST-901",
+    "TEST-902",
+    "TEST-903",
+    "TEST-904",
+    "TEST-905",
+    "TEST-906",
+    "TEST-907",
+    "TEST-908",
+    "TEST-909",
+    "TEST-910",
+    "TEST-911",
+    "TEST-912",
+    "TEST-913"
+  ],
+  "checks": [
+    {
+      "id": "backend-tests",
+      "command": "mvn -B -f backend/pom.xml test -Dgroups=feature-009",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/backend-tests.log",
+      "result": "Tests run: 13, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS"
+    },
+    {
+      "id": "frontend-lint",
+      "command": "npm --prefix frontend run lint",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/frontend-lint.log",
+      "result": "eslint completed with no findings"
+    },
+    {
+      "id": "frontend-tests",
+      "command": "npm --prefix frontend run test -- --run src/features/inquiries",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/frontend-tests.log",
+      "result": "Test Files 3 passed (3); Tests 16 passed (16)"
+    },
+    {
+      "id": "frontend-typecheck",
+      "command": "npm --prefix frontend run typecheck",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/frontend-typecheck.log",
+      "result": "tsc --noEmit completed with no errors"
+    },
+    {
+      "id": "frontend-build",
+      "command": "npm --prefix frontend run build",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/frontend-build.log",
+      "result": "vite build succeeded (existing chunk-size warning only)"
+    },
+    {
+      "id": "frontend-browser",
+      "command": "npm --prefix frontend run test:e2e",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/frontend-browser.log",
+      "result": "61 passed (45.7s), including 11 inquiry/entry scenarios"
+    },
+    {
+      "id": "frontend-deps",
+      "command": "npm --prefix frontend run audit --audit-level=high",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/frontend-deps.log",
+      "result": "found 0 vulnerabilities"
+    },
+    {
+      "id": "backend-static",
+      "command": "mvn -B -f backend/pom.xml verify -DskipTests",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/backend-static.log",
+      "result": "BUILD SUCCESS (checkstyle, PMD, SpotBugs and dependency-check); dotnet analyzer warning only"
+    },
+    {
+      "id": "backend-deps",
+      "command": "mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/backend-deps.log",
+      "result": "BUILD SUCCESS; dotnet analyzer unavailable warning only"
+    },
+    {
+      "id": "backend-regression",
+      "command": "mvn -B -f backend/pom.xml test -Dgroups=regression",
+      "exit_code": 0,
+      "log": "development/reports/FEAT-009/native-attempt-0001/logs/backend-regression.log",
+      "result": "Tests run: 72, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS"
+    }
+  ],
+  "screenshots": [
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiries-list-desktop.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiries-list-mobile.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-thread-desktop.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-thread-mobile.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-message-sent-desktop.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-message-invalid-desktop.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-thread-closed-desktop.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-thread-not-found-desktop.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-ask-seller-anonymous-desktop.png",
+    "development/reports/FEAT-009/native-attempt-0001/screenshots/inquiry-ask-seller-desktop.png"
+  ],
+  "environment_notes": [
+    "JDK 21 and Maven were installed in the sandbox to run backend checks; Docker daemon was started for Testcontainers.",
+    "Playwright Chromium was installed for the browser gate.",
+    "The full e2e suite rewrites screenshots owned by earlier FEAT-006/FEAT-008 attempts; those files were restored with git checkout so no previous attempt evidence is modified in the working tree.",
+    "development/native-progress.json was already modified before this attempt and was not touched."
+  ],
+  "blockers": []
+}
