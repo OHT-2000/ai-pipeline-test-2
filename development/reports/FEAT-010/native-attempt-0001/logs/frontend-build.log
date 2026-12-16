@@ -63,11 +63,11 @@ dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff       48.49 kB
 dist/assets/inter-latin-ext-700-normal-TidjK2hL.woff       48.63 kB
 dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff       48.66 kB
 dist/assets/index-DhriLaDz.css                             31.05 kB │ gzip:   6.96 kB
-dist/assets/index-C5K6Cq1f.js                             560.84 kB │ gzip: 163.43 kB
+dist/assets/index-DxY8zRaA.js                             560.90 kB │ gzip: 163.46 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 853ms
+✓ built in 848ms

@@ -6,9 +6,6 @@ npm notice run vitest --run src/features/moderation
 
  Test Files  4 passed (4)
       Tests  20 passed (20)
-   Start at  15:12:52
-   Duration  3.37s (environment 34%, tests 34%, import 16%, setup 11%, transform 5%)
-
-    Isolate  4 workers spawned · ~761ms startup each (spawn + environment, per file)
-             at least ~254ms faster with isolate: false — reuses workers across files instead of one per file
+   Start at  15:40:32
+   Duration  3.27s (environment 34%, tests 33%, import 16%, setup 12%, transform 5%)
 

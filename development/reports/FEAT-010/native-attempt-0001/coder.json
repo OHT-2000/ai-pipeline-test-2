@@ -216,7 +216,7 @@
     "Report rate limiting counts successful reports per reporter in a rolling 24 h window in the database (marketplace.moderation.reports-per-day, default 10); the integration test lowers it to 3 to stay fast.",
     "Restoring a listing whose seller is still suspended makes the listing ACTIVE and catalog-visible; only contact details stay hidden because the seller is not ACTIVE. The specification does not define this combination.",
     "The suspension cascade cancels auctions on the suspended user's listings and marks their ACTIVE bids LOST; bids the suspended user placed on other sellers' auctions are left untouched so those auctions are not corrupted.",
-    "Restore and unsuspend actions have no reason code (the contract supplies notes only), so their moderation_action.reason_code is null and audit metadata carries notes plus the restored status.",
+    "Restore and unsuspend actions have no reason code in the contract, so they store OTHER (the DB-020 reason_code is NOT NULL) and audit metadata carries notes plus the restored status.",
     "Report resolution notes are optional, including for DISMISSED; RULE-1005 says dismissal is \"with reason\" and the reason code is always recorded.",
     "frontend/src/features/reports/ReportListingPage.test.tsx lives in the moderation test folder so the approved frontend-tests command (src/features/moderation) covers the report flow.",
     "The obsolete src/features/moderation/ModerationPage.tsx placeholder was deleted and replaced by the real moderation pages."

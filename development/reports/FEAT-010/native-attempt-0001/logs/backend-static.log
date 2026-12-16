@@ -83,7 +83,7 @@ Dependency-Check is an open source tool performing a best effort analysis of 3rd
 
 
 [INFO] Analysis Started
-[INFO] Finished Archive Analyzer (1 seconds)
+[INFO] Finished Archive Analyzer (0 seconds)
 [INFO] Finished File Name Analyzer (0 seconds)
 [INFO] Finished Jar Analyzer (0 seconds)
 [ERROR] ----------------------------------------------------
@@ -116,6 +116,6 @@ WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this modu
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  25.249 s
-[INFO] Finished at: 2026-12-16T15:13:38Z
+[INFO] Total time:  25.926 s
+[INFO] Finished at: 2026-12-16T15:41:19Z
 [INFO] ------------------------------------------------------------------------
