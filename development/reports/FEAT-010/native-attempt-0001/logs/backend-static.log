@@ -83,7 +83,7 @@ Dependency-Check is an open source tool performing a best effort analysis of 3rd
 
 
 [INFO] Analysis Started
-[INFO] Finished Archive Analyzer (0 seconds)
+[INFO] Finished Archive Analyzer (1 seconds)
 [INFO] Finished File Name Analyzer (0 seconds)
 [INFO] Finished Jar Analyzer (0 seconds)
 [ERROR] ----------------------------------------------------
@@ -102,7 +102,7 @@ WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this modu
 [INFO] Created CPE Index (1 seconds)
 [WARNING] Hosted Suppressions file is empty or missing - attempting to force the update
 [WARNING] Empty Hosted Suppression file after update, results may contain false positives already resolved by the DependencyCheck project due to failed download of the hosted suppression file
-[INFO] Finished CPE Analyzer (3 seconds)
+[INFO] Finished CPE Analyzer (4 seconds)
 [INFO] Finished False Positive Analyzer (0 seconds)
 [INFO] Finished NVD CVE Analyzer (0 seconds)
 [INFO] Finished RetireJS Analyzer (0 seconds)
@@ -111,11 +111,11 @@ WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this modu
 [INFO] Finished Known Exploited Vulnerability Analyzer (0 seconds)
 [INFO] Finished Dependency Bundling Analyzer (0 seconds)
 [INFO] Finished Unused Suppression Rule Analyzer (0 seconds)
-[INFO] Analysis Complete (6 seconds)
+[INFO] Analysis Complete (7 seconds)
 [INFO] Writing HTML report to: /workspace/project/ai-pipeline-test/backend/target/dependency-check-report.html
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  25.926 s
-[INFO] Finished at: 2026-12-16T15:41:19Z
+[INFO] Total time:  26.553 s
+[INFO] Finished at: 2026-12-16T16:31:15Z
 [INFO] ------------------------------------------------------------------------
