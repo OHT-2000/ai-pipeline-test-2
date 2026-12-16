@@ -118,6 +118,9 @@ class Feature007SseIntegrationTest extends AbstractIntegrationTest {
             assertThat(state.get("auctionStatus").asText()).isEqualTo("CLOSED_SOLD");
             assertThat(state.get("listingStatus").asText()).isEqualTo("SOLD");
             assertThat(state.get("currentHighBid").get("amountMinor").asLong()).isEqualTo(1500L);
+            // CR-011: a closed auction has no next minimum and derives the reserve from the final price.
+            assertThat(state.get("minimumNextBid").isNull()).isTrue();
+            assertThat(state.get("reserveMet").asBoolean()).isTrue();
             assertThat(reconnected.nextEvent("bid", Duration.ofMillis(700))).isNull();
         } finally {
             reconnected.close();

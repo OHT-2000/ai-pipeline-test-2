@@ -52,15 +52,25 @@ public class OriginCheckFilter extends OncePerRequestFilter {
     private static boolean isSameOrigin(HttpServletRequest request, String origin) {
         try {
             URI parsed = URI.create(origin);
-            // The servlet request already reflects X-Forwarded-* when forwarded-header processing is on.
-            String scheme = request.getScheme();
-            String host = request.getServerName() + portSuffix(request.getServerPort());
-            return parsed.getScheme() != null && parsed.getHost() != null
+            String forwardedProto = first(request.getHeader("X-Forwarded-Proto"));
+            String forwardedHost = first(request.getHeader("X-Forwarded-Host"));
+            String scheme = forwardedProto == null ? request.getScheme() : forwardedProto;
+            String host = forwardedHost == null ? request.getHeader("Host") : forwardedHost;
+            return parsed.getScheme() != null && parsed.getHost() != null && host != null
                     && parsed.getScheme().equalsIgnoreCase(scheme)
-                    && (parsed.getHost() + portSuffix(parsed.getPort())).equalsIgnoreCase(host);
+                    && (parsed.getHost() + portSuffix(parsed.getPort()))
+                            .equalsIgnoreCase(host);
         } catch (IllegalArgumentException ex) {
             return false;
         }
+    }
+
+    private static String first(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        int comma = value.indexOf(',');
+        return (comma < 0 ? value : value.substring(0, comma)).trim();
     }
 
     private static String portSuffix(int port) {

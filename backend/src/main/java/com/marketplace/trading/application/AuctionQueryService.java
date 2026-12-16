@@ -50,12 +50,15 @@ public class AuctionQueryService {
         Auction auction = found.get();
         Instant now = clock.now();
         long remaining = Math.max(0L, Duration.between(now, auction.endsAt()).getSeconds());
+        // One price source for the whole payload: the final sale price once closed, otherwise the high bid.
+        Money currentPrice = auction.currentHighBid();
+        boolean closed = auction.finalPrice() != null || !"OPEN".equals(auction.status());
+        Money nextMinimum = closed ? null : minimumNextBid(auction);
+        boolean reserveMet = BidPolicy.reserveMet(currentPrice == null ? null : currentPrice.amountMinor(),
+                auction.reservePrice() == null ? null : auction.reservePrice().amountMinor());
         return Result.ok(new BidViews.AuctionStateView(auction.listingId(), auction.status(),
                 auction.listingStatus(), auction.startPrice(), auction.buyNowPrice(), auction.minimumIncrement(),
-                auction.currentHighBid(), minimumNextBid(auction), auction.bidCount(),
-                BidPolicy.reserveMet(auction.currentHighAmountMinor(),
-                        auction.reservePrice() == null ? null : auction.reservePrice().amountMinor()),
-                auction.endsAt(), remaining));
+                currentPrice, nextMinimum, auction.bidCount(), reserveMet, auction.endsAt(), remaining));
     }
 
     /**

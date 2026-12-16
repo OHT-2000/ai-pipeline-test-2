@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.marketplace.support.AbstractIntegrationTest;
 import com.marketplace.support.HttpTestClient;
 import com.marketplace.support.HttpTestClient.Response;
+import com.marketplace.trading.application.AuctionQueryService;
 import com.marketplace.trading.application.CloseDueAuctions;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -46,6 +47,9 @@ class Feature007IntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private CloseDueAuctions closeDueAuctions;
+
+    @Autowired
+    private AuctionQueryService auctionQueryService;
 
     private HttpTestClient http;
     private UUID category;
@@ -169,8 +173,11 @@ class Feature007IntegrationTest extends AbstractIntegrationTest {
     void buyNowOnAuction() {
         Registered seller = register("seller");
         Registered bidder = register("bidder");
-        UUID listing = auction(seller.id(), 1000L, null, 5000L, 100L, "OPEN", "ACTIVE", hours(2));
+        UUID listing = auction(seller.id(), 1000L, 3000L, 5000L, 100L, "OPEN", "ACTIVE", hours(2));
         assertThat(bid(bidder.token(), listing, 1200L, UUID.randomUUID().toString()).status()).isEqualTo(201);
+        var beforeSale = auctionQueryService.state(listing).successValue().orElseThrow();
+        assertThat(beforeSale.reserveMet()).isFalse();
+        assertThat(beforeSale.minimumNextBid().amountMinor()).isEqualTo(1300L);
 
         Response response = http.post("/api/v1/listings/" + listing + "/buy-now", "{}", Map.of(
                 "Authorization", "Bearer " + bidder.token(), "Content-Type", "application/json",
@@ -190,6 +197,12 @@ class Feature007IntegrationTest extends AbstractIntegrationTest {
         assertThat(sold.get("currentHighBid").get("amountMinor").asLong()).isEqualTo(5000L);
         assertThat(sold.get("auction").get("currentHighBid").get("amountMinor").asLong()).isEqualTo(5000L);
         assertThat(auctionField(listing, "final_price_minor", Long.class)).isEqualTo(5000L);
+
+        // CR-011: the public state payload derives price, next minimum and reserve from the final sale.
+        var state = auctionQueryService.state(listing).successValue().orElseThrow();
+        assertThat(state.currentHighBid().amountMinor()).isEqualTo(5000L);
+        assertThat(state.minimumNextBid()).isNull();
+        assertThat(state.reserveMet()).isTrue();
 
         Response second = http.post("/api/v1/listings/" + listing + "/buy-now", "{}", Map.of(
                 "Authorization", "Bearer " + bidder.token(), "Content-Type", "application/json",

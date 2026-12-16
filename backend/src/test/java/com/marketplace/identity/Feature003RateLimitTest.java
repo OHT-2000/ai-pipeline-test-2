@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.ObjectMapper;
 
@@ -45,6 +46,28 @@ class Feature003RateLimitTest extends AbstractIntegrationTest {
                     "password", "Wrong-Password-9!"));
         }
 
+        assertThat(last.status()).isEqualTo(429);
+        assertThat(code(last)).isEqualTo("MARKETPLACE_RATE_LIMITED");
+        assertThat(last.header("Retry-After")).isNotBlank();
+    }
+
+    @Test
+    @Tag("regression")
+    @DirtiesContext(methodMode = DirtiesContext.MethodMode.BEFORE_METHOD)
+    @DisplayName("CR-010: a client-supplied X-Forwarded-For does not bypass the per-address login limit")
+    void login_spoofedForwardedForDoesNotBypassAddressLimit() {
+        Response last = null;
+        for (int attempt = 1; attempt <= 11; attempt++) {
+            last = http.post("/api/v1/auth/login",
+                    objectMapper.writeValueAsString(Map.of(
+                            "email", "spoof-" + attempt + "-" + UUID.randomUUID() + "@example.test",
+                            "password", "Wrong-Password-9!")),
+                    Map.of("Content-Type", "application/json",
+                            "X-Forwarded-For", "203.0.113." + attempt));
+        }
+
+        // The direct peer is not a trusted proxy, so the spoofed header is ignored and the eleventh
+        // attempt from the same real address is limited (RULE-106, AC-169).
         assertThat(last.status()).isEqualTo(429);
         assertThat(code(last)).isEqualTo("MARKETPLACE_RATE_LIMITED");
         assertThat(last.header("Retry-After")).isNotBlank();
