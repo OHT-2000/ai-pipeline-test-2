@@ -138,7 +138,7 @@ export function ModerationHistoryPage() {
       ) : null}
 
       {loading && !data ? (
-        <div className="space-y-2" aria-label="Loading moderation actions">
+        <div className="space-y-2" role="status" aria-label="Loading moderation actions">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />

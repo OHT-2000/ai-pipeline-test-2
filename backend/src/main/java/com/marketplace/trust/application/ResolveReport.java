@@ -90,7 +90,8 @@ public class ResolveReport {
                 metadata(report, resolution, cleanedNotes), correlationId, now));
         return Result.ok(ModerationViews.ReportView.of(new Report(report.id(), report.listingId(),
                 report.listingTitle(), report.listingStatus(), report.sellerId(),
-                report.sellerDisplayName(), report.reporterId(), report.reporterDisplayName(),
+                report.sellerDisplayName(), report.sellerStatus(), report.reporterId(),
+                report.reporterDisplayName(),
                 report.reasonCode(), report.details(), ReportStatus.valueOf(resolution.name()),
                 actor.id(), now, report.createdAt())));
     }

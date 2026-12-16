@@ -30,6 +30,7 @@ export function ReportListingPage() {
   const [fieldErrors, setFieldErrors] = useState<{ reasonCode?: string; details?: string }>({});
   const [formError, setFormError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
+  const formSummaryRef = useRef<HTMLDivElement>(null);
   const [created, setCreated] = useState<{ id: string; status: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
@@ -81,6 +82,7 @@ export function ReportListingPage() {
     setFieldErrors(errors);
     setFormError(null);
     if (Object.keys(errors).length > 0) {
+      window.setTimeout(() => formSummaryRef.current?.focus(), 0);
       return;
     }
     setSubmitting(true);
@@ -124,7 +126,7 @@ export function ReportListingPage() {
         <Alert variant="danger" title="This listing is not available">
           <p>{isApiError(loadError) ? loadError.message : 'The listing could not be loaded.'}</p>
           <p className="mt-2">
-            <AppLink to="/catalog" className="font-medium underline">
+            <AppLink to="/catalog" className="font-medium text-text underline">
               Back to the catalog
             </AppLink>
           </p>
@@ -138,7 +140,7 @@ export function ReportListingPage() {
             your seller workspace.
           </p>
           <p className="mt-2">
-            <AppLink to={`/listings/${id}`} className="font-medium underline">
+            <AppLink to={`/listings/${id}`} className="font-medium text-text underline">
               Back to the listing
             </AppLink>
           </p>
@@ -174,6 +176,25 @@ export function ReportListingPage() {
               correlationId={isApiError(formError) ? formError.correlationId : undefined}
               items={formErrorItems}
             />
+          ) : null}
+
+          {Object.keys(fieldErrors).length > 0 ? (
+            <div ref={formSummaryRef} tabIndex={-1} className="focus-ring rounded-md">
+              <ErrorSummary
+                title="Check the report form"
+                message={`${Object.keys(fieldErrors).length} field${
+                  Object.keys(fieldErrors).length === 1 ? '' : 's'
+                } need your attention.`}
+                items={[
+                  fieldErrors.reasonCode
+                    ? { fieldId: 'report-reason', message: fieldErrors.reasonCode }
+                    : null,
+                  fieldErrors.details
+                    ? { fieldId: 'report-details', message: fieldErrors.details }
+                    : null,
+                ].filter((item): item is { fieldId: string; message: string } => item !== null)}
+              />
+            </div>
           ) : null}
 
           <FormField

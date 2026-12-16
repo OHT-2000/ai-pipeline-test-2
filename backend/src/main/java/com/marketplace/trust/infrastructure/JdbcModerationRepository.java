@@ -29,7 +29,7 @@ public class JdbcModerationRepository implements ModerationRepository {
 
     private static final String REPORT_COLUMNS = """
             r.id, r.listing_id, l.title AS listing_title, l.status AS listing_status, l.seller_id,
-            seller.display_name AS seller_display_name, r.reporter_id,
+            seller.display_name AS seller_display_name, seller.status AS seller_status, r.reporter_id,
             reporter.display_name AS reporter_display_name, r.reason_code, r.details, r.status,
             r.resolved_by, r.resolved_at, r.created_at
             """;
@@ -284,7 +284,8 @@ public class JdbcModerationRepository implements ModerationRepository {
         return (rs, row) -> new Report(rs.getObject("id", UUID.class), rs.getObject("listing_id", UUID.class),
                 rs.getString("listing_title"), rs.getString("listing_status"),
                 rs.getObject("seller_id", UUID.class), rs.getString("seller_display_name"),
-                rs.getObject("reporter_id", UUID.class), rs.getString("reporter_display_name"),
+                rs.getString("seller_status"), rs.getObject("reporter_id", UUID.class),
+                rs.getString("reporter_display_name"),
                 ReasonCode.fromWire(rs.getString("reason_code")).orElse(ReasonCode.OTHER),
                 rs.getString("details"), ReportStatus.valueOf(rs.getString("status")),
                 rs.getObject("resolved_by", UUID.class), instant(rs, "resolved_at"),

@@ -97,7 +97,7 @@ describe('report a listing (AC-189)', () => {
     const browser = userEvent.setup();
 
     await browser.click(await screen.findByRole('button', { name: 'Submit report' }));
-    expect(await screen.findByText('Choose a reason for the report.')).toBeInTheDocument();
+    expect((await screen.findAllByText('Choose a reason for the report.')).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/Reason/)).toHaveAttribute('aria-invalid', 'true');
     expect(posted).toBe(false);
   });

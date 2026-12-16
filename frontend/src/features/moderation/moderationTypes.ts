@@ -75,6 +75,7 @@ export interface ReportSummary {
   listingStatus: string;
   sellerId: string;
   sellerDisplayName: string;
+  sellerStatus: string;
   reporterId: string;
   reporterDisplayName: string;
   reasonCode: ReasonCode;

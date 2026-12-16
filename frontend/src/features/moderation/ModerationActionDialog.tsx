@@ -162,6 +162,8 @@ export function ModerationActionDialog({
               id="moderation-reason"
               className="focus-ring min-h-control w-full rounded-sm border border-border-control bg-surface px-3 text-base"
               value={reasonCode}
+              aria-invalid={reasonError ? true : undefined}
+              aria-describedby={reasonError ? 'moderation-reason-error' : undefined}
               onChange={(event) => setReasonCode(event.target.value as ReasonCode | '')}
             >
               <option value="">Select a reason</option>

@@ -113,7 +113,7 @@ export function ModerationQueuePage() {
       ) : null}
 
       {loading && !data ? (
-        <div className="space-y-2" aria-label="Loading reports">
+        <div className="space-y-2" role="status" aria-label="Loading reports">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -233,7 +233,7 @@ export function ModerationQueuePage() {
         </>
       ) : null}
 
-      {error && data ? (
+      {error && !loading ? (
         <Button variant="secondary" onClick={() => setReload((value) => value + 1)}>
           Try again
         </Button>

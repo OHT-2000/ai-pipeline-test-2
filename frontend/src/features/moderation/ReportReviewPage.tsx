@@ -34,6 +34,7 @@ export function ReportReviewPage() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [listingStatus, setListingStatus] = useState<string | null>(null);
   const [sellerStatus, setSellerStatus] = useState<string | null>(null);
   const successRef = useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export function ReportReviewPage() {
         if (!cancelled) {
           setReport(result);
           setListingStatus(result.listingStatus);
-          setSellerStatus(null);
+          setSellerStatus(result.sellerStatus);
         }
       })
       .catch((reason: unknown) => {
@@ -135,6 +136,42 @@ export function ReportReviewPage() {
   const reportOpen = report?.status === 'OPEN';
   const notFound = isApiError(loadError) && loadError.status === 404;
 
+  function actionButtons(className?: string) {
+    return (
+      <>
+        {currentListingStatus && HIDEABLE_LISTING_STATUSES.includes(currentListingStatus) ? (
+          <Button variant="danger" className={className} onClick={() => setKind('HIDE_LISTING')}>
+            Hide listing
+          </Button>
+        ) : null}
+        {currentListingStatus === 'SUSPENDED' ? (
+          <Button variant="secondary" className={className} onClick={() => setKind('RESTORE_LISTING')}>
+            Restore listing
+          </Button>
+        ) : null}
+        {currentSellerStatus === 'SUSPENDED' ? (
+          <Button variant="secondary" className={className} onClick={() => setKind('UNSUSPEND_USER')}>
+            Unsuspend user
+          </Button>
+        ) : currentSellerStatus === 'ACTIVE' ? (
+          <Button variant="danger" className={className} onClick={() => setKind('SUSPEND_USER')}>
+            Suspend user
+          </Button>
+        ) : null}
+        {reportOpen ? (
+          <>
+            <Button variant="primary" className={className} onClick={() => setKind('RESOLVE_ACTIONED')}>
+              Resolve as actioned
+            </Button>
+            <Button variant="secondary" className={className} onClick={() => setKind('DISMISS_REPORT')}>
+              Dismiss report
+            </Button>
+          </>
+        ) : null}
+      </>
+    );
+  }
+
   return (
     <section className="space-y-6">
       <header className="space-y-2">
@@ -156,7 +193,7 @@ export function ReportReviewPage() {
       ) : null}
 
       {loading && !report ? (
-        <div className="space-y-2" aria-label="Loading report">
+        <div className="space-y-2" role="status" aria-label="Loading report">
           <Skeleton className="h-6 w-1/3" />
           <Skeleton className="h-40 w-full" />
         </div>
@@ -259,35 +296,20 @@ export function ReportReviewPage() {
             <h2 id="report-actions-heading" className="text-xl">
               Actions
             </h2>
-            <div className="flex flex-wrap gap-3">
-              {currentListingStatus && HIDEABLE_LISTING_STATUSES.includes(currentListingStatus) ? (
-                <Button variant="danger" onClick={() => setKind('HIDE_LISTING')}>
-                  Hide listing
-                </Button>
-              ) : null}
-              {currentListingStatus === 'SUSPENDED' ? (
-                <Button variant="secondary" onClick={() => setKind('RESTORE_LISTING')}>
-                  Restore listing
-                </Button>
-              ) : null}
-              {currentSellerStatus !== 'SUSPENDED' ? (
-                <Button variant="danger" onClick={() => setKind('SUSPEND_USER')}>
-                  Suspend user
-                </Button>
-              ) : (
-                <Button variant="secondary" onClick={() => setKind('UNSUSPEND_USER')}>
-                  Unsuspend user
-                </Button>
-              )}
-              {reportOpen ? (
-                <>
-                  <Button variant="primary" onClick={() => setKind('RESOLVE_ACTIONED')}>
-                    Resolve as actioned
-                  </Button>
-                  <Button variant="secondary" onClick={() => setKind('DISMISS_REPORT')}>
-                    Dismiss report
-                  </Button>
-                </>
+            <div className="hidden flex-wrap gap-3 tablet:flex">{actionButtons()}</div>
+            <div className="tablet:hidden">
+              <Button
+                variant="secondary"
+                aria-expanded={mobileActionsOpen}
+                aria-controls="moderation-actions-menu"
+                onClick={() => setMobileActionsOpen((value) => !value)}
+              >
+                Moderation actions
+              </Button>
+              {mobileActionsOpen ? (
+                <div id="moderation-actions-menu" className="mt-3 flex flex-col gap-2">
+                  {actionButtons('w-full')}
+                </div>
               ) : null}
             </div>
             {!reportOpen ? (

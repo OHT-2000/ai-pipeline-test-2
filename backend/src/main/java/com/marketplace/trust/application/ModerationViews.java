@@ -16,14 +16,16 @@ public final class ModerationViews {
     }
 
     public record ReportView(UUID id, String status, UUID listingId, String listingTitle, String listingStatus,
-            UUID sellerId, String sellerDisplayName, UUID reporterId, String reporterDisplayName,
-            String reasonCode, String details, Instant createdAt, Instant resolvedAt, String resolutionOutcome) {
+            UUID sellerId, String sellerDisplayName, String sellerStatus, UUID reporterId,
+            String reporterDisplayName, String reasonCode, String details, Instant createdAt,
+            Instant resolvedAt, String resolutionOutcome) {
 
         public static ReportView of(Report report) {
             String outcome = report.status() == ReportStatus.OPEN ? null : report.status().name();
             return new ReportView(report.id(), report.status().name(), report.listingId(),
                     report.listingTitle(), report.listingStatus(), report.sellerId(),
-                    report.sellerDisplayName(), report.reporterId(), report.reporterDisplayName(),
+                    report.sellerDisplayName(), report.sellerStatus(), report.reporterId(),
+                    report.reporterDisplayName(),
                     report.reasonCode().name(), report.details(), report.createdAt(), report.resolvedAt(),
                     outcome);
         }

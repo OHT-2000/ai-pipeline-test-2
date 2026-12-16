@@ -15,6 +15,7 @@ export function reportSummary(overrides: Partial<ReportSummary> = {}): ReportSum
     listingStatus: 'ACTIVE',
     sellerId: 'seller-1',
     sellerDisplayName: 'Jane Seller',
+    sellerStatus: 'ACTIVE',
     reporterId: 'reporter-1',
     reporterDisplayName: 'Bob Reporter',
     reasonCode: 'SPAM',

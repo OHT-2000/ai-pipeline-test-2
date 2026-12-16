@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param listingStatus reported listing status
  * @param sellerId listing owner
  * @param sellerDisplayName listing owner display name
+ * @param sellerStatus listing owner account status
  * @param reporterId reporting user
  * @param reporterDisplayName reporting user display name
  * @param reasonCode reason code
@@ -22,6 +23,7 @@ import java.util.UUID;
  * @param createdAt creation instant
  */
 public record Report(UUID id, UUID listingId, String listingTitle, String listingStatus, UUID sellerId,
-        String sellerDisplayName, UUID reporterId, String reporterDisplayName, ReasonCode reasonCode,
+        String sellerDisplayName, String sellerStatus, UUID reporterId, String reporterDisplayName,
+        ReasonCode reasonCode,
         String details, ReportStatus status, UUID resolvedBy, Instant resolvedAt, Instant createdAt) {
 }
