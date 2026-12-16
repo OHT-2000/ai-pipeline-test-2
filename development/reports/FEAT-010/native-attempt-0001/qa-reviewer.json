@@ -1,0 +1,200 @@
+{
+  "feature_id": "FEAT-010",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "6e90510eae6a9a7bf54c9090c087324869f6318edbf5dd5532a909cc1cb21fbd",
+  "candidate_commit": "317e2fca6c69742fb98a96a0d639a554a732b502",
+  "base_commit": "e89c568",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-110",
+      "status": "pass",
+      "evidence": "Live API (candidate jar, throwaway PostgreSQL 16): POST /api/v1/reports as an authenticated non-owner -> 201 with status OPEN, id and createdAt; second POST by the same user for the same listing -> 409 MARKETPLACE_DUPLICATE_REPORT and exactly 1 report row (details trimmed from '  Duplicate  ' to 'Duplicate'); anonymous POST -> 401 MARKETPLACE_UNAUTHENTICATED. Race probe: 10 parallel POSTs from one reporter on a fresh listing -> exactly one 201 and nine 409 MARKETPLACE_DUPLICATE_REPORT with one report row (INSERT ... ON CONFLICT DO NOTHING is race-safe). Approved TEST-1001 also passes."
+    },
+    {
+      "id": "AC-111",
+      "status": "pass",
+      "evidence": "Live API: seller POST /api/v1/reports on their own ACTIVE listing -> 403 MARKETPLACE_SELF_MODERATION and SELECT count(*) FROM report for that listing = 0. Approved TEST-1002 additionally covers reason/details validation 400 and 404 for DRAFT, SUSPENDED and unknown listings."
+    },
+    {
+      "id": "AC-112",
+      "status": "pass",
+      "evidence": "Live API: moderator POST /moderation/listings/{id}/hide {reasonCode:FRAUD} -> 200 status SUSPENDED; DB listing status SUSPENDED with suspended_reason_code FRAUD; catalog search totalElements 1 -> 0 and GET /catalog/listings/{id} 404. POST /orders -> 404 MARKETPLACE_NOT_FOUND with marketplace_order count 0. Auction listing: bid 201 before hide, then bid -> 404 MARKETPLACE_NOT_FOUND and buy-now -> 404 MARKETPLACE_NOT_FOUND, auction CANCELLED with current_high_bid_id NULL and bid_count 0, bid status LOST. Contact suppression: a seller with contactSharingEnabled=true exposes contact {email,phone} before suspension; after suspension the listing detail (200) returns seller.contact=null and the payload contains neither the seller email nor the phone."
+    },
+    {
+      "id": "AC-113",
+      "status": "pass",
+      "evidence": "Live API with a USER/SELLER token: GET /moderation/reports 403 MARKETPLACE_FORBIDDEN, GET /moderation/actions 403, POST hide/restore/suspend/unsuspend/resolve all 403 MARKETPLACE_FORBIDDEN (7 of 7 moderation routes). A moderator hiding their own listing -> 403 MARKETPLACE_SELF_MODERATION with the listing still ACTIVE and 0 moderation_action and 0 audit_log rows. Anonymous GET /moderation/reports -> 401 MARKETPLACE_UNAUTHENTICATED. Gating is declarative in SecurityConfiguration (hasAnyRole MODERATOR, ADMIN for /api/v1/moderation/**)."
+    },
+    {
+      "id": "AC-114",
+      "status": "pass",
+      "evidence": "Live API: suspend seller -> 200 status SUSPENDED; app_user.status SUSPENDED; active refresh_token count 1 -> 0; the suspended seller's next request (GET /me with the old access token) -> 403 MARKETPLACE_ACCOUNT_SUSPENDED; their ACTIVE listing -> SUSPENDED; their OPEN auction -> CANCELLED with current_high_bid_id NULL, bid_count 0 and the existing bid -> LOST (no winner); exactly 1 moderation_action and 1 audit_log row for the user target."
+    },
+    {
+      "id": "AC-115",
+      "status": "pass",
+      "evidence": "Live API plus psql: hide then restore -> moderation_action 2 and audit_log 2 for the listing (one each per action); resolution -> exactly 1 row with action RESOLVE_REPORT and target_type REPORT plus 1 audit_log row; suspend then unsuspend -> 1/1 then 2/2 rows (SUSPEND_USER, UNSUSPEND_USER). The audit_log row for the hide carries action HIDE_LISTING, reason_code FRAUD and the same correlation id sent as X-Correlation-Id. Direct DB mutation rejected: UPDATE/DELETE moderation_action and UPDATE audit_log fail with 'moderation_action is append-only' (PL/pgSQL reject_mutation); INSERT of RESOLVE_REPORT with target_type LISTING rejected by chk_moderation_report_target. Triggers trg_moderation_action_no_update/no_delete and trg_audit_no_update/no_delete present in pg_trigger."
+    },
+    {
+      "id": "AC-116",
+      "status": "pass",
+      "evidence": "Live API: hide an auction listing whose window is open (starts -1h, ends +1d) then POST /restore -> 200 status ACTIVE, listing ACTIVE and auction reopened to OPEN; expired window (expired_at set, auction CLOSED_UNSOLD) -> 200 status EXPIRED with the auction still CLOSED_UNSOLD; SOLD listing restores to SOLD (approved TEST-1007). Unsuspend -> 200 status ACTIVE, app_user ACTIVE, active refresh_token count 0 (old sessions stay revoked) and cascade-hidden listings stay SUSPENDED until explicitly restored."
+    },
+    {
+      "id": "AC-117",
+      "status": "pass",
+      "evidence": "Approved frontend-browser run: 11 moderation e2e scenarios pass at 1280x800 and 360x800 (queue, report detail and history render status, reason and target; tables collapse to cards at 360 px; documentElement scrollWidth equals clientWidth; axe wcag2a..22aa reports no serious or critical violations). My own Playwright + @axe-core run against the e2e build on queue, report detail, history, an open confirmation dialog and the mobile actions menu at both viewports: 0 serious/critical violations and no horizontal overflow. Confirmation dialogs name target and consequence (e.g. 'Hide \"Vintage camera\" from the catalog? Bidding and buying stop and an open auction is cancelled.'). Regenerated screenshots inspected: moderation-queue-desktop.png (report id, listing plus status badge, reason, reporter, age, status, target-named action), moderation-queue-mobile.png (cards), moderation-hide-confirmation-desktop.png, moderation-history-desktop.png."
+    },
+    {
+      "id": "AC-118",
+      "status": "pass",
+      "evidence": "Browser probe (Playwright, mocked 403 MARKETPLACE_SELF_MODERATION): mapped copy 'You cannot moderate your own content or account.' shown with correlation id, the raw problem detail is not rendered, the dialog stays open with the chosen reason preserved, exactly one POST is sent, the confirm button is re-enabled and focus moves to the error-summary container (div[tabindex=-1]) that holds role=alert. Unit tests cover 409 already-resolved (mapped 'This action is not available in the current state.', report stays open), 409 duplicate report (form kept, value preserved, focus on alert) and success (announcement plus open actions removed). Queue and history load failures render a danger alert with the safe message and correlation id; the error map contains FORBIDDEN, SELF_MODERATION, FORBIDDEN_TARGET, INVALID_STATE_TRANSITION and DUPLICATE_REPORT entries."
+    },
+    {
+      "id": "AC-163",
+      "status": "pass",
+      "evidence": "Live API: 8 OPEN reports returned oldest-first (createdAt monotonically non-decreasing with controlled created_at values), page=0 and size=2 pagination with correct totalElements/totalPages and page-1 continuation. Resolve -> 200 ACTIONED and 200 DISMISSED; second resolution of the same report -> 409 MARKETPLACE_INVALID_STATE_TRANSITION; each resolution wrote exactly 1 moderation_action (RESOLVE_REPORT/REPORT) and 1 audit_log row. Concurrent resolution race (two moderators, same report) -> one 200 and one 409 with exactly 1 action and 1 audit row (SELECT ... FOR UPDATE plus OPEN guard)."
+    },
+    {
+      "id": "AC-189",
+      "status": "pass",
+      "evidence": "e2e: authenticated non-owner follows 'Report this listing' from listing detail, selects a reason, submits and sees 'Report received' with status OPEN at 1280x800 and 360x800 (axe clean, no overflow). Unit tests: missing reason shows inline error plus summary and does not POST; the form is absent for the listing owner (info alert instead); an anonymous deep link redirects to /login with returnTo. My keyboard-only browser run (ArrowDown on Reason, Tab, type details, Tab, Enter) submitted once and moved focus to the success alert. Owner-state axe run: 0 serious/critical violations."
+    },
+    {
+      "id": "AC-190",
+      "status": "pass",
+      "evidence": "Live API: 40 actions returned newest-first (createdAt monotonically non-increasing) with pagination (page=0 and size=3 -> 3 rows; 33 actions -> 11 pages earlier); targetType=LISTING with targetId returns exactly the single HIDE_LISTING for that listing, targetType=REPORT returns 8; non-moderator GET /moderation/actions -> 403 MARKETPLACE_FORBIDDEN. Rows expose only id, actorId, actorDisplayName, action, targetType, targetId, reasonCode, notes and createdAt; the response body contains no user email, no phone and no message body."
+    },
+    {
+      "id": "AC-204",
+      "status": "pass",
+      "evidence": "Live API with immediate DB snapshots: moderator suspending an ADMIN -> 403 MARKETPLACE_FORBIDDEN_TARGET, admin status ACTIVE, 0 moderation_action and 0 audit_log rows; moderator suspending another MODERATOR -> 403 MARKETPLACE_FORBIDDEN_TARGET, target still ACTIVE, 0/0 rows; ADMIN suspending a MODERATOR -> 200 status SUSPENDED with exactly 1 action and 1 audit row."
+    },
+    {
+      "id": "AC-221",
+      "status": "pass",
+      "evidence": "Live API: moderator POST /moderation/users/{own id}/suspend -> 403 MARKETPLACE_FORBIDDEN_TARGET; app_user status remains ACTIVE; 0 moderation_action and 0 audit_log rows for the actor; the same moderator can still GET /moderation/reports (200), so the account was not suspended."
+    },
+    {
+      "id": "AC-222",
+      "status": "pass",
+      "evidence": "Live API with immediate snapshots: moderator resolving a report they filed -> 403 MARKETPLACE_SELF_MODERATION, report stays OPEN, 0 action and 0 audit rows; moderator resolving a report on their own listing -> 403 MARKETPLACE_SELF_MODERATION, report OPEN, 0/0; moderator hiding their own listing -> 403 MARKETPLACE_SELF_MODERATION, listing ACTIVE, 0/0. A second moderator then resolved the report and hid the listing (200 each) with exactly 1 action and 1 audit row. Own-comment moderation is FEAT-014 scope (DELETE_COMMENT) and is not part of this feature."
+    }
+  ],
+  "checks": [
+    {
+      "id": "acceptance",
+      "status": "pass",
+      "evidence": "All 15 acceptance IDs of development-plan.json (AC-110..AC-118, AC-163, AC-189, AC-190, AC-204, AC-221, AC-222) verified independently against the running backend and the built frontend; see the acceptance array. No AC failed or was left unverified."
+    },
+    {
+      "id": "functional",
+      "status": "pass",
+      "evidence": "End-to-end moderation flow exercised live: report -> queue (oldest first) -> hide listing (catalog removal, bid/buy-now 404, auction cancelled without winner) -> suspend seller (tokens revoked, listings hidden, auctions cancelled) -> resolve ACTIONED/DISMISSED -> restore listing (ACTIVE or EXPIRED, auction reopened only from CANCELLED) -> unsuspend (ACTIVE, sessions stay revoked). Duplicate report, self-report, self-moderation, privileged targets, duplicate resolution and unknown ids behave as specified. RULE-1001 partial unique index: duplicate 409 while OPEN, 201 again after resolution, exactly one OPEN row."
+    },
+    {
+      "id": "api",
+      "status": "pass",
+      "evidence": "All contract section 11 routes exist and return the documented success codes (201 report, 200 status views, 200 pages) and errors 400 MARKETPLACE_VALIDATION_FAILED/MARKETPLACE_INVALID_FILTER, 401 MARKETPLACE_UNAUTHENTICATED, 403 MARKETPLACE_FORBIDDEN/SELF_MODERATION/FORBIDDEN_TARGET, 404 MARKETPLACE_NOT_FOUND, 409 MARKETPLACE_DUPLICATE_REPORT/MARKETPLACE_INVALID_STATE_TRANSITION, 429 MARKETPLACE_RATE_LIMITED (covered by approved TEST-1009). Resolution returns targetType REPORT with action RESOLVE_REPORT. Residual: GET /moderation/reports accepts an undeclared id query parameter (QA-001)."
+    },
+    {
+      "id": "persistence",
+      "status": "pass",
+      "evidence": "V009__moderation.sql matches DB-019/DB-020 (report columns and constraints, moderation_action columns, target-type and action CHECKs including REPORT/RESOLVE_REPORT/DISMISS_REPORT, chk_moderation_report_target) plus additive indexes; uq_report_open partial unique index present; append-only triggers on moderation_action reuse reject_mutation and, with the audit_log triggers, reject UPDATE/DELETE (verified via psql: 'moderation_action is append-only'). Every state change and its action plus audit rows commit in one transaction; concurrent duplicate report and concurrent resolution produce exactly one row each. Cascade lock order (auction then listing) matches the bidding path."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "Role gating is server-side only; non-moderators get 403 on all 7 moderation routes and 401 unauthenticated. Conflict-of-interest and target rules are enforced in the use cases before any write (verified: no action or audit rows on 403). Suspension takes effect on the next request via the JWT filter (403 ACCOUNT_SUSPENDED) and revokes refresh tokens. Suspended-seller contact details are suppressed even when sharing is enabled and the payload contains no email or phone. All SQL is parameterised; only enum or known-status literals are concatenated. No admin message-read or message-moderation route was added. Approved frontend-deps: 0 vulnerabilities. Limitation: the approved backend-deps run has no CVE data offline (QA-006)."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "Independently re-ran the approved checks: backend-tests 13/13 pass (exit 0), backend-regression 115/115 pass (exit 0), frontend-tests 4 files/20 tests pass (exit 0), frontend-browser 81 passed including 11 moderation scenarios (exit 0), frontend-lint exit 0, frontend-typecheck exit 0, frontend-build exit 0, backend-static (checkstyle, PMD, SpotBugs) exit 0, frontend-deps 0 vulnerabilities. Shared-code changes are additive: catalog seller_status projection and contact suppression plus the listing-detail report link; existing catalog, bidding and orders suites stay green."
+    },
+    {
+      "id": "ux",
+      "status": "pass",
+      "evidence": "AC-117/AC-118/AC-189/AC-190 behaviour verified: tables collapse to cards at 360 px, no horizontal overflow, axe reports no serious or critical violations at 1280x800 and 360x800 across queue, report detail, history, dialogs and report-form states (independent axe run plus approved e2e), confirmation dialogs name target and consequence, error states show mapped safe copy with focus on the alert, success states announce the new state and remove the open actions, the report form is keyboard operable and absent for owner/anonymous. This candidate fixes the round-1 UX blockers (sellerStatus in ReportView, role=status loading containers, alert link contrast, mobile actions menu, form error summary, dialog aria-invalid/aria-describedby)."
+    },
+    {
+      "id": "evidence",
+      "status": "pass",
+      "evidence": "Commands executed in this session (exit codes observed): 'mvn -B -f backend/pom.xml test -Dgroups=feature-010' -> Tests run 13, Failures 0, BUILD SUCCESS; 'mvn -B -f backend/pom.xml test -Dgroups=regression' -> Tests run 115, Failures 0, BUILD SUCCESS; 'npm --prefix frontend run test -- --run src/features/moderation' -> 4 files/20 tests passed; 'npm --prefix frontend run test:e2e' -> 81 passed; 'npm --prefix frontend run lint', 'typecheck' and 'build' -> exit 0; 'mvn -B -f backend/pom.xml verify -DskipTests' -> BUILD SUCCESS; 'npm --prefix frontend audit --audit-level=high' -> 0 vulnerabilities. Live probes against the candidate jar (Docker PostgreSQL 16, app on :18299 then :18301) plus psql checks of rows, indexes, constraints and triggers. backend-deps was not re-run by me (offline NVD, see QA-006)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/api/ModerationController.java:57-71; backend/src/main/java/com/marketplace/trust/application/ListReports.java:36-49; frontend/src/features/moderation/moderationApi.ts:39-46",
+      "evidence": "contracts/api-v1.md section 11 declares GET /moderation/reports with only status/page/size and no report-detail route, but the controller accepts an extra 'id' query parameter returning a one-item Page, and the review screen depends on it (observed live: GET /moderation/reports?id=<uuid> -> 200 Page with the report; unknown id -> 200 empty page).",
+      "impact": "The frozen interface is extended outside change control and the report detail screen is coupled to an undocumented filter; a future query-parameter conformance check would flag it.",
+      "remediation": "Raise an architect change request documenting the optional id filter on the GET /moderation/reports row (or add a declared detail route) and regenerate the contract test."
+    },
+    {
+      "id": "QA-002",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:58-83 with backend/src/main/java/com/marketplace/catalog/application/CatalogService.java:226-230",
+      "evidence": "Live probe: suspend a seller with contact sharing enabled -> their ACTIVE listing becomes SUSPENDED and leaves the catalog (search 1 -> 0); then POST /moderation/listings/{id}/restore while the seller is still SUSPENDED -> 200 status ACTIVE, listing ACTIVE, catalog search 1 and GET /catalog/listings/{id} 200 (contact still null).",
+      "impact": "RULE-404 says a suspended user's active listings become SUSPENDED and hidden; an explicit restore re-exposes content owned by a still-suspended account. AC-116 only defines the window rule and the specification does not define this combination, so this is a policy gap rather than a contract violation.",
+      "remediation": "Decide with the Product Owner/architect: refuse restore while the seller is not ACTIVE (409 with a documented code) or state explicitly that restore re-publishes the listing, then cover the decision with a test."
+    },
+    {
+      "id": "QA-003",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:87; backend/src/main/java/com/marketplace/trust/application/UnsuspendUser.java:76; frontend/src/features/moderation/moderationTypes.ts (REASON_LABELS)",
+      "evidence": "Restore and unsuspend have no reason code in the contract, so they store the synthetic ReasonCode.OTHER (moderation_action.reason_code is NOT NULL). Observed rows: 'SUSPEND_USER=FRAUD,RESTORE_LISTING=OTHER' and 'SUSPEND_USER=FRAUD,UNSUSPEND_USER=OTHER'; the history renders these as 'Other'.",
+      "impact": "Moderation evidence overstates moderator input for two action types and auditors cannot distinguish 'no reason recorded' from a deliberate OTHER.",
+      "remediation": "Render 'No reason recorded' when reason_code is the synthetic OTHER on RESTORE_LISTING/UNSUSPEND_USER, or obtain a database-expert change making reason_code nullable for those actions."
+    },
+    {
+      "id": "QA-004",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/application/ReportListing.java:31-38, 72-84, 95-107",
+      "evidence": "Reporting is limited to marketplace.moderation.reports-per-day (default 10 per rolling 24 h) and returns 429 MARKETPLACE_RATE_LIMITED with Retry-After; no RULE or AC defines a reporting rate limit (RULE-1001 covers reason codes, 0-1000 details and duplicates) and the integration test lowers the value to 3.",
+      "impact": "An unapproved business threshold can block a legitimate reporter and is invisible in the specification; the production value is untested.",
+      "remediation": "Reference an approved rule or have the Product Owner approve the threshold; otherwise remove the limit and rely on duplicate prevention."
+    },
+    {
+      "id": "QA-005",
+      "severity": "minor",
+      "location": "frontend/src/features/moderation/ReportListingPage.test.tsx (code under test: frontend/src/features/reports/ReportListingPage.tsx, reportsApi.ts)",
+      "evidence": "The AC-189 unit test lives in the moderation folder although the page and API client live under src/features/reports. 'npm --prefix frontend run test -- --run src/features/reports' exits 1 with 'No test files found', so the coverage only exists because the approved frontend-tests check targets src/features/moderation.",
+      "impact": "AC-189 coverage is coupled to the check glob instead of the code under test and can silently drop out of the gate.",
+      "remediation": "Move the test next to the code (src/features/reports/ReportListingPage.test.tsx) and widen the approved frontend-tests scope through change control if needed."
+    },
+    {
+      "id": "QA-006",
+      "severity": "minor",
+      "location": "development/reports/FEAT-010/native-attempt-0001/logs/backend-deps.log (approved check backend-deps)",
+      "evidence": "The logged run reports BUILD SUCCESS but with no vulnerability data: 'Finished NVD CVE Analyzer (0 seconds)', 'Empty Hosted Suppression file after update', 'Disabling OSS Index analyzer due to missing user/password credentials'. I did not re-run the check (offline environment).",
+      "impact": "The approved dependency scan is vacuous here, so a green backend-deps does not demonstrate the absence of known CVEs in the new dependencies.",
+      "remediation": "Run the check with a populated NVD cache or online access (and optionally OSS Index credentials) before treating backend-deps as security evidence."
+    },
+    {
+      "id": "QA-007",
+      "severity": "minor",
+      "location": "development/reports/FEAT-010/native-attempt-0001/code-reviewer.json; development/reports/FEAT-010/native-attempt-0001/ux-reviewer.json",
+      "evidence": "Both reports carry candidate_sha256 bcc8fed8d53f7284f23a7065a707179c88338861e0c9b44526b10be7f99a42ae, which I reproduced as the fingerprint of commit ee53cb3. The assigned candidate is 6e90510e... (commit 317e2fc), and 317e2fc changed 13 files after the code-review pass (commit 04590b9), including ModerationViews/Report (sellerStatus) and the moderation pages; ux-reviewer.json is verdict 'fail' on the older candidate.",
+      "impact": "The gate requires code review and UX review to pass on the same candidate; neither currently covers 6e90510e, so the feature cannot be marked done even though my QA verification passes.",
+      "remediation": "Re-run the code-reviewer and ux-ui-expert gates against candidate 6e90510e (commit 317e2fc) and store the reports with the matching fingerprint."
+    },
+    {
+      "id": "QA-008",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/trust/Feature010IntegrationTest.java:326-405 (TEST-1007) with backend/src/main/java/com/marketplace/trading/application/AuctionBatchCloser.java:60-70",
+      "evidence": "TEST-1007 restores an auction that never received a bid; TEST-1003 proves cancel clears current_high_bid_id/bid_count and marks bids LOST, and reopenAuction only updates CANCELLED rows, but no test drives hide -> restore -> auction close past ends_at to prove no order or WON bid is created for a cancelled auction.",
+      "impact": "A future change to the cancel/reopen statements could reintroduce the earlier winner/order defect without a failing test.",
+      "remediation": "Add one integration test that bids, hides, restores, runs the batch closer past ends_at and asserts auction CLOSED_UNSOLD with no marketplace_order row and no WON bid."
+    }
+  ],
+  "notes": [
+    "Independent session: the assigned fingerprint was recomputed from the working tree (git ls-files based candidate_hash) and equals 6e90510e...; commit 317e2fc and HEAD 90f9783 differ only in development/reports evidence, which the fingerprint excludes.",
+    "Verification used the candidate jar built from this tree (backend/target/marketplace-backend-0.1.0-SNAPSHOT.jar, ReportView contains sellerStatus) against a throwaway PostgreSQL 16 container; app properties overridden for probing only: AUTH_RATE_LIMIT_ENABLED=false and marketplace.moderation.reports-per-day=100 (not shipped defaults). No repository file was modified; temporary probes live under /tmp and the working tree is clean after the session.",
+    "Approved checks re-run by me: backend-tests, backend-regression, frontend-tests, frontend-browser, frontend-lint, frontend-typecheck, frontend-build, backend-static and frontend-deps (all exit 0). backend-deps was not re-run (offline NVD), see QA-006.",
+    "AC-117/AC-118/AC-189 axe and overflow results come from my own Playwright + @axe-core run against the e2e build in addition to the approved e2e suite; the e2e moderation spec itself only screenshots the desktop report detail, so the 360x800 detail state was covered by my run.",
+    "Gate status: this QA pass is on 6e90510e; code-reviewer.json and ux-reviewer.json are still bound to bcc8fed8 (ee53cb3) and the UX verdict on that older candidate is 'fail'. Both reviews must be re-run on this candidate before the feature can be marked done (QA-007)."
+  ]
+}

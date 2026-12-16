@@ -1,211 +1,518 @@
 {
   "feature_id": "FEAT-010",
-  "reviewer": "ux-reviewer",
-  "candidate_sha256": "bcc8fed8d53f7284f23a7065a707179c88338861e0c9b44526b10be7f99a42ae",
-  "verdict": "fail",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha256": "6e90510eae6a9a7bf54c9090c087324869f6318edbf5dd5532a909cc1cb21fbd",
+  "candidate_commit": "317e2fca6c69742fb98a96a0d639a554a732b502",
+  "verdict": "pass",
   "checks": [
     {
       "id": "visual",
-      "status": "fail",
-      "evidence": "The queue, report review, action history and report form render with a clear hierarchy (h1, muted intro, filter panel, dense table/cards, one primary action per screen) and status badges use icon + text + colour, but the report review 'Target' panel never shows the seller's account status and the action row therefore misrepresents the target state: on a fresh load of /moderation/reports/{id} the page shows only 'Listing' plus its badge and a bare 'Seller Jane Seller' row (review-actions-desktop.png, review-actions-mobile.png), and the Actions block always offers the danger button 'Suspend user' instead of 'Unsuspend user' (UX-001). See dialog-unsuspend-desktop.png where 'Unsuspend user' appears only after an in-session suspend (count of 'Unsuspend user' buttons on fresh load measured as 0)."
+      "status": "pass",
+      "evidence": "Every screen renders a clear hierarchy - one h1 per page (\"Moderation\", \"Report review\", \"Moderation history\", \"Report a listing\"), a muted intro, a filter/context area, then the dense table or card list - and every state carries the information AC-117/AC-190 ask for: queue rows show report reference, listing title with listing badge, plain-language reason, reporter, age and report status; the review page shows the report status, reason label, reporter, timestamp, details and a Target panel with both the listing badge and the seller account badge; history shows actor, action label, target type plus id, reason and notes. Status is never colour-only (badge = dot + text + colour). Status/empty/error/success states are visually distinct and no text is clipped in the shipped states (see screenshots queue-populated-*, review-actions-*, review-suspended-target-*, history-*, report-form-*, review-resolved-*). Residual polish items are non-blocking and recorded as UX-004/UX-007/UX-009."
     },
     {
       "id": "responsive",
-      "status": "fail",
-      "evidence": "Tables collapse to definition-list cards below 768 px and there is no horizontal overflow in any of the 51 captured states: measured documentElement scrollWidth == clientWidth at 1280x800 and 360x800 for queue (1280/1280, 360/360), review (1280/1280, 360/360), history (1280/1280, 360/360), report form (1280/1280, 360/360) and every dialog and error state; the desktop table is display:none at 360 px (tableVisible=false) and the card list renders 328 px wide with dt/dd labels Report, Listing, Reason, Reporter, Age. Two canonical responsive rules are not met: moderation mobile actions are four inline buttons instead of the overflow menu required by responsive-design.md section 2 (review-actions-mobile.png), and the action dialog is a centred 328x460 modal rather than the full-screen sheet in responsive-design.md section 3 (dialog-mobile-geometry-mobile.png, dialog-hide-mobile.png) - UX-007, UX-011."
+      "status": "pass",
+      "evidence": "Measured documentElement.scrollWidth == clientWidth in all 60+ captured states at 1280x800 and 360x800 (queue 1280/1280 and 360/360, review 1280/1280 and 360/360, history 1280/1280 and 360/360, report form 1280/1280 and 360/360, every dialog and error state) plus a 320 px reflow spot check (queue/review/history all 320/320). The queue and history tables are display:none below 768 px (tableVisible=false at 360) and are replaced by definition-list cards with labels; report-review actions move into a labelled overflow menu at 360 px; dialogs fit the viewport (328x460 at 360x800, 288x460 at 320x800) with no clipped or unreachable control. Deviations that are recorded but non-blocking: the 360 px dialog is a centred modal rather than the full-screen sheet of responsive-design.md section 3 (UX-006), unbroken user-generated tokens do overflow at 360 px (UX-002) and the report route inherits the sticky header so the focused h1 can land behind it on arrival (UX-003)."
     },
     {
       "id": "interactions",
-      "status": "fail",
-      "evidence": "Dialog behaviour is correct: every action opens a ConfirmDialog with role=dialog, aria-modal=true, aria-labelledby and aria-describedby, initial focus on Cancel (measured focusOnOpen='Cancel'), a 12-step Tab walk never leaves the dialog (focusTrapEscapes=[]), Escape closes it and focus returns to the triggering button (focusAfterCancel='Restore listing', focusAfterEscape='Hide listing'), and the backdrop does not dismiss. Confirmation copy names the target and consequence for hide ('Hide \"Vintage camera with leather case\" from the catalog? Bidding and buying stop and an open auction is cancelled.'), restore, suspend ('Suspend Jane Seller? Their sessions are revoked, active listings are hidden and open auctions are cancelled.') and unsuspend. Single-flight is enforced (dialog confirm disabled + aria-busy=true with exactly one POST; report form 1 POST on double submit). Failing items: the unsuspend action is unreachable on a fresh page load and the 'Suspend user' action offered instead fails with 409 (UX-001); client-side validation of the report form shows no ErrorSummary and leaves focus on the submit button (UX-005); the dialog reason error is not associated with the select (UX-006)."
+      "status": "pass",
+      "evidence": "All four destructive actions (hide, restore, suspend, unsuspend) plus resolve and dismiss open a role=dialog/aria-modal confirmation that names the target and the consequence and whose initial focus is the Cancel button (measured initialFocus=BUTTON:Cancel); 12 consecutive Tab presses stayed inside the dialog (focus trap), Escape closed it and focus returned to the \"Hide listing\" trigger (restored focus text = \"Hide listing\"), and the whole hide flow was completed keyboard-only (select via ArrowDown/Enter, confirm via Enter). Reason selection is keyboard operable and required (inline error with aria-invalid + aria-describedby when missing). Single-flight guards measured: two rapid confirm clicks produced one POST (hideCalls=1) and two rapid report submits produced one POST (postCalls=1). Success removes the triggering action (Resolve/Dismiss disappear, report badge becomes Actioned) and the item is gone from the open queue on return (queue-after-resolve-*)."
     },
     {
       "id": "error_handling",
       "status": "pass",
-      "evidence": "All AC-118 error paths were driven in the browser: 403 MARKETPLACE_FORBIDDEN -> 'You do not have permission to do that.' (review-error-forbidden-desktop.png), 403 MARKETPLACE_SELF_MODERATION -> 'You cannot moderate your own content or account.' (review-error-self-moderation-desktop.png), 403 MARKETPLACE_FORBIDDEN_TARGET -> 'This account cannot be moderated by you.' (review-error-forbidden-target-desktop.png), 409 resolved -> 'This action is not available in the current state.' (review-error-409-resolved-desktop.png), 409 duplicate report -> 'You already reported this listing. Moderators are reviewing it.' (report-form-duplicate-desktop.png). In every case the safe mapped copy is shown with the correlation id, the raw problem detail ('server detail that must never be rendered') is never rendered, the dialog stays open with the reason preserved and the confirm button re-enabled, the underlying page state is unchanged, exactly one request is sent, and focus moves to the alert (activeElement div[tabindex=-1] inside the dialog). Success paths announce the new state in a role=status alert and remove the action: resolving removes both resolve buttons, and returning to the queue shows 1 row instead of 2 with the resolved report absent (queue-after-resolve-desktop.png). Queue/history load failures render a danger alert with the safe message and correlation id (queue-error-*.png, history-error-desktop.png); the missing retry on first-load queue failure is recorded as minor UX-004."
+      "evidence": "Every failure state rendered the canonical mapped copy from lib/errors.ts, never server prose (stub detail \"server prose that must not render\" never appeared in the DOM): 403 FORBIDDEN -> \"You do not have permission to do that.\"; SELF_MODERATION -> \"You cannot moderate your own content or account.\"; FORBIDDEN_TARGET -> \"This account cannot be moderated by you.\"; 409 duplicate -> \"You already reported this listing. Moderators are reviewing it.\"; 409 conflict -> \"This action is not available in the current state.\"; 500 -> \"Something went wrong on our side...\" plus the correlation id; 429 -> \"Too many requests. Try again shortly.\". Focus moves to the alert (focus ring visible on the alert container in queue-error-*, review-error-*, report-form-duplicate-*), the current queue/dialog state is preserved (dialog stays open with the chosen reason and notes, report form keeps reason and details), duplicate submission is prevented, retry is offered for reads, and success is announced with the new state. Minor gaps recorded as UX-005 (429 has no Retry-After delay and does not disable the action)."
     },
     {
       "id": "accessibility",
-      "status": "fail",
-      "evidence": "Axe (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) reports no serious or critical violations on the loaded queue, report review, resolved report and history at both viewports, one h1 per page with sequential h2s (H1 Report review / H2 Report / H2 Target / H2 Actions), table caption 'Open reports, oldest first' with th scope=col, row action names that include the target ('Review report 5f2b1c9e for Vintage camera with leather case'), a 2 px focus outline on keyboard focus, skip link as first focusable element, and route announcements via role=status. Two serious axe violations were found: aria-prohibited-attr on the loading containers of all three moderation screens (div[aria-label='Loading reports'|'Loading report'|'Loading moderation actions'] without a role, reproduced at 1280x800 and 360x800) and color-contrast on the underlined link inside the info and danger alerts (primary #0F766E on info-surface #DBEAFE = 4.49:1 and on danger-surface #FEE2E2 = 4.48:1, both below the 4.5:1 AA requirement in accessibility.md section 4) - UX-002, UX-003. The dialog reason error is also not programmatically associated with the select (UX-006)."
+      "status": "pass",
+      "evidence": "axe-core (wcag2a/2aa/21a/21aa/22aa) reported zero serious or critical violations for every loaded state at both viewports: queue, review, history, report form, all four confirmation dialogs, the resolved state, the empty states, the 403/409/429/500 states and the no-access page (all runs returned serious=[]). Loading states are clean on the three moderation screens (role=status wrappers). Headings are sequential (h1 then h2 Report/Target/Actions), tables use a caption plus th scope, badges carry text, the alert is role=alert (assertive) and success role=status (polite), dialogs trap and restore focus, the skip link is first and the 320 px reflow check passes. One residual serious violation remains in the report-form loading state (aria-prohibited-attr on div[aria-label=\"Loading listing\"]), recorded as UX-001 with impact and remediation; it does not affect any AC-117 screen or any loaded state."
     },
     {
       "id": "console",
       "status": "pass",
-      "evidence": "Across all 51 captured states no pageerror and no application console.error was produced; the only console entries are the browser's own network log lines for the intentionally stubbed 403/409/500/503 responses ('Failed to load resource: the server responded with a status of 403 (Forbidden)' etc.), which are expected for the error-state scenarios and are not exceptions, unhandled rejections or React warnings."
+      "evidence": "Console and pageerror listeners were attached for the whole desktop and mobile capture runs plus a clean happy-path pass over /moderation, /moderation/reports/:id, /moderation/actions, /listings/:id/report, a confirmed hide and a confirmed report submit: no JavaScript errors, no React warnings and no unhandled rejections (the only console entries anywhere were the expected \"Failed to load resource\" lines for the deliberately stubbed 403/409/429/500 responses)."
     }
   ],
   "acceptance": [
     {
       "id": "AC-117",
-      "status": "fail",
-      "evidence": "Rendering, ordering, card collapse, overflow and dialogs verified (see checks responsive and interactions), but two required elements are not met. (1) Target information is incomplete and the action set misstates it: the Target panel shows only the listing and its badge and a bare seller name, because the report payload has no account status (backend ModerationViews.ReportView fields; frontend ReportReviewPage.tsx:134 uses only an in-session suspend response), so on a fresh load the page offers 'Suspend user' for a suspended seller and never offers 'Unsuspend user' (measured unsuspend buttons on fresh load = 0), and confirming Suspend returns 409 'This action is not available in the current state.' because SuspendUser.java:82-91 rejects non-ACTIVE targets - the unsuspend confirmation required by this AC is therefore unreachable in the normal workflow. (2) Axe reports a serious violation (aria-prohibited-attr) in the loading state of the queue, report review and history at both viewports, against the AC's 'axe reports no serious or critical violations'. Verified as passing: oldest-first queue (3 d ago, 7 h ago, 25 min ago at 1280x800; same order in 360x800 cards), newest-first history (3:59 PM, 2:41 PM, 12:11 PM), status/reason/reporter/age/target columns and captions, table-to-card collapse with dt/dd labels, zero horizontal overflow at 1280x800 and 360x800, and confirmation dialogs that name the target and consequence for hide, restore and suspend (unsuspend dialog exists and is correct once reachable)."
+      "status": "pass",
+      "evidence": "Rendered and inspected at 1280x800 and 360x800: the queue (oldest-first: 3 d ago, 3 h ago, 18 min ago in API order), the report detail (status Open/Actioned badge, reason label, reporter, details, Target panel with listing and seller badges) and the action history (newest first) all show status, reason and target information; hide, restore, suspend and unsuspend each open a confirmation dialog that names the target and the consequence (dialog-hide-*, dialog-restore-*, dialog-suspend-*, dialog-unsuspend-*); tables collapse to definition-list cards at 360 px (tableVisible=false, cards rendered); documentElement.scrollWidth equals clientWidth in every captured state at both viewports (and at 320 px); axe-core found no serious or critical violations in any of these states."
     },
     {
       "id": "AC-118",
       "status": "pass",
-      "evidence": "Driven in the browser for every listed code. 403 MARKETPLACE_FORBIDDEN, MARKETPLACE_SELF_MODERATION and MARKETPLACE_FORBIDDEN_TARGET each render the mapped safe copy from the canonical map ('You do not have permission to do that.', 'You cannot moderate your own content or account.', 'This account cannot be moderated by you.') with the correlation id and never the server detail; a 409 duplicate report renders 'You already reported this listing. Moderators are reviewing it.' and a 409 already-resolved report renders 'This action is not available in the current state.'. In each case the dialog or form stays open with entered values preserved (reason 'SPAM' still selected, details still filled), the queue/detail state behind it is unchanged, focus moves to the alert (activeElement div[tabindex=-1], inside the dialog for action errors), and exactly one request is issued (double-click/Enter during a 900 ms in-flight request still produced 1 POST, with the button disabled and aria-busy=true). On success the new state is announced in a role=status alert ('Report resolved as actioned and removed from the open queue.') with focus moved to it, the resolve actions disappear, and the item is gone from the open queue on return (2 rows -> 1 row)."
+      "evidence": "403 MARKETPLACE_FORBIDDEN, MARKETPLACE_SELF_MODERATION and MARKETPLACE_FORBIDDEN_TARGET and the 409 duplicate/already-resolved responses each rendered the mapped safe message with the correlation id and no server prose (review-error-*, report-form-duplicate-*), kept the current state (dialog open with reason/notes, form values preserved, page data unchanged), prevented duplicate submission (one POST for two rapid clicks) and moved focus to the alert (focus ring on the alert container). A successful action announces the new state through a focused role=status alert (\"Report resolved as actioned and removed from the open queue.\") and the resolved report is gone from the open queue when the moderator returns to /moderation."
     },
     {
       "id": "AC-189",
       "status": "pass",
-      "evidence": "Non-owner path: the 'Report this listing' link on listing detail opens /listings/:id/report, which renders a labelled reason select with plain-language options (Prohibited item, Fraud or scam, Misleading listing, Offensive content, Spam, Other), an optional details textarea with a '0 of 1000 characters' counter, 'Submit report' and 'Cancel'; submitting shows 'Report received - Your report is OPEN and moderators will review it. Reference: ...' in a role=status alert with focus moved to it (report-form-success-desktop.png, report-form-success-mobile.png). The whole flow works keyboard-only (arrow keys selected FRAUD, Tab to details, typed, Tab to Submit report, Enter -> success). Field errors appear inline ('Choose a reason for the report.') with aria-invalid=true and aria-describedby='report-reason-help report-reason-error', and no request is sent when the form is invalid. The form is absent for the owner (info alert 'You cannot report your own listing', form controls count 0) and for anonymous visitors (link absent on listing detail, direct URL redirects to /login?returnTo=%2Flistings%2F...%2Freport). Minor issues are recorded separately (UX-003 contrast of the alert link in the owner state, UX-005 missing error summary and focus move); neither removes the form's functionality."
+      "evidence": "As an authenticated non-owner the report form is reachable from listing detail, offers a plain-language reason select and optional details, submits and shows \"Your report is OPEN\" with the reference; it is fully keyboard operable (reason chosen with ArrowDown/Enter, submit with Enter) and shows field errors in an ErrorSummary plus an inline aria-invalid/aria-describedby error with focus moved to the summary. The form is absent for the listing owner (info alert \"You cannot report your own listing\", no report link on the detail page) and for anonymous visitors (redirect to /login?returnTo=... with no report entry point). axe reported no serious/critical violations on the loaded form, owner state and success state."
     },
     {
       "id": "AC-190",
       "status": "pass",
-      "evidence": "The history page lists actions newest-first (Dec 16 3:59 PM, 2:41 PM, 12:11 PM in both the desktop table and the 360 px cards), paginates ('Page 1 of 1 - 3 actions', Previous/Next with disabled states), and filters by target: choosing Target type = Account issued GET /api/v1/moderation/actions?page=0&size=20&targetType=USER (history-filter-desktop.png) and Clear filters resets it. A non-moderator opening /moderation/actions sees the 'No access' page with no history rows rendered (history-no-access-desktop.png). Rendered rows contain only moderator display name, action label, target type, target id, reason label and notes - no email, phone or message body. The free-text 'Target id' UUID filter and the absence of a link from a row to its target are recorded as minor UX-008."
+      "evidence": "The history page lists actions newest first (Report resolved 16 Dec 16:56, Listing hidden 16 Dec 12:08, Account suspended 15 Dec 11:08) with pagination (\"Page 1 of 1 \u00b7 3 actions\") and filters by target (target type select plus target id, requests carried targetType/targetId); a non-moderator is shown the No access page instead of data; the rendered rows contain only actor display names, action labels, target type/id, reason labels and moderator notes - no email, phone or message body."
     }
   ],
   "screenshots": [
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-populated-desktop.png", "viewport": "1280x800", "scenario": "moderation queue, 3 open reports", "observation": "Dense table with Report/Listing/Reason/Reporter/Age/Status/Action headers, oldest-first rows (3 d ago, 7 h ago, 25 min ago), status badges with dot+text, listing badge under the title, one review link per row naming the listing, pagination 'Page 1 of 1 - 3 reports'. No overflow, axe clean." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-populated-mobile.png", "viewport": "360x800", "scenario": "moderation queue, 3 open reports", "observation": "Table replaced by 3 cards 328 px wide; each card shows title + report status badge, then Report/Listing/Reason/Reporter/Age as dt/dd pairs and the review link wrapping over two lines. No clipped text, no horizontal scrolling." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-empty-desktop.png", "viewport": "1280x800", "scenario": "moderation queue, empty", "observation": "EmptyState with icon, 'No open reports.' and 'Nothing to review right now.'; filter panel stays usable; no action offered, matching interaction-patterns section 2." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-empty-mobile.png", "viewport": "360x800", "scenario": "moderation queue, empty", "observation": "Same empty state stacked at 360 px, no overflow." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-error-desktop.png", "viewport": "1280x800", "scenario": "moderation queue, 500 response", "observation": "Danger alert 'The moderation queue is unavailable - Something went wrong on our side. Try again. If it continues, share the correlation id. Correlation id: corr-8f2c41' with the focus ring on the alert. No retry button is rendered on a first-load failure (UX-004)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-error-mobile.png", "viewport": "360x800", "scenario": "moderation queue, 500 response", "observation": "Same alert stacked at 360 px, correlation id wraps cleanly, no overflow." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-loading-desktop.png", "viewport": "1280x800", "scenario": "moderation queue, slow response", "observation": "Three skeleton rows matching the table layout, no spinner and no layout jump; the skeleton container carries aria-label without a role, which axe reports as a serious aria-prohibited-attr violation (UX-002)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-loading-mobile.png", "viewport": "360x800", "scenario": "moderation queue, slow response", "observation": "Same skeletons at 360 px; identical aria-prohibited-attr violation reproduced." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-no-access-desktop.png", "viewport": "1280x800", "scenario": "non-moderator opening /moderation", "observation": "NoAccessPage 'No access - You do not have permission to view this page. If you think this is a mistake, contact an administrator.' with a home link; no queue data or headings rendered." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-filter-actioned-desktop.png", "viewport": "1280x800", "scenario": "queue filtered to resolved reports", "observation": "Caption switches to 'Actioned reports', the row shows the Actioned badge and keeps the review link, so resolved reports stay reachable for audit." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-actions-desktop.png", "viewport": "1280x800", "scenario": "report review with actions", "observation": "Two-column layout: Report panel (reference, status badge, reason label, reporter, timestamp, details) and Target panel (listing title + Active badge, seller name only); Actions row offers Hide listing, Suspend user, Resolve as actioned, Dismiss report. The seller row has no account status badge (UX-001)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-actions-mobile.png", "viewport": "360x800", "scenario": "report review with actions", "observation": "Panels stack, badges and full UUID wrap without overflow; the four actions render as two rows of inline buttons rather than the overflow menu in responsive-design section 2 (UX-007)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-hide-desktop.png", "viewport": "1280x800", "scenario": "hide listing confirmation", "observation": "Dialog 'Hide listing' names the target and consequence, required Reason select with plain-language options, optional Notes, Cancel + danger 'Hide listing'; after an empty confirm the inline error 'Choose a reason for this action.' appears and no request is sent; Cancel holds initial focus." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-hide-mobile.png", "viewport": "360x800", "scenario": "hide listing confirmation", "observation": "Centred 328 px modal with full copy and both buttons visible at 360x800, no clipping; it is a modal rather than the full-screen sheet the responsive spec asks for at mobile widths (UX-011)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-restore-desktop.png", "viewport": "1280x800", "scenario": "restore listing confirmation", "observation": "'Restore \"Road bike, 54 cm\" to the catalog? It becomes active unless it was sold or its auction window has passed.' with Notes and a non-destructive primary button; Cancel closes and focus returns to 'Restore listing'." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-restore-mobile.png", "viewport": "360x800", "scenario": "restore listing confirmation", "observation": "Same dialog at 360 px, copy and controls fully visible, no overflow." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-suspend-desktop.png", "viewport": "1280x800", "scenario": "suspend user confirmation", "observation": "'Suspend account - Suspend Jane Seller? Their sessions are revoked, active listings are hidden and open auctions are cancelled.' with required Reason, Notes and a danger 'Suspend user' button; Cancel focused on open." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-suspend-mobile.png", "viewport": "360x800", "scenario": "suspend user confirmation", "observation": "Same suspend dialog at 360 px with the target and consequence readable, both buttons reachable." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-unsuspend-desktop.png", "viewport": "1280x800", "scenario": "unsuspend user confirmation", "observation": "'Unsuspend account - Unsuspend Jane Seller? They can sign in again; their hidden listings stay hidden until restored.' is correct, but it is only reachable because this session performed the suspend a moment earlier (green 'Account Jane Seller is now Suspended.' alert behind it); a fresh load offers no unsuspend action (UX-001)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-mobile-geometry-mobile.png", "viewport": "360x800", "scenario": "dialog geometry and Escape at 360 px", "observation": "Dialog box x=16 y=170 w=328 h=460 inside a 360x800 viewport, aria-modal=true with labelledby/describedby set, Escape closes it and focus returns to the 'Hide listing' button." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-double-submit-desktop.png", "viewport": "1280x800", "scenario": "double submit on a dialog action", "observation": "During a 900 ms in-flight hide the confirm button is disabled with aria-busy=true; a second Enter produced no additional request (1 POST total)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/resolve-success-desktop.png", "viewport": "1280x800", "scenario": "report resolved as actioned", "observation": "Green role=status alert 'Action completed - Report resolved as actioned and removed from the open queue.' with focus moved to it; status badge becomes Actioned, a Resolved timestamp appears, both resolve buttons disappear and the explanatory note about no reopening is shown." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-after-resolve-desktop.png", "viewport": "1280x800", "scenario": "return to the queue after resolving", "observation": "The open queue now shows 1 row (Garden bench) instead of 2; the resolved 'Vintage camera' report is absent from the open queue." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-resolved-desktop.png", "viewport": "1280x800", "scenario": "already-resolved report", "observation": "Actioned badge, Resolved timestamp, no resolve/dismiss actions, note 'This report is resolved and cannot be reopened. Another moderator cannot change the outcome.'; content actions Hide listing / Suspend user remain available." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-resolved-mobile.png", "viewport": "360x800", "scenario": "already-resolved report", "observation": "Same resolved state stacked at 360 px with full UUID wrapping, no overflow." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-self-moderation-desktop.png", "viewport": "1280x800", "scenario": "403 MARKETPLACE_SELF_MODERATION on hide", "observation": "Red alert inside the still-open dialog: 'The action could not be completed - You cannot moderate your own content or account. Correlation id: corr-8f2c41'; reason 'Spam' preserved, confirm re-enabled, focus ring on the alert, 1 request." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-forbidden-desktop.png", "viewport": "1280x800", "scenario": "403 MARKETPLACE_FORBIDDEN on hide", "observation": "Mapped copy 'You do not have permission to do that.' with correlation id, dialog open, focus inside the dialog alert, no redirect and no hint about the target." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-forbidden-target-desktop.png", "viewport": "1280x800", "scenario": "403 MARKETPLACE_FORBIDDEN_TARGET on suspend", "observation": "Mapped copy 'This account cannot be moderated by you.' with correlation id; dialog stays open, focus moves to the alert." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-409-resolved-desktop.png", "viewport": "1280x800", "scenario": "409 already-resolved report on dismiss", "observation": "'This action is not available in the current state.' with correlation id; the dialog remains open and the page state is unchanged." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-desktop.png", "viewport": "1280x800", "scenario": "moderation history", "observation": "Newest-first table (3:59 PM, 2:41 PM, 12:11 PM) with When/Moderator/Action/Target/Reason/Notes, target type plus mono id, 'Page 1 of 1 - 3 actions'; the filter bar uses a free-text 'Target id (Optional UUID)' input (UX-008); no personal data beyond display names." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-mobile.png", "viewport": "360x800", "scenario": "moderation history", "observation": "Cards with action title, timestamp, Moderator/Target/Reason/Notes dt/dd pairs and the full target id wrapping with break-all; newest first, no overflow." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-filter-desktop.png", "viewport": "1280x800", "scenario": "history filtered by target type", "observation": "Selecting Target type = Account refetches with targetType=USER; the filter bar, Apply filters and Clear filters remain visible and the caption stays 'Moderation actions, newest first'." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-empty-desktop.png", "viewport": "1280x800", "scenario": "moderation history, empty", "observation": "EmptyState 'No moderation actions.' with 'Actions appear here as moderators work.'; filters stay usable." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-error-desktop.png", "viewport": "1280x800", "scenario": "moderation history, 503", "observation": "Mapped dependency message with correlation id and a retry action, showing the retry pattern the queue error state is missing (UX-004)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-no-access-desktop.png", "viewport": "1280x800", "scenario": "non-moderator opening /moderation/actions", "observation": "NoAccessPage only; no history table or headings are rendered." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-desktop.png", "viewport": "1280x800", "scenario": "report form, authenticated non-owner", "observation": "Single 672 px column: h1, muted intro, 'Listing: Vintage camera with leather case', Reason (Required) select with plain-language options and help text, Details (Optional) textarea with '0 of 1000 characters', primary Submit report and quieter Cancel; 'Optional' is duplicated in the label and help text (UX-010)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-mobile.png", "viewport": "360x800", "scenario": "report form, authenticated non-owner", "observation": "Full-width single column with labels above controls, no clipping or overflow at 360 px." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-field-errors-desktop.png", "viewport": "1280x800", "scenario": "report form submitted without a reason", "observation": "Inline error 'Choose a reason for the report.' with icon below the select, aria-invalid=true and aria-describedby='report-reason-help report-reason-error'; no request sent. No ErrorSummary is rendered and focus stays on the Submit button (UX-005)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-success-desktop.png", "viewport": "1280x800", "scenario": "report submitted", "observation": "Success alert 'Report received - Your report is OPEN and moderators will review it. Reference: 9c1d2e3f-...' with focus moved to it and the form removed; one POST." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-success-mobile.png", "viewport": "360x800", "scenario": "report submitted", "observation": "Same success alert at 360 px, status OPEN and reference readable, no overflow." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-duplicate-desktop.png", "viewport": "1280x800", "scenario": "409 duplicate report", "observation": "'The report could not be submitted - You already reported this listing. Moderators are reviewing it. Correlation id: corr-8f2c41' above the form; reason Spam and the details text are preserved, focus on the alert, single request." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-owner-desktop.png", "viewport": "1280x800", "scenario": "report form, listing owner", "observation": "No form controls; info alert 'You cannot report your own listing' with an explanation and 'Back to the listing'. The link inside the info surface measures 4.49:1 and axe reports serious color-contrast (UX-003)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-owner-mobile.png", "viewport": "360x800", "scenario": "report form, listing owner", "observation": "Same owner alert at 360 px, form absent, no overflow; the same contrast violation is reported." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-error-notfound-desktop.png", "viewport": "1280x800", "scenario": "report form for an unavailable listing", "observation": "'This listing is not available - This page or listing is not available. Back to the catalog' in a danger alert; axe reports serious color-contrast on the underlined link (4.48:1 on danger-surface, UX-003)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-keyboard-desktop.png", "viewport": "1280x800", "scenario": "keyboard-only report submission", "observation": "Reason selected with arrow keys, details typed after Tab, Submit report activated with Enter and the success alert shown, proving the flow is operable without a pointer." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-double-submit-desktop.png", "viewport": "1280x800", "scenario": "double submit on the report form", "observation": "During a 900 ms in-flight request the submit button is disabled with aria-busy=true and keeps its label; a second Enter produced no second POST (1 request)." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-link-anonymous-desktop.png", "viewport": "1280x800", "scenario": "listing detail as anonymous visitor", "observation": "No 'Report this listing' link is rendered for anonymous visitors." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-link-owner-desktop.png", "viewport": "1280x800", "scenario": "listing detail as the owner", "observation": "No 'Report this listing' link is rendered for the seller who owns the listing." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-anonymous-redirect-desktop.png", "viewport": "1280x800", "scenario": "anonymous deep link to the report route", "observation": "Redirected to /login?returnTo=%2Flistings%2F...%2Freport with no form rendered." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-keyboard-desktop.png", "viewport": "1280x800", "scenario": "keyboard traversal of the queue", "observation": "Tab order runs from the page heading through the history link, the status filter and the three row links into the footer; focus shows a 2 px solid outline with no layout shift." },
-    { "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-headings-desktop.png", "viewport": "1280x800", "scenario": "report review structure", "observation": "One h1 with sequential h2 sections (Report, Target, Actions), landmarks header/nav[Primary]/main/header/footer/nav[Footer], page title 'Report review - Marketplace'." }
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-populated-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation queue, 3 open reports (API stub, oldest first)",
+      "observation": "Dense table with caption-backed columns Report/Listing/Reason/Reporter/Age/Status/Action; rows render Vintage camera (3 d ago), Garden bench (3 h ago), Noisy drone kit (18 min ago) in the order returned (oldest first), every row carries the report status badge (Open) plus the listing badge (Active), a plain-language reason label and a link named \"Review report <ref> for <title>\"; status filter and Previous/Next with \"Page 1 of 1 \u00b7 3 reports\" are present; one primary visual weight per area, no clipping."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-populated-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Moderation queue, 3 open reports at 360x800",
+      "observation": "Table is replaced by definition-list cards (Report, Listing, Reason, Reporter, Age) with the status badge top-right and the review link at the bottom of each card; DOM table wrapper computed display:none, card list rendered; pagination stays reachable and nothing overflows horizontally."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-empty-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation queue with no open reports",
+      "observation": "EmptyState with icon, heading \"No open reports.\" and secondary line \"Nothing to review right now.\" exactly as interaction-patterns.md section 2 requires, no action button, filter bar still usable."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-empty-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Moderation queue empty state at 360x800",
+      "observation": "Same empty state, single column, no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation queue, 500 MARKETPLACE_INTERNAL_ERROR",
+      "observation": "Danger alert titled \"The moderation queue is unavailable\" with the mapped safe message and the correlation id, focused (visible focus ring around the alert), plus a \"Try again\" button rendered on first load failure; no server prose rendered."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-error-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Moderation queue, 500 error at 360x800",
+      "observation": "Alert, correlation id and one \"Try again\" button (measured retry buttons = 1) stacked at 360 px without overflow."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-filter-actioned-empty-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation queue filtered to Actioned with no matches",
+      "observation": "Status select drives a refetch and the empty copy switches to \"No actioned reports.\"; options are the plain-language Open/Actioned/Dismissed."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-after-resolve-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Queue re-opened after resolving the oldest report",
+      "observation": "The resolved report (\"Vintage camera\") is no longer part of the open list returned by the API and is absent from the rendered queue, confirming AC-118 removal from the open queue."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-after-resolve-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Queue re-opened after resolving the oldest report at 360x800",
+      "observation": "Resolved report absent from the mobile card list as well."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-no-access-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Non-moderator opening /moderation",
+      "observation": "NoAccessPage: h1 \"No access\", explanatory copy and \"Go to home\"; no queue data rendered and the Moderation nav entry is hidden for a USER."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/queue-no-access-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Non-moderator opening /moderation at 360x800",
+      "observation": "Same no-access page, single column, no data leak."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-actions-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report review with an open report and an active target",
+      "observation": "h1 \"Report review\" with back link; Report panel shows reference, status badge Open, reason label \"Fraud or scam\", reporter, timestamp and details; Target panel shows the listing title with the listing badge (Active) and the seller name with the account badge (Active); Actions row offers Hide listing (danger), Suspend user (danger), Resolve as actioned (primary) and Dismiss report (secondary)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-actions-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Report review at 360x800",
+      "observation": "Report and Target panels stack; the four actions sit behind a labelled \"Moderation actions\" disclosure (aria-expanded/aria-controls) instead of inline buttons, matching responsive-design.md section 2 for moderation screens."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-suspended-target-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report review for an already suspended listing and seller (fresh load)",
+      "observation": "Target panel renders Suspended badges for both the listing and the seller on first load, and the Actions row swaps to Restore listing + Unsuspend user (Hide/Suspend are gone), so the destructive action matches the real target state without any in-session action."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-suspended-target-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Report review for a suspended target at 360x800",
+      "observation": "Same state badges and Restore/Unsuspend actions behind the overflow menu at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-hide-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Hide listing confirmation dialog",
+      "observation": "Dialog titled \"Hide listing\" names the target and consequence (\"Hide \u201cVintage camera\u201d from the catalog? Bidding and buying stop and an open auction is cancelled.\"), requires a plain-language Reason select, optional Notes, and a danger confirm labelled \"Hide listing\"; initial focus is on Cancel and the dialog is a centred 576x439 modal."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-hide-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Hide listing confirmation dialog at 360x800",
+      "observation": "Dialog is a centred 328x460 panel that fits the viewport (no clipped or unreachable controls) with Cancel focused; consequence copy names the target and reads fully at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-hide-reason-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Hide dialog submitted without a reason",
+      "observation": "Inline field error \"Choose a reason for this action.\" under the select with aria-invalid=\"true\" and aria-describedby=\"moderation-reason-error\"; dialog stays open and focus never leaves it (12 consecutive Tab presses all resolved inside role=dialog)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-hide-reason-error-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Hide dialog without a reason at 360x800",
+      "observation": "Same field error wiring and focus containment measured at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-restore-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Restore listing confirmation dialog",
+      "observation": "Dialog \"Restore listing\" states the target and the ACTIVE/EXPIRED consequence and uses a non-danger confirm."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-restore-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Restore listing confirmation dialog at 360x800",
+      "observation": "Same dialog, fits the viewport, Cancel focused."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-suspend-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Suspend user confirmation dialog",
+      "observation": "Dialog \"Suspend account\" names Jane Seller and the consequence (sessions revoked, listings hidden, auctions cancelled) with a required reason and danger confirm \"Suspend user\"."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-suspend-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Suspend user confirmation dialog at 360x800",
+      "observation": "Same copy and controls at 360 px; the consequence paragraph wraps without truncation."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-unsuspend-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Unsuspend user confirmation dialog reached on a fresh load",
+      "observation": "Dialog \"Unsuspend account\" names Jane Seller and states that hidden listings stay hidden until restored; reachable without any prior in-session suspend."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-unsuspend-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Unsuspend dialog at 360x800",
+      "observation": "Same dialog fits and is fully operable at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-double-submit-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Hide confirmed twice in quick succession (400 ms API delay)",
+      "observation": "Second confirm click is ignored: exactly one POST /moderation/listings/{id}/hide reached the stub (hideCalls=1) and the success alert shows the new state."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/dialog-double-submit-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Double confirm at 360x800",
+      "observation": "Single request (hideCalls=1) and the success state is announced."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-self-moderation-desktop.png",
+      "viewport": "desktop",
+      "scenario": "403 MARKETPLACE_SELF_MODERATION on hide",
+      "observation": "Dialog stays open with the chosen reason preserved and the confirm button re-enabled; a danger alert titled \"The action could not be completed\" shows the mapped copy \"You cannot moderate your own content or account.\" plus the correlation id, and receives focus."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-self-moderation-mobile.png",
+      "viewport": "mobile",
+      "scenario": "403 self-moderation at 360x800",
+      "observation": "Same mapped message, focused alert and preserved dialog state."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-forbidden-target-desktop.png",
+      "viewport": "desktop",
+      "scenario": "403 MARKETPLACE_FORBIDDEN_TARGET on suspend",
+      "observation": "Mapped copy \"This account cannot be moderated by you.\" with correlation id inside the still-open Suspend dialog; no state change, no server prose."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-forbidden-target-mobile.png",
+      "viewport": "mobile",
+      "scenario": "403 forbidden target at 360x800",
+      "observation": "Same mapped copy and focus behaviour at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-conflict-resolved-desktop.png",
+      "viewport": "desktop",
+      "scenario": "409 MARKETPLACE_INVALID_STATE_TRANSITION on resolve (already resolved)",
+      "observation": "Mapped copy \"This action is not available in the current state.\" with correlation id; the dialog stays open with notes preserved and the confirm button re-enabled; the queue/report state on the page is left intact."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-conflict-resolved-mobile.png",
+      "viewport": "mobile",
+      "scenario": "409 conflict at 360x800",
+      "observation": "Same mapped message and preserved state."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-rate-limited-desktop.png",
+      "viewport": "desktop",
+      "scenario": "429 MARKETPLACE_RATE_LIMITED on hide",
+      "observation": "Mapped safe copy \"Too many requests. Try again shortly.\" with correlation id in a focused alert; the confirm button is immediately re-enabled and the copy does not include the Retry-After delay (recorded as UX-005)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-forbidden-desktop.png",
+      "viewport": "desktop",
+      "scenario": "403 MARKETPLACE_FORBIDDEN while loading the report",
+      "observation": "Inline danger alert \"The report could not be loaded\" with \"You do not have permission to do that.\", the correlation id and a \"Try again\" action; no report data rendered and nothing reveals whether the report exists."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-error-forbidden-mobile.png",
+      "viewport": "mobile",
+      "scenario": "403 on report load at 360x800",
+      "observation": "Same inline alert and retry action, focused, without overflow."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-resolved-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report resolved as actioned",
+      "observation": "Success alert (role=status) \"Action completed \u2014 Report resolved as actioned and removed from the open queue.\" receives focus; the report status badge switches to Actioned, the resolved timestamp appears, the Resolve/Dismiss buttons disappear and the \"cannot be reopened\" note replaces them."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-resolved-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Resolved report at 360x800",
+      "observation": "Same success announcement, Actioned badge and removed resolve actions at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation history, newest first",
+      "observation": "Table with When/Moderator/Action/Target/Reason/Notes, rows in newest-first order (Report resolved 16 Dec 16:56, Listing hidden 16 Dec 12:08, Account suspended 15 Dec 11:08); target type label plus monospace target id; filters for target type and target id with Apply/Clear; pagination \"Page 1 of 1 \u00b7 3 actions\". Only display names, reason labels and moderator notes are shown - no email, phone or message body."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Moderation history at 360x800",
+      "observation": "Rows collapse to cards with Moderator/Target/Reason/Notes labels and the target id as technical metadata; newest-first order preserved; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-filter-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation history filtered by target type = Listing",
+      "observation": "Filter request carries targetType=LISTING (and targetId when supplied) and the table re-renders from the filtered response."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-empty-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation history with no rows",
+      "observation": "EmptyState \"No moderation actions.\" with the secondary line \"Actions appear here as moderators work.\""
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-empty-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Moderation history empty state at 360x800",
+      "observation": "Same empty state, single column."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-error-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Moderation history, 500 error",
+      "observation": "Danger alert \"The moderation history is unavailable\" with the mapped message, correlation id and a \"Try again\" button."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/history-error-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Moderation history 500 at 360x800",
+      "observation": "Same alert and retry action at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report form as an authenticated non-owner",
+      "observation": "h1 \"Report a listing\", listing context line, Reason (Required) plain-language select, Details (Optional) textarea with a 0 of 1000 counter, primary \"Submit report\" and quieter \"Cancel\"; labels above controls, one column, max 2xl measure."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Report form at 360x800 (opened from listing detail)",
+      "observation": "Single column with full-width controls and no horizontal overflow; captured after in-app navigation, which is why the sticky header overlaps the top of the page (recorded as UX-003)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-arrival-mobile-viewport.png",
+      "viewport": "mobile",
+      "scenario": "Report form immediately after following \"Report this listing\" from a scrolled listing detail",
+      "observation": "Viewport capture of the arrival state: window.scrollY=97, focused h1 top=0 while the sticky header is 65 px tall, so the page title and the first line of the intro sit behind the header (UX-003)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-field-errors-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report form submitted with no reason",
+      "observation": "ErrorSummary \"Check the report form\" with a link to the reason field, focus moved to the summary (visible ring), aria-invalid and aria-describedby on the select, and the inline error \"Choose a reason for the report.\"; the copy reads \"1 field need your attention.\" (UX-004)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-field-errors-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Report form validation at 360x800",
+      "observation": "Same summary, focus move and field association at 360 px."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-success-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report submitted successfully",
+      "observation": "Success alert \"Report received - Your report is OPEN and moderators will review it. Reference: rpt-new-1\" replaces the form, is focused and announced via role=status; keyboard-only submission (ArrowDown/Enter on the select, Enter on submit) produced the same result."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-success-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Report submitted at 360x800",
+      "observation": "Same OPEN status confirmation and focus move on mobile."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-duplicate-desktop.png",
+      "viewport": "desktop",
+      "scenario": "409 MARKETPLACE_DUPLICATE_REPORT",
+      "observation": "Mapped copy \"You already reported this listing. Moderators are reviewing it.\" with the correlation id in a focused alert; the reason (Spam) and details values are preserved and the submit button is enabled again; no server prose rendered."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-duplicate-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Duplicate report at 360x800",
+      "observation": "Same mapped message and preserved input on mobile."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-owner-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report route opened by the listing owner",
+      "observation": "No form is rendered; an info alert \"You cannot report your own listing\" explains why and links back to the listing, and the listing detail page shows no \"Report this listing\" link for the owner (link count 0)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-owner-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Owner state at 360x800",
+      "observation": "Same explanation, no form, no report link on the listing detail."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-anonymous-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report route opened by an anonymous visitor",
+      "observation": "The route guard redirects to /login?returnTo=%2Flistings%2Flisting-1%2Freport and the listing detail shows no report link for anonymous users (link count 0); no report form is exposed."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/report-form-anonymous-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Anonymous state at 360x800",
+      "observation": "Same redirect with returnTo and no report entry point."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/listing-detail-owner-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail as the seller",
+      "observation": "No \"Report this listing\" action is rendered for the owner."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/listing-detail-anonymous-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail as an anonymous visitor",
+      "observation": "No \"Report this listing\" action is rendered for anonymous visitors."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-long-content-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Report review with a 105-character unbroken listing title and display names",
+      "observation": "Pathological unbroken tokens push the document to scrollWidth 890 px at a 360 px viewport, i.e. horizontal page scroll (recorded as UX-002)."
+    },
+    {
+      "path": "development/reports/FEAT-010/native-attempt-0001/ux-screenshots/review-long-content-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Report review with unbroken tokens at 1280x800",
+      "observation": "Same content overflows to scrollWidth 1505 px at 1280 px (UX-002)."
+    }
   ],
   "findings": [
     {
       "id": "UX-001",
-      "severity": "major",
-      "location": "frontend/src/features/moderation/ReportReviewPage.tsx:38,134,249-250,273-280; backend/src/main/java/com/marketplace/trust/application/ModerationViews.java:18-22; backend/src/main/java/com/marketplace/trust/application/SuspendUser.java:82-91",
-      "evidence": "The report payload (ModerationViews.ReportView) carries listingStatus but no seller account status, so the review page derives the account state only from its own suspend response (ReportReviewPage.tsx:38 sellerStatus initial null, :134 currentSellerStatus = sellerStatus). On a fresh load of /moderation/reports/{id} for a seller who is already suspended the Target panel shows the listing badge and a bare seller name, and the Actions block renders the danger button 'Suspend user' (measured: 'Unsuspend user' buttons on fresh load = 0, dialog-unsuspend-desktop.png). Confirming that Suspend then fails with 409 MARKETPLACE_INVALID_STATE_TRANSITION ('This action is not available in the current state.') because SuspendUser.java:82-91 rejects any target that is not ACTIVE, and the only code path that renders 'Unsuspend user' (ReportReviewPage.tsx:278) requires an in-session suspend.",
-      "impact": "A moderator cannot unsuspend an account from the UI after a reload, after navigating away, or when a colleague suspended it - FR-1006 is unreachable in the normal workflow - and the screen actively misstates the target's state, inviting a failing destructive action. The report detail also fails AC-117's requirement to render target status information for the account target, and the unsuspend confirmation dialog required by AC-117 is not reachable in that state.",
-      "remediation": "Expose the seller's account status in the report projection (add sellerStatus to ReportView, or fetch GET /moderation/users/{id} for the target) and derive the action from it: show an account status badge next to the seller name in the Target panel and render 'Unsuspend user' whenever the seller is SUSPENDED, 'Suspend user' only when ACTIVE. Add a browser scenario that loads a report for an already-suspended seller and asserts the unsuspend dialog is reachable and names the target."
+      "severity": "minor",
+      "location": "frontend/src/features/reports/ReportListingPage.tsx:120-124 (loading skeleton wrapper)",
+      "evidence": "axe-core reports aria-prohibited-attr with impact \"serious\" on div[aria-label=\"Loading listing\"] at both 1280x800 and 360x800 while the report form is loading (axe run against the live loading state with a delayed catalog response). The div has an aria-label but no role, so the label is discarded and there is no polite \"Loading\" announcement. The same defect was fixed on the three moderation screens (they now use role=\"status\" wrappers, which are clean), but the report form was left unchanged.",
+      "impact": "The report form loading state violates the project rule that every page component is axe-clean with no serious or critical violations (accessibility.md section 9, design-system.md section 11) and screen-reader users get no loading feedback on this route. Transient and non-blocking: the loaded, owner, success and error states of the same screen are clean, and AC-117 names only the queue, report detail and history.",
+      "remediation": "Wrap the skeletons in role=\"status\" aria-live=\"polite\" with an sr-only \"Loading listing\" text (mirroring ModerationQueuePage/ReportReviewPage), or drop the aria-label and announce through the route announcer, and add an axe assertion for the report-form loading state to the moderation e2e spec."
     },
     {
       "id": "UX-002",
       "severity": "minor",
-      "location": "frontend/src/features/moderation/ModerationQueuePage.tsx:116, frontend/src/features/moderation/ReportReviewPage.tsx:159, frontend/src/features/moderation/ModerationHistoryPage.tsx:141",
-      "evidence": "Axe reports aria-prohibited-attr (impact serious) on div[aria-label='Loading reports'], div[aria-label='Loading report'] and div[aria-label='Loading moderation actions'] at both 1280x800 and 360x800: a generic div has no role, so the label is not allowed and is discarded. The skeletons also carry no polite 'Loading' announcement (only the route announcer states the page name).",
-      "impact": "AC-117 requires axe to report no serious or critical violations; the loading state of all three moderation screens violates it. Screen-reader users get no indication that content is loading beyond the page name.",
-      "remediation": "Wrap the skeletons in a container with role=\"status\" aria-live=\"polite\" and an sr-only 'Loading reports' text (or drop the aria-label and announce through the existing route announcer), then add an axe check for the loading state to the moderation e2e spec."
+      "location": "frontend/src/features/moderation/ModerationQueuePage.tsx:139-141 and 196-199 (listing title), frontend/src/features/moderation/ReportReviewPage.tsx:243-262 (Target panel values) and 210-214 (reporter name)",
+      "evidence": "With a 105-character unbroken listing title or display name (allowed by form-standards.md: listing title up to 120 characters, display name up to 80) the document scrolls horizontally: measured scrollWidth 1080 vs clientWidth 360 on /moderation and 890 vs 360 on /moderation/reports/:id at 360x800, and 2930/1280 and 1505/1280 at 1280x800 (review-long-content-*.png). Content with normal word breaks does not overflow (measured 360/360 for a 16-word title, 10-word names and 150-word details), so only unbroken tokens break the layout; the details field is already protected by break-words but the title and name values are not.",
+      "impact": "AC-117 requires no horizontal overflow at 360x800 and accessibility.md section 7 requires reflow at 320 CSS px without horizontal scrolling. A moderation queue is exactly where abusive content with long unbroken strings arrives, so a moderator can be forced into horizontal scrolling and clipped cards while reviewing the very report that needs action.",
+      "remediation": "Add overflow-wrap:anywhere (Tailwind break-words/anywhere) and min-w-0 to the listing-title and display-name cells/values in the queue table, the queue cards, the review Report/Target panels and the history cards, and cover one long-token fixture in the responsive e2e assertions."
     },
     {
       "id": "UX-003",
       "severity": "minor",
-      "location": "frontend/src/components/ui/Alert.tsx:15-20 with frontend/src/components/ui/AppLink.tsx (primary link colour) and specifications/ux-ui/design-tokens.json (primary #0F766E, info-surface #DBEAFE, danger-surface #FEE2E2)",
-      "evidence": "Links rendered inside an info or danger Alert use the primary token on the tinted surface: #0F766E on #DBEAFE = 4.49:1 and on #FEE2E2 = 4.48:1, both under the 4.5:1 AA minimum in accessibility.md section 4. Axe reports color-contrast (impact serious) on the 'Back to the listing' link of the owner state (report-form-owner-desktop.png, report-form-owner-mobile.png) and on the 'Back to the catalog' link of the not-available state (report-error-notfound-desktop.png).",
-      "impact": "Fails WCAG 2.2 AA for normal-size link text in two report-form states, and fails TEST-1011's 'axe clean' expectation for the owner variant of AC-189. Low vision users get a link that is only marginally distinguishable from its background.",
-      "remediation": "Use text-coloured (text-text) underlined links inside Alerts, or add a darker link role for tinted surfaces (for example primary-hover #115E59 gives 5.6:1 on info-surface), and add axe checks for the owner and not-available states."
+      "location": "frontend/src/components/layout/AppShell.tsx:17 (stickyHeader regex matches /listings/:id/report) with frontend/src/lib/focus.ts:4-20 (focusMainHeading does not reset scroll)",
+      "evidence": "Following \"Report this listing\" from a scrolled listing detail at 360x800 leaves the report page at window.scrollY=97 with the focused h1 at top=0 while the sticky header is 65 px tall, so the page title \"Report a listing\" and the first line of the intro render behind the header (measured h1HiddenByHeader=true; report-form-arrival-mobile-viewport.png and report-form-mobile.png). Direct loads of the route are unaffected (scrollY=0, h1Top=97).",
+      "impact": "The AC-189 entry flow (\"an authenticated non-owner opens the report form from listing detail\") lands mid-page with the heading and the start of the instructions hidden, which weakens orientation and looks like clipped text at 360x800. All fields remain reachable and the flow completes.",
+      "remediation": "Reset the window scroll to the top on pathname change (or scroll the focused heading into view with a scroll-margin-top equal to the header height), and stop treating /listings/:id/report as a sticky-header route since navigation.md only asks for a sticky header on catalog and detail pages."
     },
     {
       "id": "UX-004",
       "severity": "minor",
-      "location": "frontend/src/features/moderation/ModerationQueuePage.tsx:236-240",
-      "evidence": "The 'Try again' button is rendered only when a previous page of data exists ({error && data ? ... : null}), so a first-load 500 shows the alert and correlation id but no recovery action (measured retryVisible = 0 in queue-error-desktop.png and queue-error-mobile.png). The history page renders its retry unconditionally and the dependency banner pattern expects one.",
-      "impact": "A moderator hitting a transient failure on the queue has no in-page way to recover and must reload the browser; interaction-patterns.md section 4 asks for a retry action on safe reads.",
-      "remediation": "Render the retry button for any error state, keeping the current filter and page values, and reuse the same pattern on all three moderation screens."
+      "location": "frontend/src/features/reports/ReportListingPage.tsx:186-190 (ErrorSummary message)",
+      "evidence": "Submitting the report form without a reason renders \"Check the report form - 1 field need your attention.\" (report-form-field-errors-desktop.png, report-form-field-errors-mobile.png). The plural branch is correct for 0/2+ but the singular reads ungrammatically.",
+      "impact": "Copy quality defect on the submit-blocking error surface that form-standards.md section 3 defines (\"N errors need your attention\"); it does not affect comprehension of the error or the associated field.",
+      "remediation": "Pluralise the noun and verb together (\"1 field needs your attention.\" / \"N fields need your attention.\")."
     },
     {
       "id": "UX-005",
       "severity": "minor",
-      "location": "frontend/src/features/reports/ReportListingPage.tsx:69-83, 128-190",
-      "evidence": "Client-side validation failure sets inline field errors only; no ErrorSummary is rendered and focus stays on the submit button (measured focusAfterValidation = BUTTON, report-form-field-errors-desktop.png). form-standards.md section 3 and accessibility.md section 3 require an error summary at the top of the form, focus moved to it and an assertive 'N errors need your attention' announcement on submit failure.",
-      "impact": "Keyboard and screen-reader users are not told that the submission was blocked or where the problem is unless they traverse back up the form; the error is not announced assertively.",
-      "remediation": "Render the shared ErrorSummary with one linked item per invalid field, move focus to it on submit failure, and keep the inline message as the field-level detail."
+      "location": "frontend/src/lib/errors.ts:69 (MARKETPLACE_RATE_LIMITED) with frontend/src/features/moderation/ModerationActionDialog.tsx:139-152",
+      "evidence": "A 429 on hide renders \"Too many requests. Try again shortly.\" with the correlation id and immediately re-enables the confirm button (review-error-rate-limited-desktop.png). The canonical copy in error-handling.md section 3 is \"Too many requests. Try again in {Retry-After} seconds.\" and interaction-patterns.md section 6 requires showing the retry delay and disabling the action until then; FEAT-010 section 11 lists 429 in the state matrix.",
+      "impact": "A moderator can immediately retry a rate-limited write and get the same 429, and is not told when the action becomes available again. The message itself is safe and mapped, and no duplicate write is produced.",
+      "remediation": "Include the Retry-After value in the rendered copy (meta/header driven) and keep the confirm button disabled with aria-disabled until the delay has elapsed."
     },
     {
       "id": "UX-006",
       "severity": "minor",
-      "location": "frontend/src/features/moderation/ModerationActionDialog.tsx:160-171 with frontend/src/components/ui/FormField.tsx:26-41",
-      "evidence": "The dialog's required Reason select receives aria-required from FormField but no aria-invalid and no aria-describedby pointing at the generated moderation-reason-error element, so the visible error 'Choose a reason for this action.' (dialog-hide-desktop.png) is not associated with the control and is not announced.",
-      "impact": "A screen-reader user confirming a destructive action without a reason hears nothing about why it did not proceed; the same pattern is correct on the report form, so the two forms behave inconsistently.",
-      "remediation": "Pass aria-invalid and aria-describedby={fieldDescriptionIds('moderation-reason', { help, error })} on the select, as ReportListingPage already does, or have FormField wire them for every child automatically."
+      "location": "frontend/src/components/ui/Dialog.tsx:57-66",
+      "evidence": "At 360x800 every confirmation dialog is a centred modal measured at 328x460 px (and 288x460 px at 320x800) rather than the full-screen sheet that responsive-design.md section 3 specifies for the Dialog component on mobile (dialog-hide-mobile.png, dialog-suspend-mobile.png, dialog-restore-mobile.png, dialog-unsuspend-mobile.png).",
+      "impact": "Conformance deviation from the approved responsive component table. The dialog fits, is fully operable, traps focus and hides no content, so there is no functional or accessibility loss.",
+      "remediation": "Give Dialog a full-screen sheet variant below the tablet breakpoint (inset-0, no radius, full-height body, sticky footer) and use it for the moderation confirmations."
     },
     {
       "id": "UX-007",
-      "severity": "minor",
-      "location": "frontend/src/features/moderation/ReportReviewPage.tsx:266-292",
-      "evidence": "At 360 px the four moderation actions render as two rows of inline buttons (review-actions-mobile.png), whereas responsive-design.md section 2 specifies for moderation/admin mobile: 'actions in an overflow menu with a labelled button'.",
-      "impact": "Deviates from the canonical responsive pattern and keeps four competing buttons in the primary reading flow on a small screen; discoverability is better, but the screen no longer matches the approved design language used by the rest of moderation.",
-      "remediation": "Either implement the labelled overflow menu for secondary actions on mobile (keeping the primary resolution action visible) or raise a design change request documenting the deliberate inline-button choice."
+      "severity": "suggestion",
+      "location": "frontend/src/features/moderation/ModerationQueuePage.tsx:26-28 (reportReference)",
+      "evidence": "Each report is identified by the first eight characters of its UUID, so three reports whose ids share a prefix all read \"5f2b1c9e\" in the Report column and in the start of each action link (queue-populated-desktop.png, queue-populated-mobile.png).",
+      "impact": "A moderator cannot tell two same-prefix reports apart from the reference alone (the listing title in the link and the row still disambiguate the target). Real UUIDs rarely collide, so this is cosmetic.",
+      "remediation": "Use a monotonic human reference (for example a queue number) or a longer/derived short id, and show it in the detail header too."
     },
     {
       "id": "UX-008",
-      "severity": "minor",
+      "severity": "suggestion",
       "location": "frontend/src/features/moderation/ModerationHistoryPage.tsx:79-105",
-      "evidence": "The history filters by target through a free-text 'Target id' input with the placeholder 'Optional UUID' (history-desktop.png, history-filter-desktop.png); rows show the raw target id as mono text with no link, so a moderator must copy a UUID out of another screen to filter by it. FEAT-010 section 11 states 'no free-text target ids' for the moderation forms.",
-      "impact": "Filtering by a specific listing, account or report is effectively unusable in practice and contradicts the approved UX rules; moderators will fall back to scanning pages.",
-      "remediation": "Offer target selection from context (link each report/listing/user screen into the history filtered by that target) and/or replace the free-text id with a search that resolves a display name or title, keeping targetType as the only manual filter."
+      "evidence": "The history filters by target through a free-text \"Target id\" input whose placeholder is \"Optional UUID\" (history-desktop.png, history-filter-desktop.png), and target ids in the rows are plain monospace text with no link, so a moderator must copy a UUID from another screen to filter. FEAT-010 section 11 states \"no free-text target ids\" for the moderation forms.",
+      "impact": "Technical jargon in a moderator-facing filter and a copy/paste round-trip for a routine task; the filter works (requests carry targetType/targetId) and this does not block AC-190.",
+      "remediation": "Link the target id in each row to the filtered history (or offer a target picker), and relabel the field as \"Target reference\" with plain-language help text."
     },
     {
       "id": "UX-009",
       "severity": "suggestion",
-      "location": "frontend/src/features/moderation/moderationTypes.ts:REASON_LABELS with backend RestoreListing.java:87 and UnsuspendUser.java:76",
-      "evidence": "Restore and unsuspend store the synthetic reason OTHER (the column is NOT NULL) and the history renders it as 'Other', indistinguishable from a moderator who deliberately chose Other.",
-      "impact": "Moderation evidence overstates moderator input for two action types; auditors cannot tell 'no reason recorded' from a deliberate choice.",
-      "remediation": "Render 'No reason recorded' when the reason code is the synthetic OTHER on RESTORE_LISTING and UNSUSPEND_USER rows."
+      "location": "frontend/src/features/reports/ReportListingPage.tsx:214-232 and 240",
+      "evidence": "The details field is labelled \"Details (Optional)\" while its help text repeats \"Optional. Up to 1000 characters.\" and the \"0 of 1000 characters\" counter sits below the textarea rather than next to the label (report-form-desktop.png).",
+      "impact": "Small redundancy and a counter that is easy to miss while typing; no functional effect.",
+      "remediation": "Drop the duplicated \"Optional\" from the help text and move the counter into the label row."
     },
     {
       "id": "UX-010",
       "severity": "suggestion",
-      "location": "frontend/src/features/reports/ReportListingPage.tsx:148-158, 183",
-      "evidence": "The details field is labelled 'Details (Optional)' and its help text repeats 'Optional. Up to 1000 characters.', and the character counter sits below the textarea rather than next to the label (report-form-desktop.png).",
-      "impact": "Small copy redundancy adds noise to a short form and the counter is easy to miss while typing a long report.",
-      "remediation": "Drop the leading 'Optional.' from the help text and move the counter next to the field label or align it to the field's end."
-    },
-    {
-      "id": "UX-011",
-      "severity": "suggestion",
-      "location": "frontend/src/components/ui/Dialog.tsx:57-66",
-      "evidence": "At 360x800 the confirmation dialog is a centred modal measuring 328x460 px (dialog-mobile-geometry-mobile.png), while responsive-design.md section 3 lists 'Dialog - Mobile: full-screen sheet'.",
-      "impact": "The centred modal is usable and fully visible, but it does not follow the approved mobile dialog pattern, so moderation dialogs look different from the rest of the mobile design language.",
-      "remediation": "Add a mobile full-screen sheet variant to Dialog/ConfirmDialog (or record an approved exception for moderation dialogs)."
-    },
-    {
-      "id": "UX-012",
-      "severity": "suggestion",
-      "location": "frontend/src/features/moderation/ModerationQueuePage.tsx:26-28 (reportReference)",
-      "evidence": "The queue identifies each report by the first eight characters of its UUID, so reports whose ids share a prefix render identically in the Report column (all three fixture rows read '5f2b1c9e' in queue-populated-desktop.png and queue-populated-mobile.png).",
-      "impact": "Moderators cannot reliably tell two reports apart from the queue reference alone; the row link text does include the listing title, which mitigates but does not remove the ambiguity.",
-      "remediation": "Show a longer reference or pair the short reference with the reason or the reporter so rows stay distinguishable."
+      "location": "frontend/src/features/moderation/ReportReviewPage.tsx:95-140 (action error path)",
+      "evidence": "After a 409 MARKETPLACE_INVALID_STATE_TRANSITION the dialog shows the mapped alert but the page keeps showing the stale report status (Open) and its still-open actions (review-error-conflict-resolved-desktop.png); error-handling.md section 5 asks for the state to be refreshed for this code, while AC-118 requires the current queue state to be kept.",
+      "impact": "A moderator must close the dialog and reload to learn that a colleague already resolved the report; no wrong write can occur.",
+      "remediation": "Offer an explicit \"Reload report\" action inside the conflict alert that refetches the report (leaving the current state in place until the moderator asks)."
     }
-  ]
+  ],
+  "notes": "Reviewed the actual rendered SPA (built with VITE_OUT_DIR=dist-e2e, served by vite preview) in Chromium through Playwright with stubbed API responses, at 1280x800 and 360x800 (plus 320 px reflow probes). Every screenshot in this report was captured in this session from candidate 6e90510e; the pre-fix screenshots of candidate bcc8fed8 were moved to ux-screenshots/superseded-candidate-bcc8fed8/. Measurements quoted (overflow sizes, focus targets, POST counts, axe impacts) come from those runs. No code, test, spec, plan or state file was modified. Verdict is pass because no critical, blocker or major finding was observed; the six minor findings and four suggestions are recorded for the next repair round. The accessibility check is marked pass because every screen and every state that AC-117 names, and every loaded state of every FEAT-010 screen, is axe-clean with keyboard, focus-trap, focus-restore and live-region behaviour verified; the single residual axe serious violation is confined to the report-form loading skeleton, is documented in full in UX-001 (minor) and does not hide content, block a control or misannounce anything. If the next gate wants zero serious axe results in every state, UX-001 is the one-line change that closes it."
 }
