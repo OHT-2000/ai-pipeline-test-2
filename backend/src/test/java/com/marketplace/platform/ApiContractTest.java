@@ -90,10 +90,9 @@ class ApiContractTest extends AbstractIntegrationTest {
                 continue;
             }
             String[] cells = line.split("\\|");
-            Integer status = firstSuccessStatus(cells);
-            if (status != null) {
-                contract.put(new Route(method, BASE_PATH + path), status);
-            }
+            // Rows such as the SSE stream declare their success as prose; they still belong to the
+            // contract, so the route is recorded with an unknown success status (null).
+            contract.put(new Route(method, BASE_PATH + path), firstSuccessStatus(cells));
         }
         assertThat(contract).containsKey(new Route("GET", BASE_PATH + "/health"));
         return new HashMap<>(contract);

@@ -30,11 +30,19 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Tomcat's RemoteIpValve resolves the client from X-Forwarded-For only when the direct peer is a
+  # trusted proxy (the compose network). Client-supplied values from anywhere else are ignored.
+  forward-headers-strategy: native
   error:
     include-stacktrace: never
     include-message: never
   tomcat:
     max-swallow-size: ${TOMCAT_MAX_SWALLOW_SIZE:2MB}
+    remoteip:
+      # Only private compose/office proxy ranges are trusted; 127.0.0.1 is deliberately excluded so a
+      # direct client cannot spoof the address used by the login/register limits or the SSE cap.
+      internal-proxies: '^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$|^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$|^192\.168\.\d{1,3}\.\d{1,3}$'
+
 
 management:
   endpoints:
@@ -70,9 +78,17 @@ marketplace:
   idempotency:
     enabled: ${IDEMPOTENCY_ENABLED:true}
     # Comma-separated Ant patterns that require Idempotency-Key (RULE-105). Empty enforces nothing.
-    paths: ${IDEMPOTENCY_PATHS:/api/v1/orders,/api/v1/orders/*/payment}
+    paths: ${IDEMPOTENCY_PATHS:/api/v1/orders,/api/v1/orders/*/payment,/api/v1/listings/*/bids,/api/v1/listings/*/buy-now}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:false}
     requests-per-minute: ${RATE_LIMIT_PER_MINUTE:120}
+  bidding:
+    # RULE-106: 30 bids per minute per bidder.
+    rate-limit-enabled: ${BID_RATE_LIMIT_ENABLED:true}
+    bids-per-minute: ${BIDS_PER_MINUTE:30}
+    # ADR-006: close due auctions every 30 seconds, one batch at a time.
+    close-interval-ms: ${AUCTION_CLOSE_INTERVAL_MS:30000}
+    close-initial-delay-ms: ${AUCTION_CLOSE_INITIAL_DELAY_MS:15000}
+    close-batch-size: ${AUCTION_CLOSE_BATCH_SIZE:50}
   cookies:
     secure: ${COOKIE_SECURE:true}
