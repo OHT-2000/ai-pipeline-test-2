@@ -219,10 +219,7 @@ export function ReportReviewPage() {
                 {report.resolvedAt ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <dt className="font-medium">Resolved:</dt>
-                    <dd>
-                      {formatDateTime(report.resolvedAt)}
-                      {report.resolutionNotes ? ` — ${report.resolutionNotes}` : ''}
-                    </dd>
+                    <dd>{formatDateTime(report.resolvedAt)}</dd>
                   </div>
                 ) : null}
               </dl>

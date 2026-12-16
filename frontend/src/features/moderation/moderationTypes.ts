@@ -82,7 +82,6 @@ export interface ReportSummary {
   createdAt: string;
   resolvedAt: string | null;
   resolutionOutcome: string | null;
-  resolutionNotes: string | null;
 }
 
 export interface ReportPage {
@@ -97,7 +96,6 @@ export interface ModerationAction {
   id: string;
   actorId: string;
   actorDisplayName: string;
-  actorRoles: string[];
   action: string;
   targetType: ModerationTargetType;
   targetId: string;

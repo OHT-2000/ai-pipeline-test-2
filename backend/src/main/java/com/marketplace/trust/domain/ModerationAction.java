@@ -9,7 +9,6 @@ import java.util.UUID;
  * @param id action id
  * @param actorId acting moderator
  * @param actorDisplayName acting moderator display name
- * @param actorRoles acting moderator roles
  * @param action action type
  * @param targetType target type
  * @param targetId target id
@@ -17,7 +16,7 @@ import java.util.UUID;
  * @param notes optional notes
  * @param createdAt action instant
  */
-public record ModerationAction(UUID id, UUID actorId, String actorDisplayName, String actorRoles,
+public record ModerationAction(UUID id, UUID actorId, String actorDisplayName,
         ModerationActionType action, ModerationTargetType targetType, UUID targetId, ReasonCode reasonCode,
         String notes, Instant createdAt) {
 }

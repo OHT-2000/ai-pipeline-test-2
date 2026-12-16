@@ -1,4 +1,5 @@
 import { apiClient } from '../../lib/apiClient';
+import { ApiError } from '../../lib/errors';
 import type {
   ListingStatusResult,
   ModerationActionPage,
@@ -35,8 +36,15 @@ export const moderationApi = {
     params.set('status', filters.status ?? 'OPEN');
     return apiClient.get<ReportPage>(`/moderation/reports?${params.toString()}`);
   },
-  getReport(id: string): Promise<ReportSummary> {
-    return apiClient.get<ReportSummary>(`/moderation/reports/${encodeURIComponent(id)}`);
+  async getReport(id: string): Promise<ReportSummary> {
+    const params = pageParams(0, 1);
+    params.set('id', id);
+    const page = await apiClient.get<ReportPage>(`/moderation/reports?${params.toString()}`);
+    const report = page.content[0];
+    if (!report) {
+      throw new ApiError({ code: 'MARKETPLACE_NOT_FOUND', status: 404 });
+    }
+    return report;
   },
   resolveReport(
     id: string,

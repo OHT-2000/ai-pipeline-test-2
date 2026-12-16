@@ -7,7 +7,6 @@ import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.Result;
 import com.marketplace.platform.infrastructure.web.CorrelationIdFilter;
 import com.marketplace.platform.infrastructure.web.ProblemDetailsFactory;
-import com.marketplace.trust.application.GetReport;
 import com.marketplace.trust.application.HideListing;
 import com.marketplace.trust.application.ListModerationActions;
 import com.marketplace.trust.application.ListReports;
@@ -36,7 +35,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class ModerationController {
 
     private final ListReports listReports;
-    private final GetReport getReport;
     private final ResolveReport resolveReport;
     private final HideListing hideListing;
     private final RestoreListing restoreListing;
@@ -45,12 +43,11 @@ public class ModerationController {
     private final ListModerationActions listModerationActions;
     private final ProblemDetailsFactory problems;
 
-    public ModerationController(ListReports listReports, GetReport getReport, ResolveReport resolveReport,
+    public ModerationController(ListReports listReports, ResolveReport resolveReport,
             HideListing hideListing, RestoreListing restoreListing, SuspendUser suspendUser,
             UnsuspendUser unsuspendUser, ListModerationActions listModerationActions,
             ProblemDetailsFactory problems) {
         this.listReports = listReports;
-        this.getReport = getReport;
         this.resolveReport = resolveReport;
         this.hideListing = hideListing;
         this.restoreListing = restoreListing;
@@ -63,22 +60,14 @@ public class ModerationController {
     @GetMapping("/reports")
     public ResponseEntity<?> reports(@AuthenticationPrincipal CurrentUser actor,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String id,
             @RequestParam(required = false) String page,
             @RequestParam(required = false) String size,
             HttpServletRequest request) {
         if (actor == null) {
             return unauthenticated(request);
         }
-        return ResultHttpMapper.toResponse(listReports.execute(status, page, size), request, problems);
-    }
-
-    @GetMapping("/reports/{id}")
-    public ResponseEntity<?> report(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id,
-            HttpServletRequest request) {
-        if (actor == null) {
-            return unauthenticated(request);
-        }
-        return ResultHttpMapper.toResponse(getReport.execute(id), request, problems);
+        return ResultHttpMapper.toResponse(listReports.execute(status, id, page, size), request, problems);
     }
 
     @PostMapping("/reports/{id}/resolve")

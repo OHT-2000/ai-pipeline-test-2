@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../test/server';
 import { renderApp } from '../../test/render';
-import { problem, reportSummary } from '../../test/moderationFixtures';
+import { problem, reportPage, reportSummary } from '../../test/moderationFixtures';
 
 const session = {
   user: { id: 'mod-1', displayName: 'Mod One', roles: ['MODERATOR'] as Array<'MODERATOR'> },
@@ -14,7 +14,7 @@ const session = {
 describe('report review (AC-117, AC-118, AC-163, AC-222)', () => {
   it('renders the report and its target', async () => {
     server.use(
-      http.get('/api/v1/moderation/reports/:id', () => HttpResponse.json(reportSummary())),
+      http.get('/api/v1/moderation/reports', () => HttpResponse.json(reportPage([reportSummary()]))),
     );
     renderApp(['/moderation/reports/report-0001-aaaa'], { session });
 
@@ -31,7 +31,7 @@ describe('report review (AC-117, AC-118, AC-163, AC-222)', () => {
   it('hides a listing through a confirmation dialog that names the target and announces the new state', async () => {
     let payload: unknown = null;
     server.use(
-      http.get('/api/v1/moderation/reports/:id', () => HttpResponse.json(reportSummary())),
+      http.get('/api/v1/moderation/reports', () => HttpResponse.json(reportPage([reportSummary()]))),
       http.post('/api/v1/moderation/listings/:id/hide', async ({ request }) => {
         payload = await request.json();
         return HttpResponse.json({ listingId: 'listing-1', status: 'SUSPENDED' });
@@ -57,7 +57,7 @@ describe('report review (AC-117, AC-118, AC-163, AC-222)', () => {
 
   it('keeps the report unchanged and focuses the alert on a self-moderation error', async () => {
     server.use(
-      http.get('/api/v1/moderation/reports/:id', () => HttpResponse.json(reportSummary())),
+      http.get('/api/v1/moderation/reports', () => HttpResponse.json(reportPage([reportSummary()]))),
       http.post('/api/v1/moderation/listings/:id/hide', () =>
         problem(403, 'MARKETPLACE_SELF_MODERATION'),
       ),
@@ -79,7 +79,7 @@ describe('report review (AC-117, AC-118, AC-163, AC-222)', () => {
 
   it('reports a resolved conflict with a mapped message and keeps the report open', async () => {
     server.use(
-      http.get('/api/v1/moderation/reports/:id', () => HttpResponse.json(reportSummary())),
+      http.get('/api/v1/moderation/reports', () => HttpResponse.json(reportPage([reportSummary()]))),
       http.post('/api/v1/moderation/reports/:id/resolve', () =>
         problem(409, 'MARKETPLACE_INVALID_STATE_TRANSITION'),
       ),
@@ -99,7 +99,7 @@ describe('report review (AC-117, AC-118, AC-163, AC-222)', () => {
 
   it('resolves a report and removes the open actions', async () => {
     server.use(
-      http.get('/api/v1/moderation/reports/:id', () => HttpResponse.json(reportSummary())),
+      http.get('/api/v1/moderation/reports', () => HttpResponse.json(reportPage([reportSummary()]))),
       http.post('/api/v1/moderation/reports/:id/resolve', () =>
         HttpResponse.json(
           reportSummary({
@@ -128,7 +128,7 @@ describe('report review (AC-117, AC-118, AC-163, AC-222)', () => {
 
   it('shows the not-available state for an unknown report', async () => {
     server.use(
-      http.get('/api/v1/moderation/reports/:id', () => problem(404, 'MARKETPLACE_NOT_FOUND')),
+      http.get('/api/v1/moderation/reports', () => HttpResponse.json({ ...reportPage([reportSummary()]), content: [], totalElements: 0, totalPages: 0 })),
     );
     renderApp(['/moderation/reports/missing'], { session });
 

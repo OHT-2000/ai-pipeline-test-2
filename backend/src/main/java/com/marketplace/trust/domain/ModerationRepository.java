@@ -28,7 +28,7 @@ public interface ModerationRepository {
 
     Optional<Report> lockReport(UUID reportId);
 
-    boolean resolveReport(UUID reportId, ReportStatus status, UUID resolvedBy, String notes, Instant now);
+    boolean resolveReport(UUID reportId, ReportStatus status, UUID resolvedBy, Instant now);
 
     long countReportsByReporterSince(UUID reporterId, Instant since);
 

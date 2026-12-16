@@ -91,7 +91,6 @@ public class HideListing {
             repository.markActiveBidsLost(listingId);
         }
         repository.insertAction(new ModerationAction(UUID.randomUUID(), actor.id(), actor.displayName(),
-                actorRoles(actor),
                 ModerationActionType.HIDE_LISTING, ModerationTargetType.LISTING, listingId,
                 reason.value(), cleanedNotes, now));
         Map<String, Object> metadata = new LinkedHashMap<>();

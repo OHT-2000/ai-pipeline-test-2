@@ -162,6 +162,11 @@ class Feature010IntegrationTest extends AbstractIntegrationTest {
                 auction.toString())).isEqualTo("CANCELLED");
         assertThat(jdbc.queryForObject("SELECT status FROM bid WHERE listing_id = ?::uuid", String.class,
                 auction.toString())).isEqualTo("LOST");
+        Map<String, Object> cancelledAuction = jdbc.queryForMap("""
+                SELECT current_high_bid_id, bid_count FROM auction WHERE listing_id = ?::uuid
+                """, auction.toString());
+        assertThat(cancelledAuction.get("current_high_bid_id")).isNull();
+        assertThat(((Number) cancelledAuction.get("bid_count")).intValue()).isZero();
 
         Registered sharedSeller = register("shared");
         UUID sold = fixedPriceListing(sharedSeller.id(), "SOLD");
@@ -190,7 +195,7 @@ class Feature010IntegrationTest extends AbstractIntegrationTest {
         UUID own = fixedPriceListing(moderator.id(), "ACTIVE");
 
         for (String path : new String[] {"/api/v1/moderation/reports", "/api/v1/moderation/actions",
-                "/api/v1/moderation/reports/" + UUID.randomUUID()}) {
+                "/api/v1/moderation/reports?id=" + UUID.randomUUID()}) {
             Response forbidden = get(path, user.token());
             assertThat(forbidden.status()).as(forbidden.body()).isEqualTo(403);
             assertThat(code(forbidden)).isEqualTo("MARKETPLACE_FORBIDDEN");
@@ -241,6 +246,11 @@ class Feature010IntegrationTest extends AbstractIntegrationTest {
                 auction.toString())).isEqualTo("CANCELLED");
         assertThat(jdbc.queryForObject("SELECT status FROM bid WHERE listing_id = ?::uuid", String.class,
                 auction.toString())).isEqualTo("LOST");
+        Map<String, Object> cancelledAuction = jdbc.queryForMap("""
+                SELECT current_high_bid_id, bid_count FROM auction WHERE listing_id = ?::uuid
+                """, auction.toString());
+        assertThat(cancelledAuction.get("current_high_bid_id")).isNull();
+        assertThat(((Number) cancelledAuction.get("bid_count")).intValue()).isZero();
 
         Response next = get("/api/v1/me", seller.token());
         assertThat(next.status()).as(next.body()).isEqualTo(403);
@@ -304,6 +314,12 @@ class Feature010IntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> jdbc.update("UPDATE audit_log SET action = 'changed'"))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
                 .hasMessageContaining("append-only");
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO moderation_action (moderator_id, target_type, target_id, action, reason_code)
+                VALUES (?::uuid, 'LISTING', ?::uuid, 'RESOLVE_REPORT', 'FRAUD')
+                """, moderator.id().toString(), listing.toString()))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("chk_moderation_report_target");
     }
 
     @Test
@@ -370,8 +386,9 @@ class Feature010IntegrationTest extends AbstractIntegrationTest {
         Registered moderator = register("moderator");
         grantRole(moderator.id(), "MODERATOR");
 
-        assertThat(get("/api/v1/moderation/reports/" + UUID.randomUUID(), moderator.token()).status())
-                .isEqualTo(404);
+        JsonNode missing = json(get("/api/v1/moderation/reports?id=" + UUID.randomUUID(),
+                moderator.token()));
+        assertThat(missing.get("totalElements").asLong()).isZero();
         Response unknownResolve = post("/api/v1/moderation/reports/" + UUID.randomUUID() + "/resolve",
                 Map.of("outcome", "DISMISSED"), moderator.token());
         assertThat(unknownResolve.status()).as(unknownResolve.body()).isEqualTo(404);
@@ -451,7 +468,8 @@ class Feature010IntegrationTest extends AbstractIntegrationTest {
         assertThat(body.get("content").get(0).get("listingTitle").asText()).isNotBlank();
         assertThat(body.get("content").get(0).get("reporterDisplayName").asText()).isNotBlank();
 
-        JsonNode detail = json(get("/api/v1/moderation/reports/" + reportA, moderator.token()));
+        JsonNode detail = json(get("/api/v1/moderation/reports?id=" + reportA, moderator.token()))
+                .get("content").get(0);
         assertThat(detail.get("id").asText()).isEqualTo(reportA.toString());
         assertThat(detail.get("status").asText()).isEqualTo("OPEN");
         assertThat(detail.get("sellerId").asText()).isEqualTo(seller.id().toString());

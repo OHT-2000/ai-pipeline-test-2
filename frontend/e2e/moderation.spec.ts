@@ -29,7 +29,6 @@ const reports = [
     createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
     resolvedAt: null,
     resolutionOutcome: null,
-    resolutionNotes: null,
   },
   {
     id: 'rpt-0002',
@@ -46,7 +45,6 @@ const reports = [
     createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
     resolvedAt: null,
     resolutionOutcome: null,
-    resolutionNotes: null,
   },
 ];
 
@@ -178,10 +176,18 @@ async function stubModeration(page: Page, options: StubOptions = {}) {
         totalPages: 1,
       });
     }
-    if (/\/moderation\/reports\/[^/]+$/.test(pathname)) {
-      return json(route, 200, reports[0]);
-    }
     if (pathname.endsWith('/moderation/reports')) {
+      const id = url.searchParams.get('id');
+      if (id) {
+        const found = reports.filter((report) => report.id === id);
+        return json(route, 200, {
+          content: found,
+          page: 0,
+          size: 1,
+          totalElements: found.length,
+          totalPages: found.length > 0 ? 1 : 0,
+        });
+      }
       const status = url.searchParams.get('status') ?? 'OPEN';
       const content = status === 'OPEN' ? reports : [];
       return json(route, 200, {

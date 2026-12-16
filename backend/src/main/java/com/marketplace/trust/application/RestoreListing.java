@@ -82,7 +82,6 @@ public class RestoreListing {
                     && repository.reopenAuction(listingId, auctionStatus, now);
         }
         repository.insertAction(new ModerationAction(UUID.randomUUID(), actor.id(), actor.displayName(),
-                actorRoles(actor),
                 ModerationActionType.RESTORE_LISTING, ModerationTargetType.LISTING, listingId,
                 com.marketplace.trust.domain.ReasonCode.OTHER,
                 cleanedNotes, now));

@@ -22,7 +22,6 @@ export function reportSummary(overrides: Partial<ReportSummary> = {}): ReportSum
     createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
     resolvedAt: null,
     resolutionOutcome: null,
-    resolutionNotes: null,
     ...overrides,
   };
 }
@@ -43,7 +42,6 @@ export function moderationAction(overrides: Partial<ModerationAction> = {}): Mod
     id: 'action-1',
     actorId: 'mod-1',
     actorDisplayName: 'Mod One',
-    actorRoles: ['MODERATOR'],
     action: 'HIDE_LISTING',
     targetType: 'LISTING',
     targetId: 'listing-1',

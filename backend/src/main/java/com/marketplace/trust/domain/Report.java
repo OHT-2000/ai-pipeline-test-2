@@ -17,13 +17,11 @@ import java.util.UUID;
  * @param reasonCode reason code
  * @param details optional free-text details
  * @param status lifecycle status
- * @param resolutionNotes notes entered when resolving
  * @param resolvedBy resolving moderator
  * @param resolvedAt resolution instant
  * @param createdAt creation instant
  */
 public record Report(UUID id, UUID listingId, String listingTitle, String listingStatus, UUID sellerId,
         String sellerDisplayName, UUID reporterId, String reporterDisplayName, ReasonCode reasonCode,
-        String details, ReportStatus status, String resolutionNotes, UUID resolvedBy, Instant resolvedAt,
-        Instant createdAt) {
+        String details, ReportStatus status, UUID resolvedBy, Instant resolvedAt, Instant createdAt) {
 }

@@ -31,7 +31,7 @@ public class JdbcModerationRepository implements ModerationRepository {
             r.id, r.listing_id, l.title AS listing_title, l.status AS listing_status, l.seller_id,
             seller.display_name AS seller_display_name, r.reporter_id,
             reporter.display_name AS reporter_display_name, r.reason_code, r.details, r.status,
-            r.resolution_notes, r.resolved_by, r.resolved_at, r.created_at
+            r.resolved_by, r.resolved_at, r.created_at
             """;
 
     private static final String REPORT_FROM = """
@@ -42,12 +42,12 @@ public class JdbcModerationRepository implements ModerationRepository {
             """;
 
     private static final String ACTION_COLUMNS = """
-            a.id, a.actor_id, u.display_name AS actor_display_name, a.actor_roles, a.action, a.target_type,
+            a.id, a.moderator_id, u.display_name AS actor_display_name, a.action, a.target_type,
             a.target_id, a.reason_code, a.notes, a.created_at
             """;
 
     private static final String ACTION_FROM = """
-            FROM moderation_action a JOIN app_user u ON u.id = a.actor_id
+            FROM moderation_action a JOIN app_user u ON u.id = a.moderator_id
             """;
 
     private final JdbcTemplate jdbc;
@@ -131,12 +131,11 @@ public class JdbcModerationRepository implements ModerationRepository {
     }
 
     @Override
-    public boolean resolveReport(UUID reportId, ReportStatus status, UUID resolvedBy, String notes,
-            Instant now) {
+    public boolean resolveReport(UUID reportId, ReportStatus status, UUID resolvedBy, Instant now) {
         return jdbc.update("""
-                UPDATE report SET status = ?, resolution_notes = ?, resolved_by = ?, resolved_at = ?
+                UPDATE report SET status = ?, resolved_by = ?, resolved_at = ?
                 WHERE id = ? AND status = 'OPEN'
-                """, status.name(), notes, resolvedBy, timestamp(now), reportId) == 1;
+                """, status.name(), resolvedBy, timestamp(now), reportId) == 1;
     }
 
     @Override
@@ -176,7 +175,8 @@ public class JdbcModerationRepository implements ModerationRepository {
     @Override
     public boolean cancelAuction(UUID listingId, Instant now) {
         return jdbc.update("""
-                UPDATE auction SET status = 'CANCELLED', updated_at = ?, version = version + 1
+                UPDATE auction SET status = 'CANCELLED', current_high_bid_id = NULL, bid_count = 0,
+                    updated_at = ?, version = version + 1
                 WHERE listing_id = ? AND status IN ('SCHEDULED', 'OPEN')
                 """, timestamp(now), listingId) == 1;
     }
@@ -231,10 +231,10 @@ public class JdbcModerationRepository implements ModerationRepository {
     @Override
     public void insertAction(ModerationAction action) {
         jdbc.update("""
-                INSERT INTO moderation_action (id, actor_id, actor_roles, action, target_type, target_id,
+                INSERT INTO moderation_action (id, moderator_id, action, target_type, target_id,
                     reason_code, notes, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, action.id(), action.actorId(), action.actorRoles(), action.action().name(),
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, action.id(), action.actorId(), action.action().name(),
                 action.targetType().name(), action.targetId(),
                 action.reasonCode() == null ? null : action.reasonCode().name(), action.notes(),
                 timestamp(action.createdAt()));
@@ -287,8 +287,8 @@ public class JdbcModerationRepository implements ModerationRepository {
                 rs.getObject("reporter_id", UUID.class), rs.getString("reporter_display_name"),
                 ReasonCode.fromWire(rs.getString("reason_code")).orElse(ReasonCode.OTHER),
                 rs.getString("details"), ReportStatus.valueOf(rs.getString("status")),
-                rs.getString("resolution_notes"), rs.getObject("resolved_by", UUID.class),
-                instant(rs, "resolved_at"), instant(rs, "created_at"));
+                rs.getObject("resolved_by", UUID.class), instant(rs, "resolved_at"),
+                instant(rs, "created_at"));
     }
 
     private RowMapper<ListingTarget> listingMapper() {
@@ -301,8 +301,8 @@ public class JdbcModerationRepository implements ModerationRepository {
 
     private RowMapper<ModerationAction> actionMapper() {
         return (rs, row) -> new ModerationAction(rs.getObject("id", UUID.class),
-                rs.getObject("actor_id", UUID.class), rs.getString("actor_display_name"),
-                rs.getString("actor_roles"), ModerationActionType.valueOf(rs.getString("action")),
+                rs.getObject("moderator_id", UUID.class), rs.getString("actor_display_name"),
+                ModerationActionType.valueOf(rs.getString("action")),
                 ModerationTargetType.valueOf(rs.getString("target_type")),
                 rs.getObject("target_id", UUID.class),
                 ReasonCode.fromWire(rs.getString("reason_code")).orElse(null), rs.getString("notes"),

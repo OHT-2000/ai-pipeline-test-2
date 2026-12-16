@@ -71,7 +71,6 @@ public class UnsuspendUser {
                     "Only a suspended account can be unsuspended");
         }
         repository.insertAction(new ModerationAction(UUID.randomUUID(), actor.id(), actor.displayName(),
-                actorRoles(actor),
                 ModerationActionType.UNSUSPEND_USER, ModerationTargetType.USER, userId,
                 com.marketplace.trust.domain.ReasonCode.OTHER, cleanedNotes,
                 now));

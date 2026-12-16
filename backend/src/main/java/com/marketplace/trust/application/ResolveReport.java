@@ -78,13 +78,11 @@ public class ResolveReport {
         }
         Instant now = clock.now();
         String cleanedNotes = ModerationInputs.trimToNull(notes);
-        if (!repository.resolveReport(reportId, ReportStatus.valueOf(resolution.name()), actor.id(),
-                cleanedNotes, now)) {
+        if (!repository.resolveReport(reportId, ReportStatus.valueOf(resolution.name()), actor.id(), now)) {
             return Result.err(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
                     "This report has already been resolved");
         }
         repository.insertAction(new ModerationAction(UUID.randomUUID(), actor.id(), actor.displayName(),
-                actorRoles(actor),
                 ModerationActionType.RESOLVE_REPORT, ModerationTargetType.REPORT, reportId,
                 report.reasonCode(), cleanedNotes, now));
         audit.append(new AuditEntry(actor.id(), actorRoles(actor), ModerationActionType.RESOLVE_REPORT.name(),
@@ -94,7 +92,7 @@ public class ResolveReport {
                 report.listingTitle(), report.listingStatus(), report.sellerId(),
                 report.sellerDisplayName(), report.reporterId(), report.reporterDisplayName(),
                 report.reasonCode(), report.details(), ReportStatus.valueOf(resolution.name()),
-                cleanedNotes, actor.id(), now, report.createdAt())));
+                actor.id(), now, report.createdAt())));
     }
 
     private static Map<String, Object> metadata(Report report, ResolutionOutcome outcome, String notes) {

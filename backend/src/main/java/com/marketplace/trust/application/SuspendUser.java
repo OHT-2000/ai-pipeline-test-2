@@ -95,13 +95,15 @@ public class SuspendUser {
             Optional<ListingTarget> listing = repository.lockListing(listingId);
             if (listing.isPresent() && "ACTIVE".equals(listing.get().status())
                     && repository.suspendListing(listingId, reasonValue, now)) {
-                repository.cancelAuction(listingId, now);
-                repository.markActiveBidsLost(listingId);
+                if ("SCHEDULED".equals(listing.get().auctionStatus())
+                        || "OPEN".equals(listing.get().auctionStatus())) {
+                    repository.cancelAuction(listingId, now);
+                    repository.markActiveBidsLost(listingId);
+                }
                 hiddenListings.add(listingId);
             }
         }
         repository.insertAction(new ModerationAction(UUID.randomUUID(), actor.id(), actor.displayName(),
-                actorRoles(actor),
                 ModerationActionType.SUSPEND_USER, ModerationTargetType.USER, userId, reason.value(),
                 cleanedNotes, now));
         Map<String, Object> metadata = new LinkedHashMap<>();

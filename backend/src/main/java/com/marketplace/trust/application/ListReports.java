@@ -5,6 +5,7 @@ import com.marketplace.platform.domain.Result;
 import com.marketplace.trust.domain.ModerationRepository;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,8 +33,21 @@ public class ListReports {
      * @return page of reports or an invalid-filter error
      */
     @Transactional(readOnly = true)
-    public Result<ModerationPage<ModerationViews.ReportView>> execute(String status, String page,
-            String size) {
+    public Result<ModerationPage<ModerationViews.ReportView>> execute(String status, String reportId,
+            String page, String size) {
+        String cleanedId = ModerationInputs.trimToNull(reportId);
+        if (cleanedId != null) {
+            UUID id;
+            try {
+                id = UUID.fromString(cleanedId);
+            } catch (IllegalArgumentException ex) {
+                return Result.err(ModerationInputs.invalidFilter("id must be a UUID"));
+            }
+            return repository.findReport(id)
+                    .map(report -> Result.ok(new ModerationPage<>(
+                            List.of(ModerationViews.ReportView.of(report)), 0, 1, 1, 1)))
+                    .orElseGet(() -> Result.ok(new ModerationPage<>(List.of(), 0, 1, 0, 0)));
+        }
         String cleaned = ModerationInputs.trimToNull(status);
         String resolvedStatus = cleaned == null ? "OPEN" : cleaned;
         if (!STATUSES.contains(resolvedStatus)) {
