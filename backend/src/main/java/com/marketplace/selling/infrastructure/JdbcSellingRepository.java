@@ -145,6 +145,15 @@ public class JdbcSellingRepository implements ListingRepository {
     }
 
     @Override
+    public Optional<AuctionRow> findAuctionForUpdate(UUID listingId) {
+        return jdbc.query("""
+                SELECT listing_id, start_price_minor, reserve_price_minor, buy_now_price_minor,
+                       min_increment_minor, starts_at, ends_at, status, current_high_bid_id, bid_count
+                FROM auction WHERE listing_id = ? FOR UPDATE
+                """, this::mapAuction, listingId).stream().findFirst();
+    }
+
+    @Override
     public void insertAuction(UUID listingId, Money startPrice, Money reservePrice, Money buyNowPrice,
             Money minimumIncrement, Instant startsAt, Instant endsAt, String status, Instant now) {
         jdbc.update("""

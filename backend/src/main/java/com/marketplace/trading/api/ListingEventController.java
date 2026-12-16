@@ -88,15 +88,22 @@ public class ListingEventController {
         String address = request.getRemoteAddr() == null ? "unknown" : request.getRemoteAddr();
         AtomicInteger open = connections.computeIfAbsent(address, ignored -> new AtomicInteger());
         if (open.incrementAndGet() > MAX_CONNECTIONS_PER_ADDRESS) {
-            open.decrementAndGet();
+            releaseConnection(address);
             writeProblem(request, response, DomainError.of(ErrorCode.MARKETPLACE_RATE_LIMITED,
                     "Too many event streams", Map.of("retryAfterSeconds", 30)));
             return null;
         }
-        return openStream(id, state.successValue().orElseThrow(), open);
+        // Proxies must not buffer the stream (ADR-011): nginx honours X-Accel-Buffering.
+        response.setHeader("Cache-Control", "no-cache");
+        response.setHeader("X-Accel-Buffering", "no");
+        return openStream(id, state.successValue().orElseThrow(), address);
     }
 
-    private SseEmitter openStream(UUID listingId, BidViews.AuctionStateView state, AtomicInteger open) {
+    private void releaseConnection(String address) {
+        connections.computeIfPresent(address, (key, value) -> value.decrementAndGet() <= 0 ? null : value);
+    }
+
+    private SseEmitter openStream(UUID listingId, BidViews.AuctionStateView state, String address) {
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MILLIS);
         Object sendLock = new Object();
         AtomicBoolean finished = new AtomicBoolean();
@@ -115,7 +122,7 @@ public class ListingEventController {
             if (beat != null) {
                 beat.cancel(false);
             }
-            open.decrementAndGet();
+            releaseConnection(address);
         };
 
         emitter.onCompletion(cleanup);

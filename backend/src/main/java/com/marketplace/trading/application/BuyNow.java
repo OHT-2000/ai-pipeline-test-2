@@ -64,6 +64,7 @@ public class BuyNow {
             return created;
         }
         repository.closeAuction(listingId, "CLOSED_SOLD", now);
+        repository.recordFinalPrice(listingId, auction.buyNowPrice().amountMinor(), now);
         repository.outbidActiveBids(listingId);
         publisher.afterCommit(listingId, "closed", new BidViews.ClosedEventPayload(listingId, "CLOSED_SOLD",
                 "SOLD", auction.buyNowPrice()));

@@ -188,7 +188,11 @@ public class CatalogService {
     }
 
     private static Money currentBid(CatalogListing row) {
-        return "AUCTION".equals(row.saleMode()) && row.bidCount() > 0 ? row.currentPrice() : null;
+        if (!"AUCTION".equals(row.saleMode())) {
+            return null;
+        }
+        // A closed auction reports the price it sold at, which can be a buy-now price above the last bid.
+        return row.finalPrice() != null || row.bidCount() > 0 ? row.currentPrice() : null;
     }
 
     private static boolean reserveMet(CatalogListing row) {

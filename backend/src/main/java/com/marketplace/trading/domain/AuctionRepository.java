@@ -53,6 +53,15 @@ public interface AuctionRepository {
 
     boolean closeAuction(UUID listingId, String status, Instant now);
 
+    /**
+     * Records the price the auction closed at.
+     *
+     * @param listingId auction listing id
+     * @param amountMinor final price in minor units
+     * @param now current instant
+     */
+    void recordFinalPrice(UUID listingId, long amountMinor, Instant now);
+
     boolean expireListing(UUID listingId, Instant now);
 
     long startJobRun(String jobName, Instant now);

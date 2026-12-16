@@ -90,6 +90,7 @@ public class AuctionBatchCloser {
             throw new IllegalStateException("Auction " + auction.listingId() + " was already closed");
         }
         repository.markBidStatus(high.id(), "WON");
+        repository.recordFinalPrice(auction.listingId(), winningAmount.amountMinor(), now);
         repository.markActiveBidsLost(auction.listingId(), high.id());
         publisher.afterCommit(auction.listingId(), "closed", new BidViews.ClosedEventPayload(
                 auction.listingId(), "CLOSED_SOLD", "SOLD", winningAmount));

@@ -30,6 +30,8 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Trust X-Forwarded-* from the local reverse proxy so per-client limits and links use the real client.
+  forward-headers-strategy: framework
   error:
     include-stacktrace: never
     include-message: never

@@ -24,7 +24,7 @@ public class JdbcAuctionRepository implements AuctionRepository {
     private static final String AUCTION_COLUMNS = """
             a.listing_id, l.seller_id, l.status AS listing_status, a.status, a.start_price_minor,
             a.reserve_price_minor, a.buy_now_price_minor, a.min_increment_minor, a.starts_at, a.ends_at,
-            a.current_high_bid_id, a.bid_count, a.version,
+            a.current_high_bid_id, a.bid_count, a.version, a.final_price_minor,
             (SELECT b.amount_minor FROM bid b WHERE b.id = a.current_high_bid_id) AS high_amount_minor
             """;
 
@@ -64,7 +64,7 @@ public class JdbcAuctionRepository implements AuctionRepository {
         return new Auction(auction.listingId(), auction.sellerId(), auction.listingStatus(), auction.status(),
                 auction.startPrice(), auction.reservePrice(), auction.buyNowPrice(), auction.minimumIncrement(),
                 auction.startsAt(), auction.endsAt(), auction.currentHighBidId(), amount, auction.bidCount(),
-                auction.version());
+                auction.version(), auction.finalPrice());
     }
 
     @Override
@@ -156,6 +156,14 @@ public class JdbcAuctionRepository implements AuctionRepository {
     }
 
     @Override
+    public void recordFinalPrice(UUID listingId, long amountMinor, Instant now) {
+        jdbc.update("""
+                UPDATE auction SET final_price_minor = ?, updated_at = ?, version = version + 1
+                WHERE listing_id = ?
+                """, amountMinor, timestamp(now), listingId);
+    }
+
+    @Override
     public boolean expireListing(UUID listingId, Instant now) {
         return jdbc.update("""
                 UPDATE listing SET status = 'EXPIRED', expired_at = ?, updated_at = ?, version = version + 1
@@ -187,7 +195,8 @@ public class JdbcAuctionRepository implements AuctionRepository {
                 money(rs, "buy_now_price_minor"), Money.eur(rs.getLong("min_increment_minor")),
                 instant(rs, "starts_at"), instant(rs, "ends_at"),
                 rs.getObject("current_high_bid_id", UUID.class),
-                nullableLong(rs, "high_amount_minor"), rs.getInt("bid_count"), rs.getInt("version"));
+                nullableLong(rs, "high_amount_minor"), rs.getInt("bid_count"), rs.getInt("version"),
+                money(rs, "final_price_minor"));
     }
 
     private static RowMapper<Bid> bidMapper() {

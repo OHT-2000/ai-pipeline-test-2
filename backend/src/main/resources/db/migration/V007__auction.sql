@@ -19,6 +19,11 @@ CREATE UNIQUE INDEX uq_bid_one_active ON bid (listing_id) WHERE status = 'ACTIVE
 ALTER TABLE auction
     ADD CONSTRAINT fk_auction_high_bid FOREIGN KEY (current_high_bid_id) REFERENCES bid (id);
 
+-- Price the auction actually closed at (winning bid or buy-now price). Kept apart from
+-- current_high_bid_id so a buy-now sale is not reported as the superseded high bid.
+ALTER TABLE auction
+    ADD COLUMN final_price_minor bigint CHECK (final_price_minor BETWEEN 1 AND 100000000);
+
 CREATE OR REPLACE FUNCTION reject_bid_identity_change() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

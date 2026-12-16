@@ -143,6 +143,9 @@ class Feature007SseIntegrationTest extends AbstractIntegrationTest {
         HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Content-Type").orElse("")).contains("text/event-stream");
+        // CR-002: the proxy must not buffer small bid/closed frames (ADR-011).
+        assertThat(response.headers().firstValue("X-Accel-Buffering").orElse("")).isEqualTo("no");
+        assertThat(response.headers().firstValue("Cache-Control").orElse("")).contains("no-cache");
         return new Stream(response.body());
     }
 

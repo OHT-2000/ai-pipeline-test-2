@@ -21,16 +21,25 @@ import java.util.UUID;
  * @param currentHighAmountMinor amount of the current high bid, null when there is none
  * @param bidCount accepted bid count
  * @param version optimistic version
+ * @param finalPrice price the auction closed at, null while it is still open
  */
 public record Auction(UUID listingId, UUID sellerId, String listingStatus, String status, Money startPrice,
         Money reservePrice, Money buyNowPrice, Money minimumIncrement, Instant startsAt, Instant endsAt,
-        UUID currentHighBidId, Long currentHighAmountMinor, int bidCount, int version) {
+        UUID currentHighBidId, Long currentHighAmountMinor, int bidCount, int version, Money finalPrice) {
 
     public boolean isOpenAt(Instant now) {
         return "OPEN".equals(status) && !now.isBefore(startsAt) && now.isBefore(endsAt);
     }
 
+    /**
+     * Public current price: the final sale price once closed, otherwise the current high bid.
+     *
+     * @return current price, null when there is neither
+     */
     public Money currentHighBid() {
+        if (finalPrice != null) {
+            return finalPrice;
+        }
         return currentHighAmountMinor == null ? null : Money.eur(currentHighAmountMinor);
     }
 }

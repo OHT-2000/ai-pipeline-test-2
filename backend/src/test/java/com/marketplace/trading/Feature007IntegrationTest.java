@@ -185,11 +185,32 @@ class Feature007IntegrationTest extends AbstractIntegrationTest {
         assertThat(bidStatuses(listing)).containsExactly("OUTBID");
         assertThat(count("marketplace_order")).isEqualTo(1);
 
+        // CR-004: the public detail reports the price the auction actually sold at.
+        JsonNode sold = json(get("/api/v1/catalog/listings/" + listing, Map.of()));
+        assertThat(sold.get("currentHighBid").get("amountMinor").asLong()).isEqualTo(5000L);
+        assertThat(sold.get("auction").get("currentHighBid").get("amountMinor").asLong()).isEqualTo(5000L);
+        assertThat(auctionField(listing, "final_price_minor", Long.class)).isEqualTo(5000L);
+
         Response second = http.post("/api/v1/listings/" + listing + "/buy-now", "{}", Map.of(
                 "Authorization", "Bearer " + bidder.token(), "Content-Type", "application/json",
                 "Idempotency-Key", UUID.randomUUID().toString()));
         assertThat(second.status()).as(second.body()).isEqualTo(409);
         assertThat(count("marketplace_order")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("AC-080: buy-now without an Idempotency-Key is rejected before any order is created")
+    void buyNowRequiresIdempotencyKey() {
+        Registered seller = register("seller");
+        Registered buyer = register("buyer");
+        UUID listing = auction(seller.id(), 1000L, null, 5000L, 100L, "OPEN", "ACTIVE", hours(2));
+
+        Response response = http.post("/api/v1/listings/" + listing + "/buy-now", "{}",
+                Map.of("Authorization", "Bearer " + buyer.token(), "Content-Type", "application/json"));
+        assertThat(response.status()).as(response.body()).isEqualTo(400);
+        assertThat(code(response)).isEqualTo("MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED");
+        assertThat(count("marketplace_order")).isZero();
+        assertThat(auctionField(listing, "status", String.class)).isEqualTo("OPEN");
     }
 
     @Test
