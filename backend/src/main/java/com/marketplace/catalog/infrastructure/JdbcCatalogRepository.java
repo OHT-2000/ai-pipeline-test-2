@@ -29,7 +29,8 @@ public class JdbcCatalogRepository implements CatalogRepository {
             u.contact_sharing_enabled,
             a.start_price_minor, a.reserve_price_minor, a.buy_now_price_minor, a.min_increment_minor,
             a.ends_at, a.status AS auction_status, a.bid_count,
-            COALESCE(a.start_price_minor, l.price_minor) AS current_price_minor,
+            COALESCE((SELECT b.amount_minor FROM bid b WHERE b.id = a.current_high_bid_id),
+                     a.start_price_minor, l.price_minor) AS current_price_minor,
             (SELECT i.media_id FROM listing_image i WHERE i.listing_id = l.id
              ORDER BY i.is_primary DESC, i.position, i.id LIMIT 1) AS primary_media_id,
             (SELECT avg(r.stars) FROM order_rating r WHERE r.listing_id = l.id) AS rating_average,

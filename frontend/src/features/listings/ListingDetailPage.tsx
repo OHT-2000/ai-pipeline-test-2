@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { AppLink } from '../../components/ui/AppLink';
@@ -6,10 +6,13 @@ import { Button } from '../../components/ui/Button';
 import { NotFoundPage } from '../../components/pages/NotFoundPage';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useAuth } from '../../lib/auth';
+import { cn } from '../../lib/cn';
 import { formatMoneyMinor, isApiError } from '../../lib/errors';
 import { catalogApi } from '../catalog/catalogApi';
 import type { CatalogDetail } from '../catalog/catalogTypes';
 import { ImageGallery } from '../catalog/ImageGallery';
+import { BidHistory } from '../bidding/BidHistory';
+import { BidPanel } from '../bidding/BidPanel';
 import { ordersApi } from '../orders/ordersApi';
 
 const CONDITION_LABELS: Record<string, string> = {
@@ -84,6 +87,8 @@ export function ListingDetailPage() {
   const [reload, setReload] = useState(0);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<unknown>(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const hasDetailRef = useRef(false);
 
   useEffect(() => {
     if (!id) {
@@ -91,18 +96,23 @@ export function ListingDetailPage() {
       return;
     }
     let cancelled = false;
-    setLoading(true);
+    // A refresh keeps the loaded panel mounted so bid errors and the entered amount survive.
+    if (!hasDetailRef.current) {
+      setLoading(true);
+    }
     setError(null);
     catalogApi
       .detail(id)
       .then((result) => {
         if (!cancelled) {
+          hasDetailRef.current = true;
           setDetail(result);
           document.title = `${result.title} — Marketplace`;
         }
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
+          hasDetailRef.current = false;
           setDetail(null);
           setError(reason);
         }
@@ -171,8 +181,10 @@ export function ListingDetailPage() {
     }
   }
 
+  const auctionDetail = detail.saleMode === 'AUCTION';
+
   return (
-    <section className="space-y-6">
+    <section className={cn('space-y-6', auctionDetail && 'pb-72 desktop:pb-0')}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <AppLink to="/catalog" className="focus-ring rounded-sm">
           Back to catalog
@@ -201,32 +213,19 @@ export function ListingDetailPage() {
           ) : (
             <p className="text-sm text-text-muted">No ratings yet</p>
           )}
-          <div className="rounded-md border border-border bg-surface p-4">
-            {detail.saleMode === 'AUCTION' ? (
-              <>
-                <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-                  {detail.currentHighBid ? 'Current bid' : 'Starting price'}
-                </p>
-                <p className="text-3xl font-semibold">
-                  {detail.currentHighBid
-                    ? formatMoneyMinor(detail.currentHighBid.amountMinor)
-                    : detail.auction
-                      ? formatMoneyMinor(detail.auction.startPrice.amountMinor)
-                      : '—'}
-                </p>
-                {detail.endsAt ? (
-                  <p className="mt-1 text-sm text-text-muted">Ends {formatDate(detail.endsAt)}</p>
-                ) : null}
-                {!detail.reserveMet ? (
-                  <p className="mt-1 text-sm font-medium text-warning">Reserve not met</p>
-                ) : null}
-              </>
-            ) : (
+          {detail.saleMode === 'AUCTION' && detail.auction ? (
+            <BidPanel
+              detail={detail}
+              onRefresh={() => setReload((value) => value + 1)}
+              onBidRecorded={() => setHistoryVersion((value) => value + 1)}
+            />
+          ) : (
+            <div className="rounded-md border border-border bg-surface p-4">
               <p className="text-3xl font-semibold">
                 {detail.price ? formatMoneyMinor(detail.price.amountMinor) : '—'}
               </p>
-            )}
-          </div>
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <dt className="font-medium">Condition</dt>
@@ -238,7 +237,8 @@ export function ListingDetailPage() {
             </div>
           </dl>
 
-          {detail.canBuyNow && isAuthenticated && user?.id !== detail.seller.id ? (
+          {detail.saleMode === 'FIXED_PRICE' && detail.canBuyNow && isAuthenticated
+          && user?.id !== detail.seller.id ? (
             <div className="space-y-2">
               <Button onClick={() => void buyNow()} busy={buying}>
                 Buy now
@@ -273,6 +273,10 @@ export function ListingDetailPage() {
         </h2>
         <p className="whitespace-pre-wrap text-text">{detail.description}</p>
       </section>
+
+      {detail.saleMode === 'AUCTION' ? (
+        <BidHistory listingId={detail.id} refreshKey={historyVersion} />
+      ) : null}
     </section>
   );
 }

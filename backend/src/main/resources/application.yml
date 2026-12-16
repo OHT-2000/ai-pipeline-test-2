@@ -70,9 +70,17 @@ marketplace:
   idempotency:
     enabled: ${IDEMPOTENCY_ENABLED:true}
     # Comma-separated Ant patterns that require Idempotency-Key (RULE-105). Empty enforces nothing.
-    paths: ${IDEMPOTENCY_PATHS:/api/v1/orders,/api/v1/orders/*/payment}
+    paths: ${IDEMPOTENCY_PATHS:/api/v1/orders,/api/v1/orders/*/payment,/api/v1/listings/*/bids,/api/v1/listings/*/buy-now}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:false}
     requests-per-minute: ${RATE_LIMIT_PER_MINUTE:120}
+  bidding:
+    # RULE-106: 30 bids per minute per bidder.
+    rate-limit-enabled: ${BID_RATE_LIMIT_ENABLED:true}
+    bids-per-minute: ${BIDS_PER_MINUTE:30}
+    # ADR-006: close due auctions every 30 seconds, one batch at a time.
+    close-interval-ms: ${AUCTION_CLOSE_INTERVAL_MS:30000}
+    close-initial-delay-ms: ${AUCTION_CLOSE_INITIAL_DELAY_MS:15000}
+    close-batch-size: ${AUCTION_CLOSE_BATCH_SIZE:50}
   cookies:
     secure: ${COOKIE_SECURE:true}

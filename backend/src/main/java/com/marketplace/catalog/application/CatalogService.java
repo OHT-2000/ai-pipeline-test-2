@@ -101,9 +101,12 @@ public class CatalogService {
                 .toList();
         boolean active = "ACTIVE".equals(row.status());
         boolean otherUser = actor != null && !owner;
-        boolean canBid = active && otherUser && "AUCTION".equals(row.saleMode());
+        boolean auctionOpen = "OPEN".equals(row.auctionStatus())
+                && (row.endsAt() == null || now.isBefore(row.endsAt()));
+        boolean canBid = active && otherUser && "AUCTION".equals(row.saleMode()) && auctionOpen;
         boolean canBuyNow = active && otherUser && ("FIXED_PRICE".equals(row.saleMode())
-                || row.buyNowPrice() != null);
+                ? row.price() != null
+                : row.buyNowPrice() != null && auctionOpen);
         return Result.ok(new CatalogViews.DetailView(row.id(), row.title(), row.description(), row.condition(),
                 row.status(), row.saleMode(), row.price(), currentBid(row), row.bidCount(), row.endsAt(),
                 remaining(row.endsAt(), now), row.publishedAt(), rating(row), 0, reserveMet(row),
