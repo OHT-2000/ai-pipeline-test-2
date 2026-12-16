@@ -1,0 +1,106 @@
+{
+  "feature_id": "FEAT-009",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "1006989a2cc39ffb3ddf2695931e914f81403e51331c5d039c6370fad490c1a4",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "Open-or-get is idempotent and race-safe: insert uses 'on conflict (listing_id, buyer_id) do nothing returning id' (JdbcInquiryRepository.java:79-88) against uq_thread_listing_buyer (V008__inquiries.sql:15) with a re-read fallback (OpenInquiry.java:56-69), so a concurrent duplicate returns the committed thread instead of a second row. Listing reachability matches the catalog: OpenInquiry.java:22 REACHABLE_STATUSES={ACTIVE,SOLD,EXPIRED} equals CatalogService.java:35 PUBLIC_STATUSES; SUSPENDED/ARCHIVED/DRAFT return 404 MARKETPLACE_NOT_FOUND (OpenInquiry.java:44-55) and SOLD is accepted (TEST suspendedAndSoldListingRules, Feature009IntegrationTest.java:377-396). Self-inquiry returns 403 MARKETPLACE_SELF_PURCHASE before any insert (OpenInquiry.java:49-52). Message validation trims, rejects empty, >2000 code points and HTML tags (SendMessage.java:57-61; regex SendMessage.java:26-27 rejects <script> and <b>), stores sender+timestamp and bumps last_message_at in the same transaction (SendMessage.java:66-72); closed threads are rejected twice (SendMessage.java:54-56 and guarded update 'where status = OPEN', JdbcInquiryRepository.java:111-117) returning 409 MARKETPLACE_THREAD_CLOSED. Close is seller-only (CloseInquiry.java:42-49), non-participant 404 (CloseInquiry.java:38-40) and re-close 409 (CloseInquiry.java:46-53). List scoping/ordering/pagination: seller-vs-buyer column chosen by boolean (JdbcInquiryRepository.java:62-66), 'order by last_message_at desc, id desc', size capped at 100 and offset overflow guarded (ListInquiries.java:19,43-49), invalid role/page -> 400 MARKETPLACE_INVALID_FILTER (ListInquiries.java:39-49). Independent verification: I ran 'mvn -B -f backend/pom.xml test -Dgroups=feature-009' -> Tests run: 13, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "New module com.marketplace.communication follows FEAT-009 section 5 exactly: api/InquiryController, application/{OpenInquiry,ListInquiries,GetInquiry,SendMessage,CloseInquiry}, domain/{Inquiry,Message,InquiryRepository,ListingInquiryInfo}, infrastructure/JdbcInquiryRepository; package-info.java documents the boundary. Controller exposes only the five contract section 10 routes (InquiryController.java:46-104) and no extra read path. Dependency direction is unchanged from existing modules: communication.application imports identity.application.CurrentUser exactly as selling.api/ListingController.java:3, catalog.api/CatalogController.java:4 and trading do, and JdbcInquiryRepository joins listing/app_user directly like trading/infrastructure/JdbcOrderRepository.java:33-35. I independently ran 'mvn -B -f backend/pom.xml test -Dtest=ModulithVerificationTest' -> Tests run: 3, Failures: 0, Errors: 0 (ApplicationModules.of(MarketplaceApplication.class).verify() passes with the new module). HTTP statuses/codes match api-v1.md section 10 (200 open/list/detail/close, 201 message, 400/401/403/404/409/429)."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "Authorization is relationship-based in every use case, never by id knowledge: GetInquiry.java:34-37, SendMessage.java:49-52, CloseInquiry.java:37-40 and list scoping (JdbcInquiryRepository.java:62-75) all compare the caller against thread buyer/seller (Inquiry.java:16-26). Non-participant and non-existent ids return the identical 404 MARKETPLACE_NOT_FOUND, so thread existence is not leaked. AC-219 verified at runtime by TEST-912 (Feature009IntegrationTest.java:314-348): ADMIN and MODERATOR get 404 on read, write and close and an empty list; the test also asserts the handler mapping contains no /api/v1/admin*message* or /api/v1/moderation*message|inquir* pattern, and I confirmed the full route inventory (grep of @RequestMapping) has no admin/moderation message route. Confidentiality of personal data: InquiryViews.java:13-31 and InquiryViewAssembler.java:36-42 project only id/displayName/city; TEST-906 (Feature009IntegrationTest.java:202-221) asserts no \"email\"/\"phone\" field, no seller email and no phone value in open/detail/list(buyer,seller)/close bodies with contact sharing enabled. No message body or personal data is logged: SendMessage has no logging and GlobalExceptionHandler.java:179-184 returns a generic MARKETPLACE_INTERNAL_ERROR detail. No XSS sink: bodies render as React text (MessageBubble.tsx:26) and 'grep dangerouslySetInnerHTML frontend/src' returns nothing. No SQL injection: the only interpolated SQL fragment is chosen from a boolean (JdbcInquiryRepository.java:63-64); all values are bound parameters. Endpoint is authenticated by the pre-existing SecurityConfiguration.java:60 rule for /api/v1/inquiries/**, and the controller additionally rejects a null principal with 401 (InquiryController.java:50-52,60-62,70-72,84-86,96-98)."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V008__inquiries.sql declares the invariants the spec requires: uq_thread_listing_buyer UNIQUE (listing_id, buyer_id) (:15), chk_thread_parties buyer_id <> seller_id (:16), chk_thread_closed_at status/closed_at consistency (:17), chk_message_body 1-2000 after btrim (:26), chk_message_soft_delete pairing deleted_at/deleted_by (:27-30) and the soft-delete columns DB-018 requires (:23-24); indexes cover buyer activity (:18), seller activity (:19), message history partial index WHERE deleted_at IS NULL (:36-37) and sender (:38). Reads honour soft delete: findMessages filters 'm.deleted_at is null' (JdbcInquiryRepository.java:97). Atomicity: SendMessage is @Transactional (SendMessage.java:47) and the activity update (:67) plus message insert (:71) commit or roll back together, so a failed insert cannot leave last_message_at advanced. Concurrency: open relies on the unique constraint + ON CONFLICT DO NOTHING rather than read-then-insert, so no duplicate thread can be committed and no transaction is aborted; send/close transitions are conditional updates 'where status = OPEN' returning false when the row was already closed, which maps to 409 instead of a lost update. Rate limiting happens before any write, so a 429 creates no row (SendMessage.java:62-71; TEST-911 asserts inquiry_message count = 3 after the 429 at Feature009IntegrationTest.java:295-312)."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Indexes match the actual predicates and sort orders: 'where buyer_id = ? order by last_message_at desc, id desc' uses idx_thread_buyer_activity (V008:18), the seller equivalent uses :19, and message history uses the partial index on (thread_id, created_at, id) WHERE deleted_at IS NULL (V008:36-37) for JdbcInquiryRepository.java:92-99. Pagination is bounded (MAX_SIZE 100, ListInquiries.java:19,46) and offset overflow is rejected (ListInquiries.java:47-49). No N+1: a list request issues exactly two queries (countThreads + listThreads, ListInquiries.java:51-55) and a detail request issues two (findThread + findMessages). No unbounded resource creation per request and no new dependencies. Residual, non-blocking observations recorded as CR-001 (rate-limiter window map never evicts) and the deliberate unpaginated thread history that FEAT-009 section 7 leaves to implementer discretion."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "Code is small, cohesive and consistent with the surrounding codebase: Result-based error handling per RULE-104 (SendMessage.java:75-88, OpenInquiry.java:76-78), no thrown exceptions for predictable failures, no swallowed exceptions, no TODOs/placeholders/mocks in production paths, no hardcoded environment values (limit is configurable via marketplace.inquiries.messages-per-hour, application.yml:68-69, MessageRateLimiter.java:26). MessageRateLimiter mirrors the existing UploadRateLimiter convention (same fixed-window shape, same retryAfterSeconds meta that ProblemDetailsFactory.java:32-33 turns into a Retry-After header). The SpotBugs EI_EXPOSE_REP2 exclusion adds six classes inside the pre-existing exclusion block (backend/config/spotbugs/exclude.xml:31-40) rather than disabling a pattern. Frontend code follows existing component/lib conventions (apiClient, isApiError, Alert/Button/Skeleton/EmptyState/ErrorSummary) with no duplicated fetch logic. Only nit-level items are recorded as suggestions CR-004..CR-007."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Tests exercise real code paths, not mocks, on the backend: Feature009IntegrationTest extends AbstractIntegrationTest (Testcontainers Postgres via PostgresTestSupport) and drives the running servlet through HttpTestClient, asserting HTTP status/code plus database state (e.g. count(\"inquiry_thread\"), count(\"inquiry_message\"), last_message_at equality at Feature009IntegrationTest.java:158-162). All planned IDs are implemented and mapped: TEST-901 (:61-83), TEST-902 (:85-95), TEST-903 (:97-124), TEST-904 (:126-163), TEST-905 (:165-200), TEST-906 (:202-221), TEST-907 (:223-246), TEST-910 (:248-293), TEST-911 (:295-312), TEST-912 (:314-348), TEST-913 (:350-375), plus suspended/sold rules (:377-396) and empty-thread/reopen (:398-417); TEST-908/TEST-909 are covered by frontend/e2e/inquiries.spec.ts (desktop+mobile, axe, overflow) and InquiryThreadPage.test.tsx (400/404/409/429/500, preserved draft, focus on alert, polite announcement). Independent verification I performed: 'mvn -B -f backend/pom.xml test -Dgroups=feature-009' 13/13 pass; 'npm --prefix frontend run test -- --run src/features/inquiries' 3 files / 16 tests pass; 'npm --prefix frontend run typecheck' exit 0. No test was deleted or weakened; the only modified pre-existing test is FlywayMigrationTest.java:44-51, which correctly extends the expected migration list to include 008. Gap recorded as CR-003 (403 self-purchase UI path untested)."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "Scope is confined to the feature plus three small integration points: 33 changed files, all under backend/src/main/java/com/marketplace/communication, V008, application.yml, spotbugs exclude, the feature's tests, frontend/src/features/inquiries, frontend/src/app/routes.tsx (placeholder route replaced by InquiryThreadPage, other placeholder routes untouched) and ListingDetailPage.tsx (Ask-the-seller entry, covered by InquiryEntry.test.tsx and two e2e scenarios). No unrelated code overwritten and no dependency changes. Baseline integrity verified: 'git diff --name-status 56dc659 86a4864 -- specifications development/development-plan.json development/development-state.json pipeline' returns no entries, and the working tree has no uncommitted source (only the runner-owned development/native-progress.json, which the candidate fingerprint excludes). Candidate fingerprint verified: recomputing candidate_hash over a clean checkout of 86a48644478e7ab1b0923a8d8113dd34fbc6338b yields 1006989a2cc39ffb3ddf2695931e914f81403e51331c5d039c6370fad490c1a4, matching candidate.txt. Recorded regression evidence is consistent with the code: backend-regression 72/72 pass and frontend-browser 61 passed in logs/, and the independent FEAT-009 run re-ran the shared Flyway migration test path without failure."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/communication/application/MessageRateLimiter.java:24,42-44",
+      "evidence": "windows is a ConcurrentHashMap keyed by threadId+\":\"+userId (MessageRateLimiter.java:41-44) and entries are only replaced when the same key is used again; there is no eviction, expiry sweep or removal of stale windows. Key cardinality therefore grows with every distinct (thread, participant) pair that ever sends a message, unlike the pre-existing UploadRateLimiter.java:24 whose keys are bounded by the user count.",
+      "impact": "A long-running instance accumulates one Window object per messaging participant per thread for the lifetime of the JVM (slow heap growth in a singleton component), and the limit is enforced per JVM, so a multi-replica deployment effectively allows messages-per-hour multiplied by the replica count.",
+      "remediation": "Bound the window store (e.g. a size/TTL-bounded cache or a periodic sweep that drops windows whose startedAt + WINDOW_MILLIS has elapsed) and document or centralise the fixed-window semantics, ideally by extracting the duplicated logic shared with UploadRateLimiter/AuthRateLimiter."
+    },
+    {
+      "id": "CR-002",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/communication/application/SendMessage.java:57-61",
+      "evidence": "Validation only rejects blank bodies, bodies over 2000 code points and HTML tags; interior control characters pass through to JdbcInquiryRepository.insertMessage (JdbcInquiryRepository.java:103-107). PostgreSQL rejects U+0000 in text columns (verified: 'insert into t values (chr(0))' -> 'ERROR: null character not permitted'), and the resulting DataAccessException is mapped by GlobalExceptionHandler.java:179-184 to 500 MARKETPLACE_INTERNAL_ERROR. A body of only '\\u0000' is trimmed to empty and rejected, but a body such as 'a\\u0000b' reaches the database.",
+      "impact": "Any participant can turn a predictable input defect into a 500 response and an ERROR-level stack trace in the log, contrary to RULE-104 (predictable failures should return Result.Err and map to the declared 400), adding avoidable noise and alerting.",
+      "remediation": "Reject C0/C1 control characters (other than newline/tab) in the message body before persisting and return 400 MARKETPLACE_INVALID_MESSAGE with a body field violation."
+    },
+    {
+      "id": "CR-003",
+      "severity": "minor",
+      "location": "frontend/src/features/listings/ListingDetailPage.tsx:37-57,91-100 (tests: frontend/src/features/inquiries/InquiryEntry.test.tsx:63-93)",
+      "evidence": "The Ask-the-seller entry stores failures in askError and renders a mapped Alert (ListingDetailPage.tsx:96-99), but InquiryEntry.test.tsx only covers the success navigation, the anonymous sign-in prompt and the owner-hidden case; no test drives a rejected open() call. FEAT-009 section 8 TEST-909 lists 403 among the scenarios to verify, and MARKETPLACE_SELF_PURCHASE is the only 403 in the inquiry flows.",
+      "impact": "The 403/error branch of the new entry point (message mapping, no navigation on failure) is unverified, so a regression that silently swallows the error or navigates on failure would not be caught by the suite.",
+      "remediation": "Add a component test (and optionally an e2e scenario) that makes POST /inquiries return 403 MARKETPLACE_SELF_PURCHASE (or 404/500) and asserts the safe mapped message is displayed, the route stays on the listing page and the button leaves its busy state."
+    },
+    {
+      "id": "CR-004",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/communication/domain/ListingInquiryInfo.java:13 (used at OpenInquiry.java:44-55)",
+      "evidence": "The projection carries a title field that no caller reads: OpenInquiry only uses sellerId() and status() and the response title comes from the thread query (JdbcInquiryRepository.java:25,129-134).",
+      "impact": "Dead field in a domain record adds noise and implies a contract that does not exist.",
+      "remediation": "Drop title from ListingInquiryInfo (and from the SELECT at JdbcInquiryRepository.java:44) or use it if the listing title is meant to be authoritative at open time."
+    },
+    {
+      "id": "CR-005",
+      "severity": "suggestion",
+      "location": "frontend/src/features/inquiries/MessageComposer.tsx:26,57,69 versus backend/src/main/java/com/marketplace/communication/application/SendMessage.java:58",
+      "evidence": "The composer measures and caps the draft with JavaScript string length (UTF-16 code units: maxLength={MAX_LENGTH}, body.length > MAX_LENGTH, counter draft.length), while the server enforces codePointCount(0, body.length) <= 2000. The same text therefore counts differently on the two sides.",
+      "impact": "For astral characters (emoji) the UI blocks at roughly 1000 characters while the API would accept 2000 code points, and the visible counter disagrees with the server rule, which can confuse users near the boundary.",
+      "remediation": "Count code points in the composer (Array.from(draft).length or Intl.Segmenter) and enforce the same bound, or document the UTF-16 limit as the product rule in the UX spec."
+    },
+    {
+      "id": "CR-006",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/communication/application/SendMessage.java:62-69",
+      "evidence": "rateLimiter.allow(...) consumes a window slot before the authoritative open-state check in repository.touchThread(...), which can still return false when the thread is closed concurrently.",
+      "impact": "A message that loses a race with the seller's close consumes quota while returning 409, so a participant can hit 429 slightly earlier than the documented 20-per-hour allowance.",
+      "remediation": "Move the rate-limit consumption after the guarded touch/insert (or refund the slot when touchThread returns false) so only stored messages consume quota."
+    },
+    {
+      "id": "CR-007",
+      "severity": "suggestion",
+      "location": "backend/src/main/resources/db/migration/V008__inquiries.sql:20-28 (writer: backend/src/main/java/com/marketplace/communication/infrastructure/JdbcInquiryRepository.java:103-108)",
+      "evidence": "inquiry_message.sender_id references app_user but nothing constrains the sender to be the thread's buyer or seller; participant-only writes are enforced solely in the application layer (SendMessage.java:49-52).",
+      "impact": "A future code path or manual fix-up could persist a message from a non-participant, silently breaking RULE-905 confidentiality assumptions that readers rely on.",
+      "remediation": "Consider a composite FK/trigger (or a sender_role column with a CHECK) that ties sender_id to the thread parties, or at minimum document the invariant as application-enforced in database.md."
+    }
+  ]
+}

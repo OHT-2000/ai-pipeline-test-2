@@ -1,0 +1,300 @@
+{
+  "feature_id": "FEAT-009",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha256": "1006989a2cc39ffb3ddf2695931e914f81403e51331c5d039c6370fad490c1a4",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-107",
+      "status": "pass",
+      "evidence": "Fresh Chromium runs of the built candidate (VITE_AUTH_STUB e2e build served at 127.0.0.1:4199) at 1280x800 and 360x800 with realistic API stubs: the buyer and seller lists render listing title, counterparty display name and city, last-activity timestamp, Open/Closed text badges and Open conversation links; the thread renders Buyer One / Jane D. (Berlin/Hamburg), four chronological messages each with a <time> timestamp, a labelled plain-text composer 'Write a message (Required)' with a live '0 / 2000' counter, and a seller-only 'Close conversation' action (thread-history-seller-close-action-*.png). A closed thread shows 'This conversation is closed. You can still read it.' with the composer disabled and no Send/Close controls (thread-closed-readonly-*.png, seller-close-after-confirmation-*.png). Stub participants deliberately included email and phone fields, and the inquiry list and thread bodies contained no '@example.test' or '+4915' text; contact details appeared only on the listing detail where the seller enabled sharing (AC-106). documentElement.scrollWidth equalled clientWidth (1280/1280 and 360/360) in all 28 page runs with no horizontal overflow. axe-core 4.14.1 via @axe-core/playwright (tags wcag2a/2aa/21a/21aa/22aa) returned 0 violations, including 0 serious/critical, on every list, thread, error and entry page at both viewports."
+    },
+    {
+      "id": "AC-108",
+      "status": "pass",
+      "evidence": "400 MARKETPLACE_INVALID_MESSAGE: 'Message not sent' alert with mapped copy 'Comments and messages must be plain text within the allowed length.' and correlation id; draft '<script>alert(1)</script>' preserved at 25/2000; activeElement is the ErrorSummary container (tabIndex -1) containing 'Message not sent' (send-invalid-400-desktop.png, send-invalid-400-mobile-viewport.png). 409 MARKETPLACE_THREAD_CLOSED: mapped copy 'This conversation is closed. You can still read it.', info alert 'Conversation closed', thread flips to Closed, composer disabled with the 35/2000 draft still visible, Send and Close removed, alert focused (send-conflict-409-desktop.png, send-conflict-409-mobile-viewport.png). 404 not-participant: NotFoundPage with 'This page or listing is not available.' and no thread title, message body or closed state, so existence is not revealed (thread-not-participant-404-*.png). Successful send: new message appended as the fifth bubble, polite role=status aria-live=polite 'Message sent.', draft cleared to 0/2000, focus returned to the composer (send-success-desktop.png, send-success-mobile-viewport.png). 429 MARKETPLACE_RATE_LIMITED also keeps the draft and focuses the alert but omits the Retry-After delay (minor finding UX-001, not part of the three AC-108 codes). The single-send success flow above is the AC-108 scenario and passes; during repeated sends the identical 'Message sent.' live-region text is not re-announced (minor finding UX-006)."
+    }
+  ],
+  "checks": [
+    {
+      "id": "visual",
+      "status": "pass",
+      "evidence": "Inspected all 48 freshly captured PNGs in development/reports/FEAT-009/native-attempt-0001/ux-screenshots (28 full-page plus 20 viewport images) from the built candidate, not filenames alone. Layout is coherent: 16px body copy, 30px page headings, card surfaces with 8px radius, teal primary actions, text+colour status badges, consistent 16/24px gutters. Desktop thread uses a two-column messages/People layout; mobile stacks cards and keeps the composer in a safe-area-aware fixed bar. No clipped text, broken cards, overlapping controls or decorative gradient/shadow misuse was observed. The only visual artifact is the expected sticky-composer position in full-page mobile captures, which was cross-checked against the 360x800 viewport images."
+    },
+    {
+      "id": "responsive",
+      "status": "pass",
+      "evidence": "Verified at exactly 1280x800 and 360x800 in every scenario. scrollWidth == clientWidth (1280/1280 desktop, 360/360 mobile) in all 28 runs; no horizontal overflow. Buyer and seller lists reflow to one column with wrapping badges and reachable links; thread history, People and Close section stack at 360; the composer uses sticky bottom-0 with calc(0.75rem + env(safe-area-inset-bottom)) and stays fully visible; the 44px close, Send and Ask-the-seller buttons remain tappable. Mobile header collapses to menu/account controls; no action label is truncated. Additional geometry probe at 360x800 confirmed the sticky composer does not overlap the last message at its resting position (measured overlap 0) and the close button remains reachable."
+    },
+    {
+      "id": "interactions",
+      "status": "pass",
+      "evidence": "Exercised real controls: 'As buyer'/'As seller' toggle buttons switch scoped lists (aria-pressed verified); a list card link opens the thread; 'Ask the seller' opens the existing thread and navigates to /inquiries/thread-1; a buyer sees no close action; a seller closes the conversation and the page becomes read-only with a polite 'Conversation closed.' announcement; the seller of the listing sees neither Ask the seller nor the sign-in link; Send is disabled for an empty/whitespace draft; counter updates as text is typed. Keyboard probe: Tab from the composer reaches the Send button and Enter submits, appending the message and announcing 'Message sent.'. Close executes immediately from a single activation; the consequence is stated inline before the button, but no confirmation dialog exists (suggestion UX-003). A visible teal focus ring was observed on the composer after a successful send; route focus moved to the loading H1 as intended but was lost when the loaded H1 replaced it (minor finding UX-002)."
+    },
+    {
+      "id": "error_handling",
+      "status": "pass",
+      "evidence": "400, 409 and 404 show safe mapped copy with no server prose, SQL, class names or raw enum values; 400/409/429 preserve the draft and move focus to the focused ErrorSummary alert (DIV, tabIndex -1, text starts with 'Message not sent'); 409 flips the thread to read-only and removes Send/Close; 404 renders the shared NotFoundPage with no thread title, body or state, identical to an unknown route; successful send appends and announces politely. No existence leakage was observed. One non-blocking gap: for 429 with Retry-After: 30 the UI says 'Too many requests. Try again shortly.' and leaves Send enabled instead of showing the delay and disabling the action (finding UX-001)."
+    },
+    {
+      "id": "accessibility",
+      "status": "pass",
+      "evidence": "axe-core returned 0 violations (0 serious/critical) on all 28 audited pages at both viewports. Manual checks: one h1 per page with sequential h2 sections; message history is an <ol aria-label=\"Message history\"> with <time datetime>; composer has a visible label, help text, aria-describedby to help+counter, aria-required and an accessible counter; errors use role=alert with focused summary; success/close use role=status aria-live=polite; role toggle uses a labelled group with aria-pressed; native buttons/links only; destructive close consequence is explicit; focus rings are visible; keyboard send works. Automated checks do not prove WCAG conformance. Three non-blocking issues: focus is set on the loading h1 'Conversation' and is lost to <body> when the loaded h1 replaces it (finding UX-002), and aria-invalid is applied to 409/429 global errors without linking the alert via aria-describedby (finding UX-004); three consecutive sends also produced no live-region mutation after the first identical 'Message sent.' text, so repeats are not re-announced (finding UX-006)."
+    },
+    {
+      "id": "console",
+      "status": "pass",
+      "evidence": "No application console errors and no page errors in any of the 28 runs. The only console entries were 8 expected 'Failed to load resource ... status 400/409/404/429' messages produced by the deliberately stubbed error responses; they were classified separately and no unexpected message, React warning or uncaught exception occurred. The candidate frontend was built fresh from the reviewed commit and served with vite preview; API responses were route-stubbed in Playwright, and the candidate code/tests/specs were not modified."
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/inquiries-empty-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Empty inquiry list as buyer",
+      "observation": "Buyer toggle is selected (aria-pressed), the empty-state card shows the inbox icon, 'No conversations yet.', role-specific guidance and a 'Browse the catalog' action; the page fits 1280x800 with footer visible and no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/inquiries-empty-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Empty inquiry list at 360x800",
+      "observation": "Single-column empty-state card fits the 360px viewport with 16px gutters; header collapses to brand, theme, account and menu; footer stacks; no horizontal scrolling."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/inquiries-list-buyer-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Populated buyer list",
+      "observation": "Three buyer threads show listing title, 'Seller: name - city', last-activity timestamp, text+colour Open/Closed badges and 'Open conversation' links in bordered cards; hierarchy and spacing are consistent."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/inquiries-list-buyer-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Populated buyer list at 360x800",
+      "observation": "Cards stack, badges wrap below metadata, 'Messages are private.' and 'Open conversation' remain on one reachable row; no clipped text or horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/inquiries-list-seller-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Populated seller list",
+      "observation": "Seller toggle is selected and only the seller's two threads appear, labelled 'Buyer: Buyer One - Berlin' and 'Buyer: Tom R. - Koeln', each with last activity and an Open badge."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/inquiries-list-seller-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Populated seller list at 360x800",
+      "observation": "Seller list stacks cleanly with both threads visible and tappable; header exposes the Sell action only for the seller role; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-history-buyer-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Open thread with history as buyer",
+      "observation": "Two-column thread: Messages card with four chronological bubbles, each showing sender display name and time; own messages right-aligned with teal border; People lists Buyer One/Berlin and Jane D./Hamburg; composer shows label, help, 0/2000 counter and disabled Send."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-history-buyer-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Open thread with history at 360x800 (full page)",
+      "observation": "Messages, composer and People stack in DOM order and the four-message history is present; in this full-page capture the sticky composer is rendered at its pinned viewport position, so the 360x800 viewport image is used to judge the real screen."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-history-buyer-mobile-viewport.png",
+      "viewport": "mobile",
+      "scenario": "Open thread with history at 360x800 (actual viewport)",
+      "observation": "The real 360x800 screen shows the header, thread title, messages card and the fixed composer with label, help, counter and Send at the bottom; the composer respects the safe area and the message list scrolls above it with no horizontal clipping."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-history-seller-close-action-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Seller close action visible",
+      "observation": "Seller view adds a 'Close conversation' section with the consequence copy 'Closing makes the conversation read-only for both of you.' and a 44px secondary button in the aside; no dialog is presented before activation."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-history-seller-close-action-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Seller close action at 360x800",
+      "observation": "The close section appears below People with the same consequence copy and a full-width-reachable 44px button; the composer remains fixed above the safe area; no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-success-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Successful send",
+      "observation": "The new message 'Saturday at 15:00 would suit me.' is appended as the fifth bubble, the polite 'Message sent.' status appears above the history, the draft is cleared to 0/2000, the textarea has a visible focus ring and Send is disabled."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-success-mobile-viewport.png",
+      "viewport": "mobile",
+      "scenario": "Successful send at 360x800",
+      "observation": "The actual viewport shows 'Message sent.', the focused composer with teal ring and the cleared 0/2000 counter; the appended fifth message is confirmed in the accompanying full-page capture."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-invalid-400-desktop.png",
+      "viewport": "desktop",
+      "scenario": "400 invalid message with preserved draft and focused alert",
+      "observation": "The alert titled 'Message not sent' shows the mapped plain-text copy plus correlation id; the draft '<script>alert(1)</script>' is preserved at 25/2000 with a red invalid border; the ErrorSummary container is the active element (tabIndex -1)."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-invalid-400-mobile-viewport.png",
+      "viewport": "mobile",
+      "scenario": "400 invalid message at 360x800",
+      "observation": "Header, thread title, draft, counter and the full error alert are visible in the fixed composer at 360x800; no horizontal overflow and no loss of the typed message."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-conflict-409-desktop.png",
+      "viewport": "desktop",
+      "scenario": "409 closed thread read-only",
+      "observation": "The 409 response shows the mapped 'This conversation is closed. You can still read it.', the thread becomes Closed with the info alert, the composer is disabled with the 35/2000 draft still readable, and Send/Close are removed; the alert is focused."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-conflict-409-mobile-viewport.png",
+      "viewport": "mobile",
+      "scenario": "409 closed thread at 360x800",
+      "observation": "Closed badge, 'Conversation closed' explanation, disabled preserved draft and the 409 alert are all visible at 360x800; the composer is read-only and no overflow occurs."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-closed-readonly-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Thread loaded as closed - read-only",
+      "observation": "The closed thread keeps the full four-message history readable, shows the 'This conversation is closed. You can still read it.' explanation, a disabled empty composer and no Send or Close action."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-closed-readonly-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Closed thread at 360x800",
+      "observation": "Closed badge and explanation appear above the message card, the composer is visibly disabled and there is no Send/Close action; the full-page layout has no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-not-participant-404-desktop.png",
+      "viewport": "desktop",
+      "scenario": "404 not-participant direct link",
+      "observation": "A signed-in stranger opening the thread id sees the shared 'Page not found' state with 'This page or listing is not available.'; no listing title, message body, participant name or closed state is rendered."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/thread-not-participant-404-mobile.png",
+      "viewport": "mobile",
+      "scenario": "404 not-participant at 360x800",
+      "observation": "The 360 NotFound page shows the same safe copy and home/catalog links with no thread data and no overflow."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-rate-limited-429-desktop.png",
+      "viewport": "desktop",
+      "scenario": "429 rate limit",
+      "observation": "The 429 alert shows the mapped 'Too many requests. Try again shortly.' with correlation id and preserves the 28/2000 draft; the alert is focused, but Send is still enabled and the Retry-After delay is not shown (UX-001)."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-rate-limited-429-mobile-viewport.png",
+      "viewport": "mobile",
+      "scenario": "429 rate limit at 360x800",
+      "observation": "Draft and 429 alert are fully visible at 360x800; the composer keeps the typed text and Send remains enabled, matching the desktop observation."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/seller-close-after-confirmation-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Seller close result",
+      "observation": "After the seller activates Close conversation the page shows the Closed badge, the polite 'Conversation closed.' announcement, the read-only explanation, a disabled composer and no Close/Send actions; the history is intact."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/seller-close-after-confirmation-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Seller close result at 360x800",
+      "observation": "The 360 closed state shows the explanation and announcement above the read-only composer and People section; the close action is gone and no overflow is present."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/listing-ask-seller-anonymous-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail Ask-the-seller entry as anonymous",
+      "observation": "The Seller panel shows 'Sign in to ask the seller' linking to /login?returnTo=%2Flistings%2Flisting-1; there is no Ask the seller button for anonymous visitors and no seller email or phone."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/listing-ask-seller-anonymous-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Listing detail Ask-the-seller entry as anonymous at 360x800",
+      "observation": "The sign-in link is visible and reachable in the stacked 360 layout, alongside the existing sign-in-to-bid notice; no overflow or truncation."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/listing-ask-seller-signed-in-desktop.png",
+      "viewport": "desktop",
+      "scenario": "Listing detail Ask-the-seller entry as signed-in buyer",
+      "observation": "A signed-in buyer sees the 44px 'Ask the seller' primary button; the seller enabled sharing so email/phone appear on the listing detail (AC-106); activating the button opened the thread, whose body contained no email/phone."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/listing-ask-seller-signed-in-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Listing detail Ask-the-seller entry as signed-in buyer at 360x800",
+      "observation": "The stacked listing shows the shared contact details and a reachable 44px Ask the seller button; no horizontal overflow, and the thread it opens omits the contact details."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-success-mobile.png",
+      "viewport": "mobile",
+      "scenario": "Successful send at 360x800 (full page)",
+      "observation": "The composite 360 capture confirms the appended fifth bubble 'Saturday at 15:00 would suit me.' together with the 'Message sent.' status and the cleared composer; the fixed composer is shown at its pinned viewport position in this capture."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-invalid-400-mobile.png",
+      "viewport": "mobile",
+      "scenario": "400 invalid message at 360x800 (full page)",
+      "observation": "The composite 360 capture shows the preserved '<script>alert(1)</script>' draft at 25/2000 and the complete 'Message not sent' alert in addition to the actual viewport evidence."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-conflict-409-mobile.png",
+      "viewport": "mobile",
+      "scenario": "409 closed thread at 360x800 (full page)",
+      "observation": "The composite 360 capture shows the Closed explanation, the disabled 35/2000 draft and the 409 alert together with the read-only message history."
+    },
+    {
+      "path": "development/reports/FEAT-009/native-attempt-0001/ux-screenshots/send-rate-limited-429-mobile.png",
+      "viewport": "mobile",
+      "scenario": "429 rate limit at 360x800 (full page)",
+      "observation": "The composite 360 capture confirms the preserved 'Is the tripod also included?' draft at 28/2000 and the 429 alert; Send remains enabled and no retry delay is shown."
+    }
+  ],
+  "findings": [
+    {
+      "id": "UX-001",
+      "severity": "minor",
+      "location": "frontend/src/features/inquiries/MessageComposer.tsx error rendering; frontend/src/lib/errors.ts MARKETPLACE_RATE_LIMITED",
+      "evidence": "A stubbed 429 response with Retry-After: 30 produced the alert text 'Too many requests. Try again shortly.' and the Send button stayed enabled with no visible delay; ApiError.retryAfterSeconds is parsed in apiClient but unused by the composer.",
+      "impact": "The user is not told when retrying is safe and can immediately trigger further 429 responses, contrary to error-handling.md section 3 and interaction-patterns.md section 6.",
+      "remediation": "Render the delay from ApiError.retryAfterSeconds (for example 'Too many requests. Try again in 30 seconds.') and disable Send until it expires while preserving the draft; keep manual retry only after the delay."
+    },
+    {
+      "id": "UX-002",
+      "severity": "minor",
+      "location": "frontend/src/features/inquiries/InquiryThreadPage.tsx conditional h1 branches (loading/loaded/error) with frontend/src/lib/focus.ts",
+      "evidence": "Client-side navigation from the list focused the loading h1 'Conversation' (activeElement H1) and, after the thread response replaced that heading with 'Vintage camera', activeElement became BODY; document.title and the route announcer remained 'Conversation'.",
+      "impact": "Keyboard and screen-reader users lose the focused heading after opening a thread, so the next Tab starts from the top instead of the page heading; accessibility.md section 2 requires route changes to move focus to the h1 or main landmark.",
+      "remediation": "Render a single stable h1 across loading and loaded states (update only its text) or re-focus the heading after data resolves, and update the document title/announcement with the loaded listing title."
+    },
+    {
+      "id": "UX-003",
+      "severity": "suggestion",
+      "location": "frontend/src/features/inquiries/InquiryThreadPage.tsx close section",
+      "evidence": "A single activation of 'Close conversation' posts to /inquiries/{id}/close immediately with no dialog; the screenshots show the close section before and the read-only state after.",
+      "impact": "The irreversible close action, which affects both participants, can be triggered accidentally on mouse or touch; no recovery/reopen action exists.",
+      "remediation": "Add an explicit confirmation step (for example a labelled ConfirmDialog naming the listing and stating that the conversation becomes read-only) while keeping the inline consequence copy."
+    },
+    {
+      "id": "UX-004",
+      "severity": "suggestion",
+      "location": "frontend/src/features/inquiries/MessageComposer.tsx textarea aria-invalid",
+      "evidence": "aria-invalid is set for every send failure, including 409 MARKETPLACE_THREAD_CLOSED and 429 MARKETPLACE_RATE_LIMITED where the message content is not invalid; the ErrorSummary alert is not referenced from the textarea via aria-describedby.",
+      "impact": "Assistive technology may announce the composer as invalid without an associated explanation and blur the distinction between field validation and global errors.",
+      "remediation": "Set aria-invalid only for MARKETPLACE_INVALID_MESSAGE/field violations and either associate the alert with the composer via aria-describedby for global errors or keep global errors outside the field semantics."
+    },
+    {
+      "id": "UX-005",
+      "severity": "suggestion",
+      "location": "frontend/src/lib/errors.ts MARKETPLACE_INVALID_MESSAGE copy",
+      "evidence": "The 400 alert reads 'Comments and messages must be plain text within the allowed length.' while error-handling.md section 2 specifies 'Messages must be 1-2000 characters of plain text.' for the message field; the 1-2000 limit is only in the help text.",
+      "impact": "The mapped copy is safe but less specific than the approved table, so users must read the help text to learn the accepted length.",
+      "remediation": "Use the message-specific approved copy in the thread composer (or split the shared code mapping per context) while keeping the same safe mapping behaviour."
+    },
+    {
+      "id": "UX-006",
+      "severity": "minor",
+      "location": "frontend/src/features/inquiries/InquiryThreadPage.tsx announcement state rendered as role=status aria-live=polite",
+      "evidence": "Three consecutive successful sends appended messages 2, 3 and 4 and returned focus to the composer, but a MutationObserver on the existing 'Message sent.' live-region paragraph recorded 0 mutations after the second and third sends because the announcement string stayed identical.",
+      "impact": "Screen readers announce the first successful send but not later ones, so a blind user gets no polite confirmation that the second and subsequent messages were sent, contrary to accessibility.md section 8 and the AC-108 announcement intent.",
+      "remediation": "Force a live-region change for every success (for example clear the announcement before setting 'Message sent.', or include a short changing value such as a counter/timestamp), or announce the newly appended message item."
+    }
+  ]
+}
