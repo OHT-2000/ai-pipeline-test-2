@@ -6,6 +6,7 @@ import com.marketplace.identity.domain.Account;
 import com.marketplace.identity.domain.AccountStatus;
 import com.marketplace.identity.domain.IdentityRepository;
 import com.marketplace.platform.domain.ClockPort;
+import com.marketplace.platform.infrastructure.web.IdempotencyFilter;
 import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
 import jakarta.servlet.FilterChain;
@@ -93,6 +94,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList();
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, authorities));
+        request.setAttribute(IdempotencyFilter.ACTOR_ATTRIBUTE, user.id());
         chain.doFilter(request, response);
     }
 }

@@ -14,6 +14,7 @@ import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
 import { SellPage } from '../features/seller/SellPage';
 import { AccountPage } from '../features/account/AccountPage';
 import { OrdersPage } from '../features/orders/OrdersPage';
+import { OrderDetailPage } from '../features/orders/OrderDetailPage';
 import { InquiriesPage } from '../features/inquiries/InquiriesPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
 import { AdminOverviewPage } from '../features/admin-overview/AdminOverviewPage';
@@ -105,10 +106,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'orders/:id',
               element: (
                 <RequireAuth>
-                  {placeholder(
-                    'Order',
-                    'Order details arrive with the orders feature. This page is a shell placeholder.',
-                  )}
+                  <OrderDetailPage />
                 </RequireAuth>
               ),
             },

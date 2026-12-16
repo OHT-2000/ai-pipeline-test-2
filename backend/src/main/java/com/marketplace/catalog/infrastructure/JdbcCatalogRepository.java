@@ -31,7 +31,9 @@ public class JdbcCatalogRepository implements CatalogRepository {
             a.ends_at, a.status AS auction_status, a.bid_count,
             COALESCE(a.start_price_minor, l.price_minor) AS current_price_minor,
             (SELECT i.media_id FROM listing_image i WHERE i.listing_id = l.id
-             ORDER BY i.is_primary DESC, i.position, i.id LIMIT 1) AS primary_media_id
+             ORDER BY i.is_primary DESC, i.position, i.id LIMIT 1) AS primary_media_id,
+            (SELECT avg(r.stars) FROM order_rating r WHERE r.listing_id = l.id) AS rating_average,
+            (SELECT count(*) FROM order_rating r WHERE r.listing_id = l.id) AS rating_count
             """;
 
     private static final String FROM = """
@@ -168,7 +170,13 @@ public class JdbcCatalogRepository implements CatalogRepository {
                 rs.getString("seller_display_name"), rs.getString("seller_city"),
                 rs.getString("seller_email"), rs.getString("seller_phone"),
                 rs.getBoolean("contact_sharing_enabled"), rs.getObject("category_id", UUID.class),
-                rs.getString("category_slug"), rs.getString("category_name"));
+                rs.getString("category_slug"), rs.getString("category_name"), ratingAverage(rs),
+                rs.getInt("rating_count"));
+    }
+
+    private static Double ratingAverage(ResultSet rs) throws SQLException {
+        var value = rs.getBigDecimal("rating_average");
+        return value == null ? null : value.doubleValue();
     }
 
     private static Money money(Long amount) {

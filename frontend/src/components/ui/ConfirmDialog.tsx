@@ -11,6 +11,7 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   busy?: boolean;
   destructive?: boolean;
+  preventOutsideClose?: boolean;
   children?: ReactNode;
 }
 
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   onConfirm,
   busy = false,
   destructive = false,
+  preventOutsideClose = false,
   children,
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -43,6 +45,7 @@ export function ConfirmDialog({
           </Button>
         </>
       }
+      preventOutsideClose={preventOutsideClose}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
         cancelRef.current?.focus();

@@ -1,0 +1,13 @@
+{
+  "feature_id": "FEAT-008",
+  "role": "coding-agent",
+  "status": "implemented",
+  "summary": "Orders, simulated payment, double-entry ledger, order visibility, lifecycle jobs and one-per-order ratings with catalog aggregates and responsive frontend.",
+  "files": [
+    "backend/src/main/resources/db/migration/V006__orders_payments_ratings.sql",
+    "backend/src/main/java/com/marketplace/trading/",
+    "frontend/src/features/orders/",
+    "frontend/e2e/orders.spec.ts"
+  ],
+  "checks": "development/reports/FEAT-008/native-attempt-0001/checks.md"
+}

@@ -1,0 +1,17 @@
+{
+  "feature_id": "FEAT-008",
+  "role": "coding-agent",
+  "status": "implemented",
+  "summary": "Review-fix pass for FEAT-008: atomic pay transition before payment/ledger writes, listing sale race handling, SOLD-only restore, endpoint-scoped idempotency replay, suspended-account contact gating, expired-payment error code, independent catalog commentCount, safe terminal payment UI, focusable failure alerts, complete toggle semantics, disabled rating submit, destructive-dialog protection, page-title sizing and visible rating copy.",
+  "files": [
+    "backend/src/main/java/com/marketplace/trading/",
+    "backend/src/main/java/com/marketplace/platform/",
+    "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java",
+    "backend/src/test/java/com/marketplace/trading/Feature008IntegrationTest.java",
+    "frontend/src/features/orders/",
+    "frontend/src/features/catalog/ListingCard.tsx",
+    "frontend/src/features/listings/ListingDetailPage.tsx",
+    "frontend/src/components/ui/"
+  ],
+  "checks": "development/reports/FEAT-008/native-attempt-0002/checks.md"
+}

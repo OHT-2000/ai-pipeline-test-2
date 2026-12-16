@@ -28,7 +28,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -48,7 +47,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  */
 @Component
 @ConditionalOnProperty(prefix = "marketplace.idempotency", name = "enabled", havingValue = "true")
-@Order(Ordered.HIGHEST_PRECEDENCE + 20)
+@Order(-90)
 public class IdempotencyFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "Idempotency-Key";
@@ -107,7 +106,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         if (!store.reserve(actor, key, endpoint, requestHash)) {
             Optional<StoredResponse> existing = store.find(actor, key);
             if (existing.isPresent()) {
-                replay(request, response, existing.get(), requestHash);
+                replay(request, response, existing.get(), endpoint, requestHash);
             } else {
                 writeProblem(request, response, DomainError.of(ErrorCode.MARKETPLACE_IDEMPOTENCY_CONFLICT,
                         "A request with this Idempotency-Key is already in progress"));
@@ -120,7 +119,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             chain.doFilter(cached, wrapper);
             if (wrapper.getStatus() < 500) {
                 String body = new String(wrapper.getContentAsByteArray(), StandardCharsets.UTF_8);
-                store.complete(actor, key, new StoredResponse(requestHash, wrapper.getStatus(), body));
+                store.complete(actor, key, new StoredResponse(endpoint, requestHash, wrapper.getStatus(), body));
             } else {
                 store.release(actor, key);
             }
@@ -132,7 +131,12 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     }
 
     private void replay(HttpServletRequest request, HttpServletResponse response, StoredResponse stored,
-            String requestHash) throws IOException {
+            String endpoint, String requestHash) throws IOException {
+        if (stored.endpoint() != null && !stored.endpoint().equals(endpoint)) {
+            writeProblem(request, response, DomainError.of(ErrorCode.MARKETPLACE_IDEMPOTENCY_CONFLICT,
+                    "The same Idempotency-Key was used for a different request"));
+            return;
+        }
         if (!stored.requestHash().equals(requestHash)) {
             writeProblem(request, response, DomainError.of(ErrorCode.MARKETPLACE_IDEMPOTENCY_CONFLICT,
                     "The same Idempotency-Key was used with a different request body"));

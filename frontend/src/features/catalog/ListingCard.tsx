@@ -85,10 +85,18 @@ export function ListingCard({ card }: { card: CatalogCard }) {
             ) : null}
           </div>
           {card.rating ? (
-            <p className="text-sm text-text-muted">
-              ★ {card.rating.average.toFixed(1)} ({card.rating.count})
+            <p
+              className="text-sm text-text-muted"
+              aria-label={`Rated ${card.rating.average.toFixed(1)} out of 5 from ${card.rating.count} ${
+                card.rating.count === 1 ? 'rating' : 'ratings'
+              }`}
+            >
+              <span aria-hidden="true">★</span> {card.rating.average.toFixed(1)} out of 5 (
+              {card.rating.count} {card.rating.count === 1 ? 'rating' : 'ratings'})
             </p>
-          ) : null}
+          ) : (
+            <p className="text-sm text-text-muted">No ratings yet</p>
+          )}
         </div>
       </div>
     </article>
