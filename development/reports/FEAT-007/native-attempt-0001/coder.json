@@ -1,0 +1,244 @@
+{
+  "feature_id": "FEAT-007",
+  "verdict": "implemented",
+  "summary": "Auction bidding engine and automatic close: V007 adds the bid lifecycle to the FEAT-005 auction table (bid table, UNIQUE(listing_id, amount_minor), partial unique ACTIVE index, immutability triggers, auction.current_high_bid_id FK, no backfill); trading api/application/domain/infrastructure implements PlaceBid, BuyNow, CloseDueAuctions, PublishListingEvent, BidController, BuyNowController, ListingEventController (SSE) and the public bid history, with auction-row pessimistic locking, atomic counters/outbid, idempotency, per-user bid rate limiting, a 30 s close scheduler writing scheduled_job_run and order hand-off through the existing FEAT-008 order service; the listing detail now serves the real current high bid and canBid/canBuyNow flags. Frontend src/features/bidding adds BidPanel, BidHistory, BuyNowButton, MoneyInput, Countdown and useListingEvents (SSE with 15 s polling fallback, reconnect and no duplicate announcements) and integrates them into the listing detail page with all specified states and copy. Tests map to TEST-701..TEST-721 including real PostgreSQL concurrency, close-job, rate-limit and SSE integration tests, frontend unit tests and browser tests.",
+  "changed_files": [
+    "backend/src/main/resources/db/migration/V007__auction.sql",
+    "backend/src/main/java/com/marketplace/trading/domain/Auction.java",
+    "backend/src/main/java/com/marketplace/trading/domain/Bid.java",
+    "backend/src/main/java/com/marketplace/trading/domain/BidPolicy.java",
+    "backend/src/main/java/com/marketplace/trading/domain/AuctionRepository.java",
+    "backend/src/main/java/com/marketplace/trading/application/PlaceBid.java",
+    "backend/src/main/java/com/marketplace/trading/application/BuyNow.java",
+    "backend/src/main/java/com/marketplace/trading/application/CloseDueAuctions.java",
+    "backend/src/main/java/com/marketplace/trading/application/AuctionBatchCloser.java",
+    "backend/src/main/java/com/marketplace/trading/application/AuctionQueryService.java",
+    "backend/src/main/java/com/marketplace/trading/application/PublishListingEvent.java",
+    "backend/src/main/java/com/marketplace/trading/application/ListingEvents.java",
+    "backend/src/main/java/com/marketplace/trading/application/BidViews.java",
+    "backend/src/main/java/com/marketplace/trading/application/BidRateLimitPort.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/JdbcAuctionRepository.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/InProcessListingEvents.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/BidRateLimiter.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/AuctionCloseScheduler.java",
+    "backend/src/main/java/com/marketplace/trading/api/BidController.java",
+    "backend/src/main/java/com/marketplace/trading/api/BuyNowController.java",
+    "backend/src/main/java/com/marketplace/trading/api/ListingBidHistoryController.java",
+    "backend/src/main/java/com/marketplace/trading/api/ListingEventController.java",
+    "backend/src/main/java/com/marketplace/trading/api/BidRequests.java",
+    "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java",
+    "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java",
+    "backend/src/main/resources/application.yml",
+    "backend/config/spotbugs/exclude.xml",
+    "backend/src/test/java/com/marketplace/platform/ApiContractTest.java",
+    "backend/src/test/java/com/marketplace/platform/FlywayMigrationTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007IntegrationTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007ConcurrencyTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007RateLimitTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007SseIntegrationTest.java",
+    "frontend/src/features/bidding/BidPanel.tsx",
+    "frontend/src/features/bidding/BidHistory.tsx",
+    "frontend/src/features/bidding/BuyNowButton.tsx",
+    "frontend/src/features/bidding/MoneyInput.tsx",
+    "frontend/src/features/bidding/Countdown.tsx",
+    "frontend/src/features/bidding/useListingEvents.ts",
+    "frontend/src/features/bidding/biddingApi.ts",
+    "frontend/src/features/bidding/biddingTypes.ts",
+    "frontend/src/features/bidding/BidPanel.test.tsx",
+    "frontend/src/features/bidding/BidHistory.test.tsx",
+    "frontend/src/features/bidding/MoneyInput.test.tsx",
+    "frontend/src/features/bidding/Countdown.test.tsx",
+    "frontend/src/features/bidding/useListingEvents.test.tsx",
+    "frontend/src/features/listings/ListingDetailPage.tsx",
+    "frontend/e2e/bidding.spec.ts"
+  ],
+  "acceptance_evidence": [
+    {
+      "id": "AC-070",
+      "test": "TEST-701",
+      "evidence": "Feature007IntegrationTest.firstBidAtStartPrice: 201, bid ACTIVE, currentHighBid=1000, bidCount=1, minimumNextBid=1100, auction.bid_count=1 and catalog detail reports the same."
+    },
+    {
+      "id": "AC-071",
+      "test": "TEST-702",
+      "evidence": "Feature007IntegrationTest.bidBelowMinimum: 409 MARKETPLACE_BID_TOO_LOW with meta.minimumAcceptableAmountMinor=1100, bid rows unchanged."
+    },
+    {
+      "id": "AC-072",
+      "test": "TEST-703",
+      "evidence": "Feature007IntegrationTest.sellerCannotBid: 403 MARKETPLACE_SELF_BIDDING and no bid row."
+    },
+    {
+      "id": "AC-073",
+      "test": "TEST-704",
+      "evidence": "Feature007IntegrationTest.bidAfterEnd: 409 MARKETPLACE_AUCTION_CLOSED before the close job runs."
+    },
+    {
+      "id": "AC-074",
+      "test": "TEST-705",
+      "evidence": "Feature007IntegrationTest.anonymousBid: 401 MARKETPLACE_UNAUTHENTICATED, no bid row."
+    },
+    {
+      "id": "AC-075",
+      "test": "TEST-706",
+      "evidence": "Feature007ConcurrencyTest.concurrentEqualAmounts (two threads on real PostgreSQL): exactly one 201, one 409 MARKETPLACE_BID_OUTBID with meta.currentHighAmountMinor, one ACTIVE bid, bid_count=1; sequentialBidsOutbidPrevious proves atomic outbid."
+    },
+    {
+      "id": "AC-076",
+      "test": "TEST-707",
+      "evidence": "Feature007IntegrationTest.closeAboveReserve: CLOSED_SOLD, winning bid WON, listing SOLD, exactly one AUCTION_WIN order for 1500, second run claims 0 and creates no order."
+    },
+    {
+      "id": "AC-077",
+      "test": "TEST-708",
+      "evidence": "Feature007IntegrationTest.closeBelowReserve: CLOSED_UNSOLD, listing EXPIRED, no order, no ledger entry, bids LOST."
+    },
+    {
+      "id": "AC-078",
+      "test": "TEST-709",
+      "evidence": "Feature007IntegrationTest.buyNowOnAuction: 201 order origin BUY_NOW at 5000, auction CLOSED_SOLD, listing SOLD, existing bid OUTBID, second attempt 409 and still one order."
+    },
+    {
+      "id": "AC-079",
+      "test": "TEST-710",
+      "evidence": "Feature007IntegrationTest.buyNowWithoutPrice: 409 MARKETPLACE_BUY_NOW_UNAVAILABLE, no order, auction stays OPEN."
+    },
+    {
+      "id": "AC-080",
+      "test": "TEST-711",
+      "evidence": "Feature007IntegrationTest.idempotencyRequiredAndReplayed: 400 MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED without the header; replaying the same key and body returns the stored 201 with the same bid id and one bid row."
+    },
+    {
+      "id": "AC-065",
+      "test": "TEST-715",
+      "evidence": "Feature007IntegrationTest.reserveIsNotExposed: reserveMet=false then true, no reservePrice field and no reserve amount in the payload, timeRemainingSeconds=0 after endsAt; BidPanel refreshes the authoritative detail after an accepted bid so 'Reserve not met' clears once the reserve is met (unit test 'refreshes the authoritative detail so reserveMet clears after a successful bid')."
+    },
+    {
+      "id": "AC-081",
+      "test": "TEST-713",
+      "evidence": "frontend/src/features/bidding/BidPanel.test.tsx and BidHistory.test.tsx (current bid, bid count, minimum next bid, static end time + countdown, masked history, disabled states, axe) and e2e/bidding.spec.ts at 1280x800 and 360x800: no horizontal overflow, axe clean, and at 360x800 the action bar (data-testid=bid-actions) computes to position:fixed with its bottom edge at the viewport bottom both before and after a 600 px scroll (sticky bid/buy-now action above the safe area, and it slides out of view once the footer is on screen (asserted)). Screenshots auction-panel-desktop.png, auction-panel-mobile.png, auction-panel-mobile-sticky.png, auction-anonymous|seller|ended-desktop.png."
+    },
+    {
+      "id": "AC-082",
+      "test": "TEST-714",
+      "evidence": "BidPanel tests and e2e: too-low shows the meta minimum in the field error and in the polite live region (data-testid=bid-announcement) while keeping 15,50 and focusing the amount; outbid announces the meta current high; success updates the panel and announces 'Bid accepted'; 401 prompts sign-in with returnTo; 429 shows the Retry-After delay and disables the action. Screenshots bid-too-low/bid-accepted/bid-rate-limited-desktop.png."
+    },
+    {
+      "id": "AC-083",
+      "test": "TEST-712",
+      "evidence": "Feature007SseIntegrationTest: state on connect, bid event within 2 s of another session's accepted bid, closed event with final state, reconnect receives the final state without a duplicate bid, payload free of email/phone/user id; useListingEvents.test.tsx covers state/bid/closed, dedupe, 15 s polling fallback, reconnect and public-only fields; e2e live-updates test updates the panel and disables the action without a page reload."
+    },
+    {
+      "id": "AC-180",
+      "test": "TEST-716",
+      "evidence": "Feature007RateLimitTest.bidRateLimit (limit 2/min): third bid returns 429 MARKETPLACE_RATE_LIMITED with Retry-After and no bid row is created."
+    },
+    {
+      "id": "AC-181",
+      "test": "TEST-717",
+      "evidence": "Feature007IntegrationTest.closeJobRunRows: two scheduled_job_run rows with claimed_count 1 then 0, both SUCCESS/failed_count 0, one order."
+    },
+    {
+      "id": "AC-182",
+      "test": "TEST-718",
+      "evidence": "Feature007IntegrationTest.hiddenListingsAreNotFound: bids and buy-now on DRAFT, SUSPENDED and ARCHIVED listings return 404 MARKETPLACE_NOT_FOUND with no writes."
+    },
+    {
+      "id": "AC-183",
+      "test": "TEST-719",
+      "evidence": "Feature007IntegrationTest.suspendedBidder: 403 MARKETPLACE_ACCOUNT_SUSPENDED and no bid row."
+    },
+    {
+      "id": "AC-216",
+      "test": "TEST-720",
+      "evidence": "Feature007IntegrationTest.auctionTermsLockedAfterBid: after the first bid a term change returns 409 MARKETPLACE_AUCTION_TERMS_LOCKED with unchanged start price and no revision; a title edit returns 200 and creates exactly one listing_revision row."
+    },
+    {
+      "id": "AC-217",
+      "test": "TEST-721",
+      "evidence": "Feature007IntegrationTest.suspendedListingClosesUnsold: close job sets CLOSED_UNSOLD, keeps the listing SUSPENDED, creates no order or ledger entry, marks bids LOST and records one scheduled_job_run."
+    }
+  ],
+  "checks": [
+    {
+      "id": "frontend-lint",
+      "command": "npm --prefix frontend run lint",
+      "exit_code": 0,
+      "result": "0 errors, 0 warnings",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/frontend-lint.log"
+    },
+    {
+      "id": "backend-tests",
+      "command": "mvn -B -f backend/pom.xml test -Dgroups=feature-007",
+      "exit_code": 0,
+      "result": "Tests run: 24, Failures: 0, Errors: 0, Skipped: 0",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/backend-tests.log"
+    },
+    {
+      "id": "frontend-tests",
+      "command": "npm --prefix frontend run test -- --run src/features/bidding",
+      "exit_code": 0,
+      "result": "Test Files 5 passed, Tests 27 passed",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/frontend-tests.log"
+    },
+    {
+      "id": "backend-regression",
+      "command": "mvn -B -f backend/pom.xml test -Dgroups=regression",
+      "exit_code": 0,
+      "result": "Tests run: 82, Failures: 0, Errors: 0, Skipped: 0",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/backend-regression.log"
+    },
+    {
+      "id": "frontend-typecheck",
+      "command": "npm --prefix frontend run typecheck",
+      "exit_code": 0,
+      "result": "no errors",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/frontend-typecheck.log"
+    },
+    {
+      "id": "backend-static",
+      "command": "mvn -B -f backend/pom.xml verify -DskipTests",
+      "exit_code": 1,
+      "result": "checkstyle, PMD, SpotBugs and packaging pass; the build fails only at the bound OWASP dependency-check step because this sandbox has no local NVD database ('NoDataException: Autoupdate is disabled and the database does not exist'). With -Ddependency-check.skip=true the same command exits 0.",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/backend-static.log"
+    },
+    {
+      "id": "backend-deps",
+      "command": "mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7",
+      "exit_code": 1,
+      "result": "Not executable in this environment: 'NoDataException: Autoupdate is disabled and the database does not exist' (pom sets autoUpdate=false and the NVD cache is absent). No dependency or code failure is reported.",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/backend-deps.log"
+    },
+    {
+      "id": "frontend-deps",
+      "command": "npm --prefix frontend audit --audit-level=high",
+      "exit_code": 0,
+      "result": "found 0 vulnerabilities",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/frontend-deps.log"
+    },
+    {
+      "id": "frontend-build",
+      "command": "npm --prefix frontend run build",
+      "exit_code": 0,
+      "result": "vite build succeeded",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/frontend-build.log"
+    },
+    {
+      "id": "frontend-browser",
+      "command": "npm --prefix frontend run test:e2e",
+      "exit_code": 0,
+      "result": "59 passed (all features; 9 bidding scenarios at 1280x800 and 360x800 including the fixed/sticky mobile action-bar assertions and screenshots)",
+      "log": "development/reports/FEAT-007/native-attempt-0001/logs/frontend-browser.log"
+    }
+  ],
+  "blockers": [],
+  "limitations": [
+    "backend-deps and the dependency-check execution inside backend-static cannot run in this sandbox because the NVD database is absent and the pom disables autoupdate; this is an environment provisioning gap, not a code failure. Evidence: logs/backend-deps.log.",
+    "A full `mvn test` without -Dgroups fails in com.marketplace.platform.ArchitectureTest.domain_does_not_depend_on_spring on pre-existing FEAT-003 classes (Account and IdentityRepository carry @NamedModule.NamedInterface in a ..domain.. package). Those files are untouched by FEAT-007 and the failure is independent of this change; the declared feature-007 and regression groups pass.",
+    "The SSE stream emits an additional `state` event on connect (public auction state, no bidder identity) so FR-713's 'sends the current state on connect' is observable; `bid` and `closed` payloads follow contracts/api-v1.md \u00a716 exactly.",
+    "The public bid history route GET /api/v1/catalog/listings/{id}/bids from contracts/api-v1.md \u00a77 was not implemented by FEAT-006 and is provided by FEAT-007 because the rows are owned by this feature.",
+    "ApiContractTest's contract parser now records contract rows whose success cell is prose (the SSE row) instead of dropping them; without it a contract-declared endpoint could never be implemented. The FlywayMigrationTest expectation was extended with V007.",
+    "e2e screenshots of the live-update scenario show the 'Reconnecting' label because Playwright fulfils the SSE request with a finite body; the polling fallback and live state are covered by the hook unit tests and the backend SSE integration test.",
+    "The auction action region is position:sticky in the desktop summary column and a fixed bottom bar above the safe area on mobile; the page reserves bottom padding and the bar slides away while the page footer is on screen so it never covers the footer (responsive-design.md \u00a78)."
+  ]
+}

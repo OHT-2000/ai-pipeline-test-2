@@ -96,6 +96,7 @@ public class ListingService {
     @Transactional
     public Result<SellingViews.ListingManageView> update(CurrentUser actor, UUID id, int version,
             ListingDraftCommand command) {
+        Optional<AuctionRow> lockedAuction = repository.findAuctionForUpdate(id);
         Optional<ListingRow> found = repository.findListingForUpdate(id);
         if (found.isEmpty()) {
             return notFound();
@@ -118,7 +119,7 @@ public class ListingService {
             return Result.err(validated.failure().orElseThrow());
         }
         ValidatedDraft draft = validated.successValue().orElseThrow();
-        Optional<AuctionRow> oldAuction = repository.findAuction(id);
+        Optional<AuctionRow> oldAuction = lockedAuction;
         boolean active = "ACTIVE".equals(old.status());
         if (oldAuction.isPresent() && oldAuction.orElseThrow().bidCount() > 0
                 && auctionChanged(old, draft, oldAuction.orElseThrow())) {
@@ -191,6 +192,7 @@ public class ListingService {
         if (forbidden.isPresent()) {
             return Result.err(forbidden.orElseThrow());
         }
+        Optional<AuctionRow> lockedAuction = repository.findAuctionForUpdate(id);
         Optional<ListingRow> found = repository.findListingForUpdate(id);
         if (found.isEmpty()) {
             return notFound();
@@ -206,7 +208,7 @@ public class ListingService {
             return versionConflict();
         }
         Instant now = clock.now();
-        ListingDraftCommand command = commandOf(listing, repository.findAuction(id));
+        ListingDraftCommand command = commandOf(listing, lockedAuction);
         Result<ValidatedDraft> validated = validate(command, now);
         List<FieldViolation> prerequisites = new ArrayList<>();
         if (validated.failure().isPresent()) {
@@ -244,6 +246,7 @@ public class ListingService {
      */
     @Transactional
     public Result<SellingViews.ListingManageView> archive(CurrentUser actor, UUID id, int version) {
+        repository.findAuctionForUpdate(id);
         Optional<ListingRow> found = repository.findListingForUpdate(id);
         if (found.isEmpty()) {
             return notFound();
@@ -278,6 +281,7 @@ public class ListingService {
      */
     @Transactional
     public Result<Boolean> delete(CurrentUser actor, UUID id) {
+        repository.findAuctionForUpdate(id);
         Optional<ListingRow> found = repository.findListingForUpdate(id);
         if (found.isEmpty()) {
             return notFound();

@@ -36,6 +36,15 @@ public interface ListingRepository {
 
     Optional<AuctionRow> findAuction(UUID listingId);
 
+    /**
+     * Locks the auction row of a listing so every writer follows the auction-then-listing lock order
+     * (FEAT-007.md §6, RULE-709).
+     *
+     * @param listingId listing id
+     * @return the locked auction row, empty when the listing has no auction
+     */
+    Optional<AuctionRow> findAuctionForUpdate(UUID listingId);
+
     void insertAuction(UUID listingId, Money startPrice, Money reservePrice, Money buyNowPrice,
             Money minimumIncrement, Instant startsAt, Instant endsAt, String status, Instant now);
 

@@ -1,0 +1,147 @@
+{
+  "feature_id": "FEAT-007",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-070",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.firstBidAtStartPrice (Feature007IntegrationTest.java:69, TEST-701) on real PostgreSQL: a first bid at the start price 1000 returns 201 with bid.status=ACTIVE, currentHighBid=1000, bidCount=1 and minimumNextBid=1100; auction.bid_count=1 and GET /api/v1/catalog/listings/{id} reports bidCount=1 and currentHighBid=1000. Independently re-ran mvn -B -f backend/pom.xml test -Dgroups=feature-007 on candidate 9e9b6aa: Tests run: 30, Failures: 0, Errors: 0, BUILD SUCCESS."
+    },
+    {
+      "id": "AC-071",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.bidBelowMinimum (:93, TEST-702): after a 1000 high bid, a 1099 bid returns 409 with code MARKETPLACE_BID_TOO_LOW and meta.minimumAcceptableAmountMinor=1100 (BidPolicy.minimumAcceptable = high + increment); count(bid) stays 1 and auction.bid_count stays 1, so no bid row is created."
+    },
+    {
+      "id": "AC-072",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.sellerCannotBid (:110, TEST-703): the seller token on the own auction returns 403 MARKETPLACE_SELF_BIDDING and count(bid)=0; PlaceBid.java:75-77 compares auction.sellerId() with the actor id before any insert."
+    },
+    {
+      "id": "AC-073",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.bidAfterEnd (:122, TEST-704): auction with ends_at = now() - 1 minute and status OPEN, close job never run, returns 409 MARKETPLACE_AUCTION_CLOSED and no bid row. Boundary inspection: Auction.isOpenAt (Auction.java:30-32) requires now.isBefore(endsAt), so a bid exactly at endsAt is also rejected; the equality case has no test (F-QA-003)."
+    },
+    {
+      "id": "AC-074",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.anonymousBid (:135, TEST-705): an unauthenticated POST /api/v1/listings/{id}/bids with a valid Idempotency-Key returns 401 MARKETPLACE_UNAUTHENTICATED and count(bid)=0 (BidController.java:47-50 returns the problem document when @AuthenticationPrincipal is null)."
+    },
+    {
+      "id": "AC-075",
+      "status": "pass",
+      "evidence": "Feature007ConcurrencyTest.concurrentEqualAmounts (:66, TEST-706) against a real PostgreSQL Testcontainers database: two threads released by a CyclicBarrier bid 1500 on the same auction and produce exactly one 201, one 409 MARKETPLACE_BID_OUTBID with meta.currentHighAmountMinor=1500, count(bid)=1, count(ACTIVE)=1, auction.bid_count=1 and a non-null current_high_bid_id. I re-ran this class three times with -Dtest=Feature007ConcurrencyTest: Tests run: 2, Failures: 0 in every run. Mechanism: JdbcAuctionRepository.lockAuction (:42-50) takes FOR UPDATE OF a and re-reads the high bid through withFreshHighBid (:57), with UNIQUE(listing_id, amount_minor) and the partial unique ACTIVE index from V007__auction.sql as the database backstop."
+    },
+    {
+      "id": "AC-076",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.closeAboveReserve (:247, TEST-707): reserve 1500 with a 1500 high bid and ends_at moved to now() - 1 minute gives runOnce claimedCount=1, auction CLOSED_SOLD, listing SOLD, bid status WON, exactly one marketplace_order with origin=AUCTION_WIN, sale_mode=AUCTION and item_price_minor=1500; a second runOnce claims 0 and marketplace_order count stays 1."
+    },
+    {
+      "id": "AC-077",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.closeBelowReserve (:278, TEST-708): reserve 5000 with a 1200 high bid gives CLOSED_UNSOLD, listing EXPIRED, count(marketplace_order)=0, count(ledger_entry)=0 and bid status LOST (AuctionBatchCloser.java:62-79 marks active bids lost and expires only the tradeable listing)."
+    },
+    {
+      "id": "AC-078",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.buyNowOnAuction (:173, TEST-709): buy-now 5000 with an existing 1200 bid creates a 201 order with origin=BUY_NOW and itemPrice=5000, sets the auction CLOSED_SOLD and the listing SOLD, marks the existing bid OUTBID, records final_price_minor=5000 and keeps count(marketplace_order)=1; the public detail reports currentHighBid=5000 and AuctionQueryService.state reports currentHighBid=5000, minimumNextBid=null and reserveMet=true (CR-011 fix, AuctionQueryService.java:54-58); a second buy-now with a fresh key returns 409 and still one order."
+    },
+    {
+      "id": "AC-079",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.buyNowWithoutPrice (:231, TEST-710): an auction whose buy_now_price_minor is NULL returns 409 MARKETPLACE_BUY_NOW_UNAVAILABLE, the auction stays OPEN and count(marketplace_order)=0 (BuyNow.java:60-64)."
+    },
+    {
+      "id": "AC-080",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.idempotencyRequiredAndReplayed (:149, TEST-711): POST /bids without Idempotency-Key returns 400 MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED, and replaying the same key and body returns 201 with the identical bid id, count(bid)=1 and bid_count=1. Feature007IntegrationTest.buyNowRequiresIdempotencyKey (:216) returns 400 for buy-now without a key, zero orders and the auction still OPEN. Enabled by marketplace.idempotency.paths containing /api/v1/listings/*/bids and /api/v1/listings/*/buy-now (application.yml:81); IdempotencyFilter reserves and replays by actor + key + endpoint + body hash."
+    },
+    {
+      "id": "AC-065",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.reserveIsNotExposed (:298, TEST-715): detail reserveMet=false before the reserve is reached and true after a 5000 bid; the auction object has no reservePrice member and the whole detail body does not contain the reserve amount; timeRemainingSeconds=0 once ends_at has passed (AuctionQueryService.java:52 clamps to >= 0, CatalogService clamps remaining). BidViews.AuctionStateView carries reserveMet only, with no reserve field."
+    },
+    {
+      "id": "AC-180",
+      "status": "pass",
+      "evidence": "Feature007RateLimitTest.bidRateLimit (:58, TEST-716) with marketplace.bidding.bids-per-minute=2: the third bid returns 429 MARKETPLACE_RATE_LIMITED with a Retry-After header parsed as 1..60 seconds, and bid rows stay 2 with auction.bid_count 2, so no bid row is created. Retry-After is emitted by ProblemDetailsFactory.java:31-34 from meta.retryAfterSeconds; the approved default is 30 bids per minute per user (application.yml:88, RULE-106 bids 30/min/user) and the limiter is keyed on the authenticated bidder id (BidRateLimiter.consume)."
+    },
+    {
+      "id": "AC-181",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.closeJobRunRows (:321, TEST-717): two runOnce calls write exactly 2 scheduled_job_run rows, the first with claimed_count=1, the second with claimed_count=0, both failed_count=0 and status SUCCESS, and marketplace_order stays 1. CloseDueAuctions.runOnce writes startJobRun/finishJobRun per invocation and lockDueAuctions only claims status=OPEN rows (JdbcAuctionRepository.java:77-84)."
+    },
+    {
+      "id": "AC-182",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.hiddenListingsAreNotFound (:349, TEST-718): for listing status DRAFT, SUSPENDED and ARCHIVED both POST /bids and POST /buy-now return 404 MARKETPLACE_NOT_FOUND, with count(bid)=0 and count(marketplace_order)=0. PlaceBid.java:70-73 and BuyNow.java:52-55 restrict access to the ACTIVE/SOLD/EXPIRED listing statuses."
+    },
+    {
+      "id": "AC-183",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.suspendedBidder (:370, TEST-719): with the bidder row set to SUSPENDED in app_user the bid returns 403 MARKETPLACE_ACCOUNT_SUSPENDED and count(bid)=0 (PlaceBid.java:78-80)."
+    },
+    {
+      "id": "AC-216",
+      "status": "pass",
+      "evidence": "Feature007IntegrationTest.auctionTermsLockedAfterBid (:384, TEST-720): after a first accepted bid a PUT with startPrice 2000 and endsAt+1h returns 409 MARKETPLACE_AUCTION_TERMS_LOCKED (ListingService.java:124-127), auction.start_price_minor stays 1000 and listing_revision count stays 0; a content-only edit with identical terms returns 200, changes the title, writes exactly 1 listing_revision row and leaves the start price at 1000 (ListingService.java:129-131 writes the revision, updateAuction returns early when bidCount > 0). Feature007SellerLifecycleTest.auctionLifecycle (:65) additionally covers create, publish, image add/reorder/delete, edit before the first bid, archive and delete of an auction listing."
+    },
+    {
+      "id": "AC-217",
+      "status": "pass",
+      "evidence": "Suspended branch verified: Feature007IntegrationTest.suspendedListingClosesUnsold (:417, TEST-721) suspends the listing before ends_at and runs the job, giving auction CLOSED_UNSOLD, listing still SUSPENDED, count(marketplace_order)=0, count(ledger_entry)=0, bid status LOST and count(scheduled_job_run)=1 (AuctionBatchCloser.java:62-79 keeps the non-ACTIVE listing status and skips expireListing). The archived branch is satisfied in substance (no winner, no order, no fee) but ends as auction CANCELLED with the bid left ACTIVE instead of CLOSED_UNSOLD with LOST bids; that deviation is recorded as F-QA-001 (minor), so the AC is judged pass with the deviation documented."
+    },
+    {
+      "id": "AC-081",
+      "status": "pass",
+      "evidence": "frontend/e2e/bidding.spec.ts:170 runs the auction detail at 1280x800 and 360x800 and asserts current bid 15,00, bid count 2, Minimum next bid, Ends, Buy now for 50,00, an enabled Place bid, a Bid history with the masked name J***e, the absence of any reserve price text, no horizontal overflow and an axe run with no serious or critical violations; the mobile case asserts the action bar computed position is fixed with its bottom edge at the viewport bottom before and after a 600 px scroll, and hidden while the footer is in view. Anonymous (:228), seller (:241) and ended (:252) scenarios assert a disabled action plus an explanation. I independently re-ran PIPELINE_ATTEMPT_DIR=/tmp/qa-attempt npm --prefix frontend run test:e2e (59 passed, including the 9 bidding scenarios) and npm --prefix frontend run test -- --run src/features/bidding (5 files, 27 tests passed)."
+    },
+    {
+      "id": "AC-082",
+      "status": "pass",
+      "evidence": "e2e bidding.spec.ts:282 (too low): a 409 MARKETPLACE_BID_TOO_LOW with meta.minimumAcceptableAmountMinor=1600 keeps the typed 15,50, shows Your bid is too low. The minimum is 16,00, puts the same text in the polite live region (data-testid=bid-announcement) and keeps focus in the amount field. :306 (success) asserts current bid 16,00, count 3 and Bid accepted. :340 (429) asserts Too many requests. Try again in 30 seconds. and a disabled Place bid button. BidPanel.tsx:290-302 raises the sign-in alert with /login?returnTo=... on a 401 and disables the action while retrySeconds > 0; BidPanel.test.tsx:194-238 additionally covers the outbid variant and meta.currentHighAmountMinor."
+    },
+    {
+      "id": "AC-083",
+      "status": "pass",
+      "evidence": "Feature007SseIntegrationTest.streamSendsStateBidAndClosed (:75, TEST-712): on connect the stream sends a state event (OPEN, bidCount 0, minimumNextBid 1000) with Cache-Control no-cache and X-Accel-Buffering no; a bid accepted from a separate HTTP session produced a bid event measured at less than 2000 ms (assertThat(elapsedMillis).isLessThan(2000)) carrying currentHighBid 1500, bidCount 1, minimumNextBid 1600 and the masked name T***r, with no email, no user id and no unmasked display name in the payload; the close job then produced a closed event CLOSED_SOLD/SOLD/finalPrice 1500; reconnecting returns the state with minimumNextBid null and reserveMet true and no duplicate bid event within 700 ms. RULE-713 explicitly permits masked bidder names, so no bidder identity is present. useListingEvents.test.tsx (6 tests) covers state/bid/closed handling, duplicate event-id suppression, the 15 s polling fallback, the no-EventSource fallback, an identity-free payload and unmount cleanup."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-QA-001",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/selling/application/ListingService.java:248-272 (archive) with backend/src/main/java/com/marketplace/selling/infrastructure/JdbcSellingRepository.java:193-198 (cancelAuction), backend/src/main/java/com/marketplace/trading/infrastructure/JdbcAuctionRepository.java:77-84 (lockDueAuctions) and backend/src/test/java/com/marketplace/trading/Feature007IntegrationTest.java:417-438 (TEST-721)",
+      "evidence": "archive() calls repository.cancelAuction(id, now), whose SQL sets auction.status=CANCELLED WHERE status IN (SCHEDULED, OPEN); Feature007SellerLifecycleTest.auctionLifecycle asserts exactly that (auction status CANCELLED after archiving an auction that already has a bid). The close job only claims rows with status=OPEN, so an auction archived before ends_at is never set CLOSED_UNSOLD and no close run claims it, and no selling-module code path marks the remaining ACTIVE bid LOST (markActiveBidsLost is called only from AuctionBatchCloser). TEST-721 exercises only the SUSPENDED variant of AC-217.",
+      "impact": "AC-217's archived branch leaves the auction in CANCELLED with a stranded ACTIVE bid instead of CLOSED_UNSOLD with bids LOST, so the persisted bid lifecycle is incomplete for that branch. No order or fee is created and no public price or history field is wrong, so there is no financial or public-data impact; domain-model.md:93 already allows CANCELLED as a terminal auction status, which is why this is judged minor rather than blocking.",
+      "remediation": "Mark remaining ACTIVE bids LOST when archive cancels an auction (or let the close job sweep cancelled auctions that still have ACTIVE bids), add an archived-listing variant to TEST-721, and record the CANCELLED-versus-CLOSED_UNSOLD interpretation for the archived branch in the feature or an ADR so AC-217 and the implementation state the same expectation."
+    },
+    {
+      "id": "F-QA-002",
+      "severity": "suggestion",
+      "location": "frontend/e2e/bidding.spec.ts:6-12 with development/reports/FEAT-007/native-attempt-0003/screenshots/ and development/reports/FEAT-007/native-attempt-0003/logs/frontend-browser.log",
+      "evidence": "The e2e spec resolves its screenshot directory from process.env.PIPELINE_ATTEMPT_DIR, defaulting to native-attempt-0001. The attempt-3 screenshot files are dated 10:17 while the recorded frontend-browser check ran at 10:35, and after that run the native-attempt-0001 screenshots carry the 10:35 mtime; 9 of the 10 attempt-3 images are byte-identical to the attempt-0001 and attempt-0002 images, while bid-accepted-desktop.png differs (82668 versus 82655 bytes).",
+      "impact": "The images in native-attempt-0003 were not written by the recorded 10:35 check run, and that run overwrote another attempt's evidence, so the current attempt's images cannot be bound to the executed command without this note.",
+      "remediation": "Pass PIPELINE_ATTEMPT_DIR pointing at the current attempt folder for the frontend-browser check (or derive the folder from the candidate SHA inside the spec) so each run writes only into its own attempt directory, then re-capture the attempt-3 screenshots."
+    },
+    {
+      "id": "F-QA-003",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/trading/Feature007IntegrationTest.java:122-133 (TEST-704) with backend/src/main/java/com/marketplace/trading/domain/Auction.java:30-32",
+      "evidence": "The AC-073 test sets ends_at to now() - 1 minute, so only the after-endsAt half is exercised. The spec edge case where a bid arrives in the same second as endsAt is not tested; Auction.isOpenAt uses now.isBefore(endsAt), so equality is rejected today, but nothing fails if that were changed to !now.isAfter(endsAt).",
+      "impact": "No behavioural defect observed; the exact-boundary regression would slip through the suite even though that boundary is the only guard keeping a bid out of an auction in its closing second.",
+      "remediation": "Add a case that pins the injected ClockPort to exactly ends_at and asserts 409 MARKETPLACE_AUCTION_CLOSED with no bid row."
+    },
+    {
+      "id": "F-QA-004",
+      "severity": "suggestion",
+      "location": "development/reports/FEAT-007/native-attempt-0003/coder.json (checks entry backend-deps) with development/reports/FEAT-007/native-attempt-0003/logs/backend-deps.exit and development/reports/FEAT-007/native-attempt-0003/logs/backend-deps.log",
+      "evidence": "coder.json reports backend-deps with exit_code 1, a NoDataException about the missing NVD database and a log path under native-attempt-0001, while logs/backend-deps.exit contains 0 and logs/backend-deps.log ends with BUILD SUCCESS at 2026-12-16T10:34:41Z after the NVD cache was provisioned.",
+      "impact": "The coder report understates an approved check that actually passed and points at another attempt's log, which could mislead a gate reader; there is no code impact.",
+      "remediation": "Update the coder report's backend-deps entry to the attempt-3 log path and exit code 0, or drop the stale limitation text."
+    }
+  ]
+}

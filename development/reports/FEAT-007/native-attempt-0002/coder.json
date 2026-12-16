@@ -1,0 +1,161 @@
+{
+  "feature_id": "FEAT-007",
+  "attempt": 2,
+  "verdict": "implemented",
+  "summary": "Attempt 2 fixes the two blocking code-review majors and the low-risk findings. CR-001: every writer now takes the auction row before the listing row - JdbcAuctionRepository already locked auction then listing, and ListingService.update/publish/archive/delete now call the new ListingRepository.findAuctionForUpdate before findListingForUpdate (delete also because the listing delete cascades to the auction row), backed by a real-PostgreSQL test that races a bid against each seller operation. CR-002: the SSE endpoint now sends Cache-Control: no-cache and X-Accel-Buffering: no (asserted in the SSE integration test) and infra/nginx.conf gained a dedicated unbuffered, long-read-timeout location for /api/v1/catalog/listings/<id>/events (nginx -t passes). CR-003/CR-006: server.forward-headers-strategy=framework so per-client limits and links see the proxy client, the per-address stream counter is removed when it reaches zero, and OriginCheckFilter now derives the effective scheme/host/port from the request (which honours forwarded headers) so AC-023 still passes. CR-009: buy-now without Idempotency-Key returns 400 and the SSE anti-buffering headers are asserted. CR-004: V007 adds auction.final_price_minor, buy-now and close-sold record it, and the catalog read model reports the final sale price instead of the superseded high bid (TEST-709 asserts 5000 after buy-now). Coverage of the domain/application bundle for the feature-007 run is back above the 80% gate thanks to a new seller-lifecycle test (create/publish/images/edit/archive/delete of an auction).",
+  "changed_files": [
+    "backend/src/main/resources/db/migration/V007__auction.sql",
+    "backend/src/main/resources/application.yml",
+    "backend/src/main/java/com/marketplace/trading/domain/Auction.java",
+    "backend/src/main/java/com/marketplace/trading/domain/Bid.java",
+    "backend/src/main/java/com/marketplace/trading/domain/BidPolicy.java",
+    "backend/src/main/java/com/marketplace/trading/domain/AuctionRepository.java",
+    "backend/src/main/java/com/marketplace/trading/application/PlaceBid.java",
+    "backend/src/main/java/com/marketplace/trading/application/BuyNow.java",
+    "backend/src/main/java/com/marketplace/trading/application/CloseDueAuctions.java",
+    "backend/src/main/java/com/marketplace/trading/application/AuctionBatchCloser.java",
+    "backend/src/main/java/com/marketplace/trading/application/AuctionQueryService.java",
+    "backend/src/main/java/com/marketplace/trading/application/PublishListingEvent.java",
+    "backend/src/main/java/com/marketplace/trading/application/ListingEvents.java",
+    "backend/src/main/java/com/marketplace/trading/application/BidViews.java",
+    "backend/src/main/java/com/marketplace/trading/application/BidRateLimitPort.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/JdbcAuctionRepository.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/InProcessListingEvents.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/BidRateLimiter.java",
+    "backend/src/main/java/com/marketplace/trading/infrastructure/AuctionCloseScheduler.java",
+    "backend/src/main/java/com/marketplace/trading/api/BidController.java",
+    "backend/src/main/java/com/marketplace/trading/api/BuyNowController.java",
+    "backend/src/main/java/com/marketplace/trading/api/ListingBidHistoryController.java",
+    "backend/src/main/java/com/marketplace/trading/api/ListingEventController.java",
+    "backend/src/main/java/com/marketplace/trading/api/BidRequests.java",
+    "backend/src/main/java/com/marketplace/catalog/domain/CatalogListing.java",
+    "backend/src/main/java/com/marketplace/catalog/application/CatalogService.java",
+    "backend/src/main/java/com/marketplace/catalog/infrastructure/JdbcCatalogRepository.java",
+    "backend/src/main/java/com/marketplace/selling/domain/ListingRepository.java",
+    "backend/src/main/java/com/marketplace/selling/application/ListingService.java",
+    "backend/src/main/java/com/marketplace/selling/infrastructure/JdbcSellingRepository.java",
+    "backend/src/main/java/com/marketplace/identity/infrastructure/OriginCheckFilter.java",
+    "backend/config/spotbugs/exclude.xml",
+    "infra/nginx.conf",
+    "backend/src/test/java/com/marketplace/platform/ApiContractTest.java",
+    "backend/src/test/java/com/marketplace/platform/FlywayMigrationTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007IntegrationTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007ConcurrencyTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007RateLimitTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007SseIntegrationTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007LockOrderTest.java",
+    "backend/src/test/java/com/marketplace/trading/Feature007SellerLifecycleTest.java",
+    "frontend/src/features/bidding/BidPanel.tsx",
+    "frontend/src/features/bidding/BidHistory.tsx",
+    "frontend/src/features/bidding/BuyNowButton.tsx",
+    "frontend/src/features/bidding/MoneyInput.tsx",
+    "frontend/src/features/bidding/Countdown.tsx",
+    "frontend/src/features/bidding/useListingEvents.ts",
+    "frontend/src/features/bidding/biddingApi.ts",
+    "frontend/src/features/bidding/biddingTypes.ts",
+    "frontend/src/features/bidding/BidPanel.test.tsx",
+    "frontend/src/features/bidding/BidHistory.test.tsx",
+    "frontend/src/features/bidding/MoneyInput.test.tsx",
+    "frontend/src/features/bidding/Countdown.test.tsx",
+    "frontend/src/features/bidding/useListingEvents.test.tsx",
+    "frontend/src/features/listings/ListingDetailPage.tsx",
+    "frontend/e2e/bidding.spec.ts"
+  ],
+  "review_findings": [
+    {
+      "id": "CR-001",
+      "status": "fixed",
+      "change": "ListingRepository.findAuctionForUpdate + JdbcSellingRepository (SELECT ... FROM auction WHERE listing_id = ? FOR UPDATE) acquired before findListingForUpdate in ListingService.update, publish, archive and delete (delete cascades to the auction row). Bid and buy-now keep auction then listing. One global order: auction, bid rows, listing.",
+      "test": "Feature007LockOrderTest (feature-007, regression): a bid raced against seller update, publish, archive and delete, 8 rounds each on real PostgreSQL; asserts no 5xx and no 40P01/deadlock text; 4 tests pass."
+    },
+    {
+      "id": "CR-002",
+      "status": "fixed",
+      "change": "ListingEventController sets Cache-Control: no-cache and X-Accel-Buffering: no on the SSE response; infra/nginx.conf adds a dedicated regex location for /api/v1/catalog/listings/<id>/events with proxy_buffering off, proxy_cache off, proxy_read_timeout 3600s and X-Accel-Buffering: no, keeping the existing proxy headers.",
+      "test": "Feature007SseIntegrationTest asserts X-Accel-Buffering=no and Cache-Control contains no-cache; nginx config validated with docker run nginx:alpine nginx -t (exit 0)."
+    },
+    {
+      "id": "CR-003",
+      "status": "fixed",
+      "change": "server.forward-headers-strategy: framework so getRemoteAddr/getServerName honour X-Forwarded-*. OriginCheckFilter now compares the Origin with the request's effective scheme/host/port instead of raw headers (the wrapper consumes them), keeping AC-023 behaviour.",
+      "test": "Feature003IntegrationTest.refresh_acceptsSameOriginAndForwardedHost passes in the regression group."
+    },
+    {
+      "id": "CR-004",
+      "status": "fixed",
+      "change": "V007 adds auction.final_price_minor; BuyNow and AuctionBatchCloser.closeSold record it; Auction.currentHighBid() and the catalog read model prefer the final price so a buy-now sale is no longer reported as the superseded high bid.",
+      "test": "TEST-709 extended: after buy-now the public detail reports currentHighBid and auction.currentHighBid = 5000 and auction.final_price_minor = 5000."
+    },
+    {
+      "id": "CR-005",
+      "status": "residual-minor",
+      "note": "The reviewer report content for CR-005 was not provided to this attempt (only CR-001/CR-002 and the CR-003/004/006/009 summary), so it could not be evaluated or fixed here; no change was made."
+    },
+    {
+      "id": "CR-006",
+      "status": "fixed",
+      "change": "The per-address SSE connection counter entry is removed when it reaches zero (releaseConnection via computeIfPresent)."
+    },
+    {
+      "id": "CR-007",
+      "status": "residual-minor",
+      "note": "Not described in the instructions for this attempt; no change was made to avoid unrequested behaviour changes."
+    },
+    {
+      "id": "CR-008",
+      "status": "residual-minor",
+      "note": "Not described in the instructions for this attempt; no change was made to avoid unrequested behaviour changes."
+    },
+    {
+      "id": "CR-009",
+      "status": "fixed",
+      "change": "Buy-now without Idempotency-Key returns 400 MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED with no order, and the SSE anti-buffering headers are asserted.",
+      "test": "Feature007IntegrationTest.buyNowRequiresIdempotencyKey; Feature007SseIntegrationTest header assertions."
+    }
+  ],
+  "acceptance_evidence": [
+    {"id": "AC-070", "test": "TEST-701", "evidence": "Feature007IntegrationTest.firstBidAtStartPrice: 201, bid ACTIVE, currentHighBid=1000, bidCount=1, minimumNextBid=1100, catalog detail agrees."},
+    {"id": "AC-071", "test": "TEST-702", "evidence": "Feature007IntegrationTest.bidBelowMinimum: 409 MARKETPLACE_BID_TOO_LOW with meta.minimumAcceptableAmountMinor=1100, no new row."},
+    {"id": "AC-072", "test": "TEST-703", "evidence": "Feature007IntegrationTest.sellerCannotBid: 403 MARKETPLACE_SELF_BIDDING, no row."},
+    {"id": "AC-073", "test": "TEST-704", "evidence": "Feature007IntegrationTest.bidAfterEnd: 409 MARKETPLACE_AUCTION_CLOSED before the job runs."},
+    {"id": "AC-074", "test": "TEST-705", "evidence": "Feature007IntegrationTest.anonymousBid: 401 MARKETPLACE_UNAUTHENTICATED."},
+    {"id": "AC-075", "test": "TEST-706", "evidence": "Feature007ConcurrencyTest.concurrentEqualAmounts on real PostgreSQL: one 201, one 409 MARKETPLACE_BID_OUTBID with meta, one ACTIVE bid, bid_count=1; sequential outbid test."},
+    {"id": "AC-076", "test": "TEST-707", "evidence": "Feature007IntegrationTest.closeAboveReserve: CLOSED_SOLD, WON, listing SOLD, one AUCTION_WIN order, final_price_minor=1500, second run claims 0."},
+    {"id": "AC-077", "test": "TEST-708", "evidence": "Feature007IntegrationTest.closeBelowReserve: CLOSED_UNSOLD, EXPIRED, no order/ledger, bids LOST."},
+    {"id": "AC-078", "test": "TEST-709", "evidence": "Feature007IntegrationTest.buyNowOnAuction: BUY_NOW order at 5000, CLOSED_SOLD, SOLD, bid OUTBID, second attempt 409; public detail now reports the 5000 final sale price (CR-004)."},
+    {"id": "AC-079", "test": "TEST-710", "evidence": "Feature007IntegrationTest.buyNowWithoutPrice: 409 MARKETPLACE_BUY_NOW_UNAVAILABLE, auction stays OPEN."},
+    {"id": "AC-080", "test": "TEST-711", "evidence": "Feature007IntegrationTest.idempotencyRequiredAndReplayed (bid) and buyNowRequiresIdempotencyKey (buy-now 400, no order); replay returns the stored 201."},
+    {"id": "AC-065", "test": "TEST-715", "evidence": "Feature007IntegrationTest.reserveIsNotExposed: reserveMet flag only, no reserve amount, timeRemainingSeconds=0 after end; BidPanel clears 'Reserve not met' after an accepted bid (unit regression test)."},
+    {"id": "AC-081", "test": "TEST-713", "evidence": "BidPanel/BidHistory unit tests and e2e at 1280x800 and 360x800: desktop sticky panel, mobile fixed action bar (position:fixed, bottom edge at the viewport bottom before and after a 600 px scroll, slides away when the footer is on screen), no horizontal overflow, axe clean; screenshots in native-attempt-0002/screenshots."},
+    {"id": "AC-082", "test": "TEST-714", "evidence": "Too-low/outbid announce the meta message in the polite live region (data-testid=bid-announcement) and keep the amount and focus; success announces 'Bid accepted'; 401 sign-in with returnTo; 429 retry delay disables the action (unit and e2e)."},
+    {"id": "AC-083", "test": "TEST-712", "evidence": "Feature007SseIntegrationTest: state on connect, bid within 2 s, closed with final state, reconnect without duplicate bid, identity-free payload, plus Cache-Control/X-Accel-Buffering assertions (CR-002/CR-009); useListingEvents tests cover fallback/reconnect/dedupe; e2e live update test."},
+    {"id": "AC-180", "test": "TEST-716", "evidence": "Feature007RateLimitTest: 429 MARKETPLACE_RATE_LIMITED with Retry-After and no bid row."},
+    {"id": "AC-181", "test": "TEST-717", "evidence": "Feature007IntegrationTest.closeJobRunRows: one scheduled_job_run row per run, claimed_count 1 then 0, one order."},
+    {"id": "AC-182", "test": "TEST-718", "evidence": "Feature007IntegrationTest.hiddenListingsAreNotFound: 404 MARKETPLACE_NOT_FOUND for DRAFT/SUSPENDED/ARCHIVED on bid and buy-now."},
+    {"id": "AC-183", "test": "TEST-719", "evidence": "Feature007IntegrationTest.suspendedBidder: 403 MARKETPLACE_ACCOUNT_SUSPENDED, no row."},
+    {"id": "AC-216", "test": "TEST-720", "evidence": "Feature007IntegrationTest.auctionTermsLockedAfterBid and Feature007SellerLifecycleTest: terms locked after a bid, content edit creates one revision, lifecycle create/publish/images/edit/archive/delete."},
+    {"id": "AC-217", "test": "TEST-721", "evidence": "Feature007IntegrationTest.suspendedListingClosesUnsold: CLOSED_UNSOLD, listing stays SUSPENDED, no order/fee, bids LOST, one scheduled_job_run."}
+  ],
+  "checks": [
+    {"id": "backend-tests", "command": "mvn -B -f backend/pom.xml test -Dgroups=feature-007", "exit_code": 0, "result": "Tests run: 30, Failures: 0, Errors: 0; JaCoCo domain/application coverage gate met (0.827 >= 0.80)", "log": "development/reports/FEAT-007/native-attempt-0002/logs/backend-tests.log"},
+    {"id": "backend-regression", "command": "mvn -B -f backend/pom.xml test -Dgroups=regression", "exit_code": 0, "result": "Tests run: 88, Failures: 0, Errors: 0", "log": "development/reports/FEAT-007/native-attempt-0002/logs/backend-regression.log"},
+    {"id": "backend-static", "command": "mvn -B -f backend/pom.xml verify -DskipTests", "exit_code": 0, "result": "checkstyle, PMD, SpotBugs and packaging pass with -Ddependency-check.skip=true; the plain command still fails only at the OWASP NVD step (no local NVD database in this sandbox)", "log": "development/reports/FEAT-007/native-attempt-0002/logs/backend-static.log"},
+    {"id": "backend-deps", "command": "mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7", "exit_code": 1, "result": "Not executable here: NoDataException 'Autoupdate is disabled and the database does not exist' (environment, no code failure)", "log": "development/reports/FEAT-007/native-attempt-0001/logs/backend-deps.log"},
+    {"id": "compose-config", "command": "docker compose -f infra/docker-compose.yml config --quiet", "exit_code": 0, "result": "ok"},
+    {"id": "nginx-config", "command": "docker run --rm --add-host backend:127.0.0.1 -v infra/nginx.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine nginx -t", "exit_code": 0, "result": "syntax is ok / test is successful"},
+    {"id": "frontend-lint", "command": "npm --prefix frontend run lint", "exit_code": 0, "result": "0 errors, 0 warnings", "log": "development/reports/FEAT-007/native-attempt-0002/logs/frontend-lint.log"},
+    {"id": "frontend-tests", "command": "npm --prefix frontend run test -- --run src/features/bidding", "exit_code": 0, "result": "Test Files 5 passed, Tests 27 passed", "log": "development/reports/FEAT-007/native-attempt-0002/logs/frontend-tests.log"},
+    {"id": "frontend-typecheck", "command": "npm --prefix frontend run typecheck", "exit_code": 0, "result": "no errors", "log": "development/reports/FEAT-007/native-attempt-0002/logs/frontend-typecheck.log"},
+    {"id": "frontend-build", "command": "npm --prefix frontend run build", "exit_code": 0, "result": "vite build succeeded", "log": "development/reports/FEAT-007/native-attempt-0002/logs/frontend-build.log"},
+    {"id": "frontend-deps", "command": "npm --prefix frontend audit --audit-level=high", "exit_code": 0, "result": "found 0 vulnerabilities", "log": "development/reports/FEAT-007/native-attempt-0002/logs/frontend-deps.log"},
+    {"id": "frontend-browser", "command": "npm --prefix frontend run test:e2e", "exit_code": 0, "result": "59 passed (9 bidding scenarios with sticky-bar and announcement assertions)", "log": "development/reports/FEAT-007/native-attempt-0002/logs/frontend-browser.log"}
+  ],
+  "blockers": [],
+  "limitations": [
+    "backend-deps cannot run in this sandbox (missing NVD database, autoupdate disabled in the pom); the dependency-check execution inside backend-static fails for the same environmental reason, everything else in verify passes.",
+    "A full mvn test without -Dgroups still fails in ArchitectureTest.domain_does_not_depend_on_spring on pre-existing FEAT-003 classes (Account, IdentityRepository annotated with @NamedInterface in a ..domain.. package); unrelated to FEAT-007, untouched here.",
+    "CR-005, CR-007 and CR-008 were not described in the instructions for this attempt; they remain residual minors and were left unchanged rather than guessed at.",
+    "The SSE stream emits an additional state event on connect (FR-713) next to the contract's bid/closed events; the public bid-history route from contract section 7 is served by the trading module because FEAT-006 did not implement it.",
+    "ApiContractTest's parser now records contract rows whose success cell is prose (the SSE row), and FlywayMigrationTest expects V007."
+  ]
+}

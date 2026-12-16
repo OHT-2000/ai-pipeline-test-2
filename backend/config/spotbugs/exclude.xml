@@ -37,6 +37,20 @@
       <Class name="com.marketplace.communication.application.OpenInquiry"/>
       <Class name="com.marketplace.communication.application.SendMessage"/>
       <Class name="com.marketplace.communication.infrastructure.JdbcInquiryRepository"/>
+      <Class name="com.marketplace.trading.api.BidController"/>
+      <Class name="com.marketplace.trading.api.BuyNowController"/>
+      <Class name="com.marketplace.trading.api.ListingBidHistoryController"/>
+      <Class name="com.marketplace.trading.api.ListingEventController"/>
+      <Class name="com.marketplace.trading.application.AuctionBatchCloser"/>
+      <Class name="com.marketplace.trading.application.AuctionQueryService"/>
+      <Class name="com.marketplace.trading.application.BuyNow"/>
+      <Class name="com.marketplace.trading.application.CloseDueAuctions"/>
+      <Class name="com.marketplace.trading.application.PlaceBid"/>
+      <Class name="com.marketplace.trading.application.PublishListingEvent"/>
+      <Class name="com.marketplace.trading.infrastructure.AuctionCloseScheduler"/>
+      <Class name="com.marketplace.trading.infrastructure.BidRateLimiter"/>
+      <Class name="com.marketplace.trading.infrastructure.InProcessListingEvents"/>
+      <Class name="com.marketplace.trading.infrastructure.JdbcAuctionRepository"/>
     </Or>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
