@@ -16,6 +16,7 @@ import { AccountPage } from '../features/account/AccountPage';
 import { OrdersPage } from '../features/orders/OrdersPage';
 import { OrderDetailPage } from '../features/orders/OrderDetailPage';
 import { InquiriesPage } from '../features/inquiries/InquiriesPage';
+import { InquiryThreadPage } from '../features/inquiries/InquiryThreadPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
 import { AdminOverviewPage } from '../features/admin-overview/AdminOverviewPage';
 import { UserListPage } from '../features/admin-users/UserListPage';
@@ -122,10 +123,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'inquiries/:id',
               element: (
                 <RequireAuth>
-                  {placeholder(
-                    'Conversation',
-                    'Inquiry threads arrive with the inquiries feature. This page is a shell placeholder.',
-                  )}
+                  <InquiryThreadPage />
                 </RequireAuth>
               ),
             },

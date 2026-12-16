@@ -10,6 +10,7 @@ import { formatMoneyMinor, isApiError } from '../../lib/errors';
 import { catalogApi } from '../catalog/catalogApi';
 import type { CatalogDetail } from '../catalog/catalogTypes';
 import { ImageGallery } from '../catalog/ImageGallery';
+import { inquiriesApi } from '../inquiries/inquiryApi';
 import { ordersApi } from '../orders/ordersApi';
 
 const CONDITION_LABELS: Record<string, string> = {
@@ -30,7 +31,29 @@ function formatDate(value: string | null): string | null {
 function SellerPanel({ detail }: { detail: CatalogDetail }) {
   const contact = detail.seller.contact;
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<unknown>(null);
   const returnTo = `${location.pathname}${location.search}`;
+  const canAsk = isAuthenticated && user?.id !== detail.seller.id;
+
+  async function ask() {
+    if (!canAsk) {
+      return;
+    }
+    setAsking(true);
+    setAskError(null);
+    try {
+      const thread = await inquiriesApi.open(detail.id);
+      navigate(`/inquiries/${thread.id}`);
+    } catch (reason: unknown) {
+      setAskError(reason);
+    } finally {
+      setAsking(false);
+    }
+  }
+
   return (
     <section aria-labelledby="seller-heading" className="rounded-md border border-border bg-surface p-4">
       <h2 id="seller-heading" className="text-xl">
@@ -62,13 +85,32 @@ function SellerPanel({ detail }: { detail: CatalogDetail }) {
           ) : null}
         </dl>
       ) : (
-        <div className="mt-3 space-y-2">
-          <p className="text-sm text-text-muted">This seller has not shared contact details.</p>
-          <AppLink to={`/login?returnTo=${encodeURIComponent(returnTo)}`} className="focus-ring rounded-sm">
-            Ask the seller
-          </AppLink>
-        </div>
+        <p className="mt-3 text-sm text-text-muted">This seller has not shared contact details.</p>
       )}
+
+      {canAsk ? (
+        <div className="mt-3 space-y-2">
+          <Button onClick={() => void ask()} busy={asking}>
+            Ask the seller
+          </Button>
+          {askError ? (
+            <Alert variant="danger" title="Could not start the conversation">
+              {isApiError(askError) ? askError.message : 'Try again.'}
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!isAuthenticated ? (
+        <p className="mt-3 text-sm">
+          <AppLink
+            to={`/login?returnTo=${encodeURIComponent(returnTo)}`}
+            className="focus-ring rounded-sm font-medium"
+          >
+            Sign in to ask the seller
+          </AppLink>
+        </p>
+      ) : null}
     </section>
   );
 }

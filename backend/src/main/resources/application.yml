@@ -65,6 +65,8 @@ marketplace:
     root: ${MEDIA_ROOT:/data/media}
     uploads-per-hour: ${MEDIA_UPLOADS_PER_HOUR:30}
     gc-interval-ms: ${MEDIA_GC_INTERVAL_MS:3600000}
+  inquiries:
+    messages-per-hour: ${INQUIRY_MESSAGES_PER_HOUR:20}
   http:
     max-body-bytes: ${HTTP_MAX_BODY_BYTES:10485760}
   idempotency:
