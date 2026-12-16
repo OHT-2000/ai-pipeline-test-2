@@ -3,9 +3,9 @@
   "mode": "native",
   "baseline_id": "marketplace-v2-baseline-4",
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
-  "branch": "feat/FEAT-008-orders",
+  "branch": "feat/FEAT-007-auctions",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-15T18:46:47.824839+00:00",
+  "updated_at": "2026-12-16T07:34:45.186694+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -956,6 +956,25 @@
             "qa-reviewer:pass",
             "ux-ui-expert:pass"
           ]
+        }
+      ]
+    },
+    "FEAT-007": {
+      "status": "running",
+      "attempts": 1,
+      "attempt_dir": "development/reports/FEAT-007/native-attempt-0001",
+      "branch": "feat/FEAT-007-auctions",
+      "base_commit": "56dc659",
+      "started_at": "2026-12-16T07:34:45.186694+00:00",
+      "checks": {},
+      "reviews": {},
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-16T07:34:45.186694+00:00",
+          "attempt": 1,
+          "branch": "feat/FEAT-007-auctions",
+          "base_commit": "56dc659"
         }
       ]
     }
