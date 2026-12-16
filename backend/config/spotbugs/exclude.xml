@@ -31,6 +31,12 @@
       <Class name="com.marketplace.catalog.infrastructure.JdbcCatalogRepository"/>
       <Class name="com.marketplace.trading.application.TradingService"/>
       <Class name="com.marketplace.trading.infrastructure.JdbcOrderRepository"/>
+      <Class name="com.marketplace.communication.application.CloseInquiry"/>
+      <Class name="com.marketplace.communication.application.GetInquiry"/>
+      <Class name="com.marketplace.communication.application.ListInquiries"/>
+      <Class name="com.marketplace.communication.application.OpenInquiry"/>
+      <Class name="com.marketplace.communication.application.SendMessage"/>
+      <Class name="com.marketplace.communication.infrastructure.JdbcInquiryRepository"/>
       <Class name="com.marketplace.trading.api.BidController"/>
       <Class name="com.marketplace.trading.api.BuyNowController"/>
       <Class name="com.marketplace.trading.api.ListingBidHistoryController"/>

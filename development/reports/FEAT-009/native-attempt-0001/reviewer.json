@@ -1,0 +1,115 @@
+{
+  "feature_id": "FEAT-009",
+  "reviewer": "qa-reviewer",
+  "candidate_sha256": "1006989a2cc39ffb3ddf2695931e914f81403e51331c5d039c6370fad490c1a4",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-100",
+      "status": "pass",
+      "evidence": "TEST-901 openIsIdempotentPerListingAndBuyer (backend/src/test/java/com/marketplace/communication/Feature009IntegrationTest.java:61-83) drives the real servlet and PostgreSQL: POST /api/v1/inquiries on an ACTIVE listing returns 200 with buyer and seller ids matching the two registered users; a second POST returns the same thread id and count(inquiry_thread) remains 1. Uniqueness is enforced by uq_thread_listing_buyer UNIQUE (listing_id, buyer_id) (V008__inquiries.sql:15) and the insert uses ON CONFLICT (listing_id, buyer_id) DO NOTHING plus a re-read fallback (JdbcInquiryRepository.java:79-88, OpenInquiry.java:56-69), so a duplicate cannot be committed. Independent rerun: mvn -B -f backend/pom.xml test -Dgroups=feature-009 -> Tests run: 13, Failures: 0, Errors: 0, exit 0."
+    },
+    {
+      "id": "AC-101",
+      "status": "pass",
+      "evidence": "TEST-902 sellerCannotOpenOwnListing (Feature009IntegrationTest.java:85-95) calls POST /api/v1/inquiries with the listing owner's token and observes 403 MARKETPLACE_SELF_PURCHASE and count(inquiry_thread)=0. The self-purchase check runs before any insert (OpenInquiry.java:49-52). Independent rerun of the feature-009 suite passed 13/13."
+    },
+    {
+      "id": "AC-102",
+      "status": "pass",
+      "evidence": "TEST-903 participantOnlyAccess (Feature009IntegrationTest.java:97-124) observes 200 for buyer and seller GET /api/v1/inquiries/{id}; a stranger gets 404 MARKETPLACE_NOT_FOUND on GET, POST /messages and POST /close; the seller can write the first message (201). The relationship guard is in GetInquiry.java:34-37, SendMessage.java:49-52 and CloseInquiry.java:37-40, and non-existent and non-participant ids use the same not-found response. ADMIN and MODERATOR non-participants are covered by TEST-912. Independent rerun passed 13/13."
+    },
+    {
+      "id": "AC-103",
+      "status": "pass",
+      "evidence": "TEST-904 messageValidationAndStorage (Feature009IntegrationTest.java:126-163) observes 400 MARKETPLACE_INVALID_MESSAGE for a script tag, for a bold tag, for 2001 characters and for an ASCII whitespace-only body; a valid body '  Is the lens included?  ' is stored trimmed with senderId and createdAt, count(inquiry_message)=1, and inquiry_thread.last_message_at equals max(inquiry_message.created_at). Validation is in SendMessage.java:57-61 (trim, empty, code-point length > 2000, HTML regex) and V008__inquiries.sql:30 enforces 1-2000 characters. Independent rerun passed 13/13."
+    },
+    {
+      "id": "AC-104",
+      "status": "pass",
+      "evidence": "TEST-905 closeIsSellerOnlyAndHistoryStaysReadable (Feature009IntegrationTest.java:165-200) observes buyer close -> 403 MARKETPLACE_FORBIDDEN, seller close -> 200 with status CLOSED and canClose false, a subsequent buyer message -> 409 MARKETPLACE_THREAD_CLOSED with count(inquiry_message) unchanged at 2, and both buyer and seller GET /api/v1/inquiries/{id} -> 200 returning both messages in chronological order. Re-close returns 409 MARKETPLACE_INVALID_STATE_TRANSITION. Independent rerun passed 13/13."
+    },
+    {
+      "id": "AC-105",
+      "status": "pass",
+      "evidence": "TEST-906 inquiryResponsesNeverExposeContactData (Feature009IntegrationTest.java:202-221) enables seller contact sharing, then asserts the open, buyer detail, seller detail, buyer list, seller list and seller close response bodies contain no email field, no phone field, no phoneE164 field, no @example.test address and no registered phone value. TEST-907 covers the sharing-off private thread. The projections contain only id, displayName and city for participants (InquiryViews.java:13-31, InquiryViewAssembler.java:16-42). Independent rerun passed 13/13."
+    },
+    {
+      "id": "AC-106",
+      "status": "pass",
+      "evidence": "TEST-907 contactSharingIsIndependentFromThreads (Feature009IntegrationTest.java:223-246) enables sharing and observes the anonymous GET /api/v1/catalog/listings/{id} detail contains seller.contact.email and seller.contact.phone, while POST /api/v1/inquiries returns a thread body with no contact data. For the non-sharing seller the listing detail has contact null with nonblank displayName and city, and the thread opens 200 with no contact data. The frontend ListingDetailPage.tsx:34-105 renders contact only when present and offers Ask the seller to an authenticated non-owner; InquiryThreadPage never renders contact. The inquiries e2e suite passed 11/11, including the ask-the-seller entry scenarios."
+    },
+    {
+      "id": "AC-107",
+      "status": "pass",
+      "evidence": "frontend/e2e/inquiries.spec.ts:159-205 asserts the inquiry list and thread at 1280x800 and 360x800: participant names, both messages in order, composer label and 0 / 2000 counter, Send disabled when empty, no email or phone text, scrollWidth <= clientWidth + 1, and axe WCAG A/AA with no serious or critical violations. I inspected the actual PNGs inquiry-thread-desktop.png, inquiry-thread-mobile.png and inquiry-thread-closed-desktop.png: participants, message history, timestamps, counter and the closed-thread explanation are rendered. Independent rerun: npx playwright test e2e/inquiries.spec.ts -> 11 passed, exit 0. I also ran a focused Playwright check at 360x800 and 1280x800 with a seller thread: Close conversation was visible, timestamps rendered, Send and Close were absent after closing, horizontal overflow was 0, and axe reported no serious or critical violations; a 2000-character unbroken message and a long title at 360px also produced scrollWidth 360 = clientWidth 360."
+    },
+    {
+      "id": "AC-108",
+      "status": "pass",
+      "evidence": "frontend/src/features/inquiries/InquiryThreadPage.test.tsx:133-196 covers send failures 400 MARKETPLACE_INVALID_MESSAGE, 404 MARKETPLACE_NOT_FOUND, 429 MARKETPLACE_RATE_LIMITED and 500 MARKETPLACE_INTERNAL_ERROR: the mapped safe copy is shown, the typed draft is preserved, and the ErrorSummary alert receives focus (tabIndex -1). A 409 MARKETPLACE_THREAD_CLOSED keeps the draft, sets the thread to CLOSED, disables the composer and removes Send while showing 'This conversation is closed. You can still read it.'; a successful send appends the message and 'Message sent.' has aria-live polite. The e2e spec repeats the invalid-message draft/focus scenario at inquiries.spec.ts:240-267 and shows the generic Page not found for a non-participant at :297-306, without revealing thread existence. Independent e2e rerun passed 11/11."
+    },
+    {
+      "id": "AC-164",
+      "status": "pass",
+      "evidence": "TEST-910 listIsScopedAndPaginated (Feature009IntegrationTest.java:248-293) creates two buyer threads plus another buyer's thread, manipulates last_message_at, and observes role=buyer&page=0&size=1 returns the newest thread with totalElements=2 and totalPages=2, page=1 returns the older thread, the seller list has 3 threads, another buyer gets 404 for both thread ids, and anonymous GET list, GET detail, POST open, POST message and POST close all return 401. The frontend InquiriesPage.test.tsx:71-88 covers list pagination and the safe error state. Independent rerun passed 13/13."
+    },
+    {
+      "id": "AC-188",
+      "status": "pass",
+      "evidence": "TEST-911 messageRateLimit (Feature009IntegrationTest.java:295-312) runs with marketplace.inquiries.messages-per-hour=3, sends three messages successfully, then observes the fourth POST /api/v1/inquiries/{id}/messages returns 429 MARKETPLACE_RATE_LIMITED with a nonblank Retry-After header and count(inquiry_message)=3. The rate limiter runs before touchThread and insertMessage (SendMessage.java:62-71); MessageRateLimiter.java:45-49 computes a positive retryAfterSeconds, and ProblemDetailsFactory.java:31-34 writes it as Retry-After. Independent rerun passed 13/13."
+    },
+    {
+      "id": "AC-219",
+      "status": "pass",
+      "evidence": "TEST-912 administratorsCannotReadOrWriteThreads (Feature009IntegrationTest.java:314-348) grants ADMIN and MODERATOR roles and observes each privileged non-participant receives 404 MARKETPLACE_NOT_FOUND on GET detail, POST message and POST close, and an empty list; count(inquiry_message) stays 0. The handler mapping contains the four inquiry patterns and no /api/v1/admin message route and no /api/v1/moderation message or inquiry route. My independent grep of all @RequestMapping controller annotations found no admin inquiry or message route beyond AdminUserController (/api/v1/admin/users) and AdminCategoryController (/api/v1/admin/categories), and no moderation controller at all; the frontend moderation history route is a PlaceholderPage with no API or message bodies. Independent rerun passed 13/13."
+    },
+    {
+      "id": "AC-220",
+      "status": "pass",
+      "evidence": "TEST-913 roleScopingAndInvalidFilter (Feature009IntegrationTest.java:350-375) observes role=buyer returns the buyer thread with viewerRole buyer, role=seller returns the seller thread with viewerRole seller, the buyer asking for role=seller gets totalElements 0, role=admin returns 400 MARKETPLACE_INVALID_FILTER, and page=-1 returns 400 MARKETPLACE_INVALID_FILTER. TEST-910 verifies newest-first ordering and pagination. JdbcInquiryRepository.java:62-75 selects t.buyer_id or t.seller_id from the validated role boolean and orders by last_message_at desc, id desc. Independent rerun passed 13/13."
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/communication/Feature009IntegrationTest.java:202-221",
+      "evidence": "TEST-906 calls assertNoContactData on the open, buyer detail, seller detail, buyer list, seller list and seller close responses, but not on the 201 POST /api/v1/inquiries/{id}/messages response or on a closed-thread detail or list response.",
+      "impact": "A future regression that adds email or phone to MessageView or to a closed-thread projection would not be caught by the AC-105 test, although the current projections are contact-free by inspection.",
+      "remediation": "Extend TEST-906 with assertNoContactData on the 201 message response and on detail and list responses after the seller closes the thread."
+    },
+    {
+      "id": "QA-002",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/communication/Feature009IntegrationTest.java:126-163; backend/src/main/java/com/marketplace/communication/application/SendMessage.java:58",
+      "evidence": "TEST-904 checks that a 2001-character body is rejected and that a short body is accepted, but it never checks that exactly 2000 characters is accepted; the boundary is only inferred from codePointCount(...) > MAX_LENGTH and the DB CHECK char_length(btrim(body)) BETWEEN 1 AND 2000.",
+      "impact": "An off-by-one regression at the 2000-character limit would pass the suite.",
+      "remediation": "Add a parameterized case that accepts exactly 2000 characters and rejects 2001."
+    },
+    {
+      "id": "QA-003",
+      "severity": "minor",
+      "location": "backend/src/test/java/com/marketplace/communication/Feature009IntegrationTest.java:350-375",
+      "evidence": "TEST-913 uses a buyer who has only buyer threads and a seller who has only seller threads; it never exercises a caller who is the buyer in one thread and the seller in another.",
+      "impact": "A regression that scoped the list with a single OR predicate over both columns, or otherwise mixed roles, could still pass the role-scoping test.",
+      "remediation": "Add a user who buys on one listing and sells another, then assert role=buyer returns only the bought thread and role=seller only the sold thread."
+    },
+    {
+      "id": "QA-004",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/communication/application/SendMessage.java:57; backend/src/main/resources/db/migration/V008__inquiries.sql:30",
+      "evidence": "The blank check uses String.trim(), which strips only code points <= U+0020, and the DB CHECK uses btrim(body), which strips only ASCII spaces; a body consisting solely of U+00A0 (non-breaking space) is therefore not empty and is stored.",
+      "impact": "The FEAT-009 section 3 edge case 'whitespace-only message is rejected' is only enforced for ASCII whitespace; a visually blank message can be stored. There is no contact-data or authorization impact.",
+      "remediation": "Reject bodies whose code points are all Unicode whitespace or space separators (including NBSP and zero-width characters) before insert and align the DB CHECK with that rule."
+    },
+    {
+      "id": "QA-005",
+      "severity": "suggestion",
+      "location": "frontend/src/features/inquiries/InquiryEntry.test.tsx:63-93",
+      "evidence": "The ask-the-seller entry tests cover success navigation, the anonymous sign-in prompt and the owner-hidden case, but no rejected POST /api/v1/inquiries path such as 403 MARKETPLACE_SELF_PURCHASE.",
+      "impact": "The askError Alert branch in ListingDetailPage.tsx:91-100 is unverified; a regression that navigates on failure or loses the mapped safe message would not be caught.",
+      "remediation": "Add a test that mocks POST /api/v1/inquiries with 403 MARKETPLACE_SELF_PURCHASE and asserts the mapped safe message is shown and the route stays on the listing page."
+    }
+  ]
+}
