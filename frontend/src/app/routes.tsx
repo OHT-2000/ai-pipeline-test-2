@@ -17,7 +17,10 @@ import { OrdersPage } from '../features/orders/OrdersPage';
 import { OrderDetailPage } from '../features/orders/OrderDetailPage';
 import { InquiriesPage } from '../features/inquiries/InquiriesPage';
 import { InquiryThreadPage } from '../features/inquiries/InquiryThreadPage';
-import { ModerationPage } from '../features/moderation/ModerationPage';
+import { ModerationQueuePage } from '../features/moderation/ModerationQueuePage';
+import { ReportReviewPage } from '../features/moderation/ReportReviewPage';
+import { ModerationHistoryPage } from '../features/moderation/ModerationHistoryPage';
+import { ReportListingPage } from '../features/reports/ReportListingPage';
 import { AdminOverviewPage } from '../features/admin-overview/AdminOverviewPage';
 import { UserListPage } from '../features/admin-users/UserListPage';
 import { CategoryListPage } from '../features/admin-categories/CategoryListPage';
@@ -52,10 +55,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'listings/:id/report',
               element: (
                 <RequireAuth>
-                  {placeholder(
-                    'Report a listing',
-                    'Reporting a listing arrives with the moderation feature. This page is a shell placeholder.',
-                  )}
+                  <ReportListingPage />
                 </RequireAuth>
               ),
             },
@@ -131,7 +131,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'moderation',
               element: (
                 <RequireRole role="MODERATOR">
-                  <ModerationPage />
+                  <ModerationQueuePage />
                 </RequireRole>
               ),
             },
@@ -139,10 +139,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'moderation/reports/:id',
               element: (
                 <RequireRole role="MODERATOR">
-                  {placeholder(
-                    'Report review',
-                    'Report review arrives with the moderation feature. This page is a shell placeholder.',
-                  )}
+                  <ReportReviewPage />
                 </RequireRole>
               ),
             },
@@ -150,10 +147,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'moderation/actions',
               element: (
                 <RequireRole role="MODERATOR">
-                  {placeholder(
-                    'Moderation history',
-                    'Moderation history arrives with the moderation feature. This page is a shell placeholder.',
-                  )}
+                  <ModerationHistoryPage />
                 </RequireRole>
               ),
             },

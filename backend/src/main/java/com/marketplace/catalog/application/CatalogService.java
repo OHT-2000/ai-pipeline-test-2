@@ -223,7 +223,9 @@ public class CatalogService {
     }
 
     private static CatalogViews.SellerView seller(CatalogListing row) {
+        // A suspended seller must never leak contact details even when sharing is enabled (RULE-404).
         CatalogViews.ContactView contact = row.contactSharingEnabled()
+                && "ACTIVE".equals(row.sellerStatus())
                 ? new CatalogViews.ContactView(row.sellerEmail(), row.sellerPhone()) : null;
         return new CatalogViews.SellerView(row.sellerId(), row.sellerDisplayName(), row.sellerCity(), contact);
     }

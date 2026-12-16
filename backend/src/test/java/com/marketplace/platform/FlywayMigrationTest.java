@@ -41,14 +41,16 @@ class FlywayMigrationTest {
 
         flyway.migrate();
 
-        assertThat(historyVersions()).containsExactly("001", "002", "003", "004", "005", "006", "007", "008");
-        assertThat(flyway.info().applied()).hasSize(8);
+        assertThat(historyVersions()).containsExactly("001", "002", "003", "004", "005", "006", "007", "008",
+                "009");
+        assertThat(flyway.info().applied()).hasSize(9);
         assertThat(flyway.info().pending()).isEmpty();
 
         flyway.migrate();
 
-        assertThat(historyVersions()).containsExactly("001", "002", "003", "004", "005", "006", "007", "008");
-        assertThat(flyway.info().applied()).hasSize(8);
+        assertThat(historyVersions()).containsExactly("001", "002", "003", "004", "005", "006", "007", "008",
+                "009");
+        assertThat(flyway.info().applied()).hasSize(9);
     }
 
     @Test
