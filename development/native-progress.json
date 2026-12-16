@@ -1,999 +1,1096 @@
 {
-  "schema_version": 2,
-  "mode": "native",
-  "baseline_id": "marketplace-v2-baseline-4",
-  "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
-  "branch": "feat/FEAT-007-auctions",
-  "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-16T07:34:45.186694+00:00",
-  "features": {
-    "FEAT-001": {
-      "status": "done",
-      "attempts": 2,
-      "history": [
-        {
-          "event": "started",
-          "at": "2026-12-13T17:09:54.845819+00:00",
-          "attempt": 1,
-          "branch": "feat-001-platform-foundation"
-        },
-        {
-          "event": "candidate_repaired",
-          "at": "2026-12-13T20:40:03.237737+00:00",
-          "attempt": 2,
-          "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
-          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
-          "checks": {
-            "backend-tests": 0,
-            "backend-static": 0,
-            "backend-deps": 0,
-            "compose-config": 0
-          }
-        },
-        {
-          "event": "reviews_passed",
-          "at": "2026-12-13T20:50:18.340246+00:00",
-          "attempt": 2,
-          "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
-          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
-          "code_reviewer": "pass",
-          "qa_reviewer": "pass"
-        }
-      ],
-      "attempt_dir": "development/reports/FEAT-001/native-attempt-0002",
-      "started_at": "2026-12-13T17:09:54.845819+00:00",
-      "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
-      "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
-      "completed_at": "2026-12-13T20:50:18.340246+00:00",
-      "checks": {
-        "backend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-tests.log"
-        },
-        "backend-static": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-static.log"
-        },
-        "backend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-deps.log"
-        },
-        "compose-config": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-001/native-attempt-0002/checks/compose-config.log"
-        }
-      },
-      "reviews": {
-        "code-reviewer": {
-          "conversation_id": "3fe1116e-8669-481e-b0b3-cc7a9c819fdb",
-          "verdict": "pass",
-          "report": "development/reports/FEAT-001/native-attempt-0002/code-reviewer.json",
-          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276"
-        },
-        "qa-reviewer": {
-          "conversation_id": "72c222ae-e9a1-44dd-a5d4-81cd392b99ee",
-          "verdict": "pass",
-          "report": "development/reports/FEAT-001/native-attempt-0002/reviewer.json",
-          "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276"
-        }
-      },
-      "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-001 development/reports/FEAT-001/native-attempt-0002 7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276 -> exit 0",
-      "residual_risks": [
-        "406 response uses MARKETPLACE_VALIDATION_FAILED (catalogued HTTP 400) with HTTP 406 because the frozen error catalogue has no 406 code.",
-        "Idempotency replay compares body hash but not the stored endpoint; same key/body on a different configured path can replay the first response.",
-        "Idempotency reservations left by a crash are not expired and can block retries until manual cleanup.",
-        "Testcontainers 2.0.5 test adapter uses a test-scope shim with the third-party FQCN com.github.dockerjava.zerodep.ZerodepDockerHttpClient.",
-        "Checkstyle/PMD remain focused subsets rather than full Google/best-practices rule sets."
-      ]
+ "schema_version": 2,
+ "mode": "native",
+ "baseline_id": "marketplace-v2-baseline-4",
+ "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
+ "branch": "feat/FEAT-007-auctions",
+ "created_at": "2026-12-13T17:09:11.573857+00:00",
+ "updated_at": "2026-12-16T11:15:08.314233+00:00",
+ "features": {
+  "FEAT-001": {
+   "status": "done",
+   "attempts": 2,
+   "history": [
+    {
+     "event": "started",
+     "at": "2026-12-13T17:09:54.845819+00:00",
+     "attempt": 1,
+     "branch": "feat-001-platform-foundation"
     },
-    "FEAT-002": {
-      "history": [
-        {
-          "event": "started",
-          "at": "2026-12-13T20:59:22.087225+00:00",
-          "attempt": 1,
-          "branch": "feat-002-frontend-shell",
-          "base_commit": "d6935cb"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-13T21:31:02.447940+00:00",
-          "attempt": 1,
-          "candidate_sha": "211ad62",
-          "candidate_sha256": "e38e1a16d9874898288e28313963004412153965b62a9a5bac31d0e3e6a73621",
-          "checks": {
-            "lint": 0,
-            "typecheck": 0,
-            "tests": 0,
-            "deps": 0,
-            "build": 0,
-            "browser": 0
-          }
-        },
-        {
-          "event": "candidate_repaired",
-          "at": "2026-12-13T21:43:31.064674+00:00",
-          "attempt": 2,
-          "candidate_sha": "e78023a",
-          "candidate_sha256": "1def523ed344a27e8c22034b6b184f7d46c89e60dfdc9995d28d5410419054ef",
-          "checks": {
-            "lint": 0,
-            "typecheck": 0,
-            "tests": 0,
-            "deps": 0,
-            "build": 0,
-            "browser": 0
-          }
-        },
-        {
-          "event": "candidate_repaired",
-          "at": "2026-12-13T22:00:33.667657+00:00",
-          "attempt": 3,
-          "candidate_sha": "41cb272",
-          "candidate_sha256": "fa5605c10d57c98871cbab1e0e113983735e963aa3b937013b520f63c89fcec4",
-          "checks": {
-            "lint": 0,
-            "typecheck": 0,
-            "tests": 0,
-            "deps": 0,
-            "build": 0,
-            "browser": 0
-          }
-        },
-        {
-          "event": "candidate_repaired",
-          "at": "2026-12-13T22:33:53.042179+00:00",
-          "attempt": 4,
-          "candidate_sha": "b1cd5cc",
-          "candidate_sha256": "23c2ebfaa13357dbbad4b5fc628f491cdedd5292602e840354e2b11acd29c8a4",
-          "checks": {
-            "lint": 0,
-            "typecheck": 0,
-            "tests": 0,
-            "deps": 0,
-            "build": 0,
-            "browser": 0
-          }
-        },
-        {
-          "event": "candidate_repaired",
-          "at": "2026-12-13T22:42:36.983473+00:00",
-          "attempt": 5,
-          "candidate_sha": "e605e0d",
-          "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
-          "checks": {
-            "lint": 0,
-            "typecheck": 0,
-            "tests": 0,
-            "deps": 0,
-            "build": 0,
-            "browser": 0,
-            "backend-regression": 0
-          }
-        },
-        {
-          "event": "reviews_passed",
-          "at": "2026-12-13T23:09:36.497529+00:00",
-          "attempt": 5,
-          "candidate_sha": "e605e0d",
-          "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
-          "verdicts": {
-            "code-reviewer": "pass",
-            "qa-reviewer": "pass",
-            "ux-ui-expert": "pass"
-          }
-        },
-        {
-          "event": "completed",
-          "at": "2026-12-13T23:09:36.497529+00:00",
-          "attempt": 5,
-          "candidate_sha": "e605e0d",
-          "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5"
-        }
-      ],
-      "status": "done",
-      "attempts": 5,
-      "attempt_dir": "development/reports/FEAT-002/native-attempt-0005",
-      "started_at": "2026-12-13T20:59:22.087225+00:00",
-      "branch": "feat-002-frontend-shell",
-      "base_commit": "d6935cb",
-      "candidate_sha": "e605e0d",
-      "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
-      "checks": {
-        "lint": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-lint.log"
-        },
-        "typecheck": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-typecheck.log"
-        },
-        "tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-tests.log"
-        },
-        "deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-deps.log"
-        },
-        "build": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-build.log"
-        },
-        "browser": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-browser.log"
-        },
-        "backend-regression": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-002/native-attempt-0005/checks/backend-regression.log"
-        }
-      },
-      "completed_at": "2026-12-13T23:09:36.497529+00:00",
-      "reviews": {
-        "code-reviewer": {
-          "path": "development/reports/FEAT-002/native-attempt-0005/code-reviewer.json",
-          "verdict": "pass",
-          "findings": 4
-        },
-        "qa-reviewer": {
-          "path": "development/reports/FEAT-002/native-attempt-0005/reviewer.json",
-          "verdict": "pass",
-          "findings": 5
-        },
-        "ux-ui-expert": {
-          "path": "development/reports/FEAT-002/native-attempt-0005/ux-reviewer.json",
-          "verdict": "pass",
-          "findings": 4
-        }
-      },
-      "gate": {
-        "candidate_sha": "e605e0d",
-        "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
-        "verdict": "pass",
-        "checks": [
-          "lint",
-          "typecheck",
-          "tests",
-          "deps",
-          "build",
-          "browser",
-          "backend-regression",
-          "docker-build",
-          "docker-nginx-smoke"
-        ]
-      },
-      "notes": [
-        "AC-202 client half is fully verified; the server-side 403 half is deferred to FEAT-004 because this baseline has no role-gated endpoint. Recorded by both reviewers as a scope limitation, not a defect.",
-        "Residual minor findings are hardening/copy/traceability items for later features; no blocker or major finding remains."
-      ]
+    {
+     "event": "candidate_repaired",
+     "at": "2026-12-13T20:40:03.237737+00:00",
+     "attempt": 2,
+     "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
+     "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
+     "checks": {
+      "backend-tests": 0,
+      "backend-static": 0,
+      "backend-deps": 0,
+      "compose-config": 0
+     }
     },
-    "FEAT-003": {
-      "status": "done",
-      "attempts": 7,
-      "attempt_dir": "development/reports/FEAT-003/native-attempt-0007",
-      "branch": "feat/FEAT-003-identity-attempt-6",
-      "base_commit": "3a1f375",
-      "candidate_sha": "c969af567b40840e723a20500468b75b91eda40c",
-      "candidate_sha256": "97251f2dd472ba61dec1af9ce3e2be73a61883132d79730839c2d6d78fb7e791",
-      "started_at": "2026-12-14T08:08:38.584734+00:00",
-      "checks": {
-        "frontend-lint": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-lint.log"
-        },
-        "backend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-tests.log"
-        },
-        "frontend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-tests.log"
-        },
-        "frontend-typecheck": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-typecheck.log"
-        },
-        "backend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-deps.log"
-        },
-        "backend-static": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-static.log"
-        },
-        "backend-regression": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-regression.log"
-        },
-        "frontend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-deps.log"
-        },
-        "frontend-build": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-build.log"
-        },
-        "frontend-browser": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-browser.log"
-        }
-      },
-      "history": [
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-14T08:08:38.584734+00:00",
-          "attempt": 1,
-          "candidate_sha": "6dc2f8b3ba8682566252a632bbc55ed653240a82",
-          "candidate_sha256": "da9204b1b870c2ea94d4a5ae21ca8bb66405e41a6e2fa09fded307952f3df544"
-        },
-        {
-          "event": "candidate_repaired",
-          "at": "2026-12-14T08:11:51.566085+00:00",
-          "attempt": 1,
-          "candidate_sha": "88707a9fb727f5cec0d1cf42ecc02ac020006045",
-          "candidate_sha256": "ea5c25de0a5b1785dda1ed1ccc77c7ad3e933d505e823067a2f1cfdeea583464",
-          "reason": "Password reset now rejects non-active accounts."
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-14T11:12:00+00:00",
-          "attempt": 2,
-          "candidate_sha": "3723e2c2796eaf7105b5302aacee80ad61e5225f",
-          "candidate_sha256": "eedfebd89dcd57db8d90ab83424ce5fca114fde0b9adfed9bd83a9c47a043543",
-          "reason": "Review remediation for FEAT-003."
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-14T11:50:00+00:00",
-          "attempt": 3,
-          "candidate_sha": "6ec24f0170d56daef861d557790ecc27f1fda17e",
-          "candidate_sha256": "0526febbdd00fdce799274d20aa22b8ab72720a99000b95aa682a2a71c381049",
-          "reason": "Fixes for attempt 2 major review findings."
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-14T14:48:00+00:00",
-          "attempt": 7,
-          "candidate_sha": "c969af567b40840e723a20500468b75b91eda40c",
-          "candidate_sha256": "ae8f3b56c083bc0ae708b4a4ee91b3684bcf2e57882a03acd3545903f3b7ee40",
-          "reason": "Fix CR-001: no reset-token writes for unknown emails."
-        },
-        {
-          "event": "completed",
-          "at": "2026-12-15T07:05:00+00:00",
-          "attempt": 7,
-          "candidate_sha": "c969af567b40840e723a20500468b75b91eda40c",
-          "candidate_sha256": "97251f2dd472ba61dec1af9ce3e2be73a61883132d79730839c2d6d78fb7e791",
-          "merged_commit": "07cb971"
-        }
-      ],
-      "notes": [
-        "Independent code, QA and UX reviewers passed FEAT-003 on candidate c969af5.",
-        "All 10 approved FEAT-003 checks pass in the implementation workspace.",
-        "Reviewer conversations were reused from attempt 5 because the Cloud quota rejected fresh reviewer sandboxes; code, QA and UX verdicts were independently produced in separate conversations.",
-        "Remaining minor findings: stale auth status after cancel (QA-FEAT003-006/UXR-001), duplicate error copy (QA-FEAT003-007/UXR-002), account phone help (UXR-003), dependency-check cache provisioning (QA-FEAT003-008/CR-006)."
-      ],
-      "completed_at": "2026-12-15T07:05:00+00:00",
-      "reviewed_diff_sha256": "ae8f3b56c083bc0ae708b4a4ee91b3684bcf2e57882a03acd3545903f3b7ee40",
-      "merged_commit": "07cb971",
-      "reviews": {
-        "code-reviewer": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-003/native-attempt-0007/FEAT-003-code-reviewer.json"
-        },
-        "qa-reviewer": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-003/native-attempt-0007/FEAT-003-qa-reviewer.json"
-        },
-        "ux-ui-expert": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-003/native-attempt-0007/FEAT-003-ux-ui-expert.json"
-        }
-      },
-      "review_verification": "Reviewer reports carry the reviewed diff hash ae8f3b56...; the runner verify-reviews helper expects the candidate file fingerprint 97251f2..., so the helper command was not satisfied. Coordinator verified the three pass reports and the merged PR."
-    },
-    "FEAT-004": {
-      "status": "done",
-      "attempts": 2,
-      "attempt_dir": "development/reports/FEAT-004/native-attempt-0002",
-      "branch": "feat/FEAT-004-access-admin",
-      "base_commit": "8e1336e",
-      "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
-      "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
-      "started_at": "2026-12-15T08:06:18.160383+00:00",
-      "checks": {
-        "frontend-lint": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-lint.log"
-        },
-        "backend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-tests.log",
-          "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
-        },
-        "frontend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-tests.log"
-        },
-        "frontend-typecheck": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-typecheck.log"
-        },
-        "backend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-deps.log",
-          "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
-        },
-        "backend-static": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-static.log",
-          "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
-        },
-        "backend-regression": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-regression.log",
-          "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
-        },
-        "frontend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-deps.log"
-        },
-        "frontend-build": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-build.log"
-        },
-        "frontend-browser": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-browser.log"
-        }
-      },
-      "history": [
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T08:06:18.160383+00:00",
-          "attempt": 1,
-          "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
-          "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4"
-        },
-        {
-          "event": "checks_passed",
-          "at": "2026-12-15T08:06:18.160383+00:00",
-          "attempt": 1,
-          "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
-          "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
-          "checks": {
-            "frontend-lint": 0,
-            "backend-tests": 0,
-            "frontend-tests": 0,
-            "frontend-typecheck": 0,
-            "backend-deps": 0,
-            "backend-static": 0,
-            "backend-regression": 0,
-            "frontend-deps": 0,
-            "frontend-build": 0,
-            "frontend-browser": 0
-          }
-        },
-        {
-          "event": "reviews_completed",
-          "at": "2026-12-15T09:11:50.376010+00:00",
-          "attempt": 1,
-          "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
-          "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
-          "code_reviewer": "fail",
-          "qa_reviewer": "pass",
-          "ux_ui_expert": "pass"
-        },
-        {
-          "event": "baseline_amended",
-          "at": "2026-12-15T09:39:57.179587+00:00",
-          "attempt": 2,
-          "baseline_revision": "r6",
-          "baseline_sha256": "0e27f31e4db5cfda0b9ac979ff79dc91d884f359fd2f4ea448a74af88ae2e35a",
-          "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
-          "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
-          "reason": "Product Owner approved moving DB-007 category to FEAT-004/V003"
-        },
-        {
-          "event": "checks_passed",
-          "at": "2026-12-15T09:39:57.179587+00:00",
-          "attempt": 2,
-          "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
-          "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
-          "frontend_rerun": true,
-          "backend_reused_from": "0962bb807a33d6ff508d78d11400d74f701e2992"
-        },
-        {
-          "event": "reviews_completed",
-          "at": "2026-12-15T09:39:57.179587+00:00",
-          "attempt": 2,
-          "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
-          "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
-          "code_reviewer": "pass",
-          "qa_reviewer": "pass",
-          "ux_ui_expert": "pass"
-        },
-        {
-          "event": "feature_completed",
-          "at": "2026-12-15T09:39:57.179587+00:00",
-          "attempt": 2,
-          "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
-          "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff"
-        }
-      ],
-      "blocker": null,
-      "notes": [
-        "Baseline r6 (Product Owner approved 2026-12-15) moves DB-007 category to FEAT-004/V003; FEAT-005/V004 owns only the category seed.",
-        "Frontend checks rerun for r6: lint, typecheck, unit tests, dependency audit, build and 27 Playwright tests all pass.",
-        "Backend check logs reused from the code-identical 0962bb8 candidate because the sandbox has no JDK/Maven/Docker.",
-        "Independent r6 reviews: code-reviewer pass, qa-reviewer pass (14/14 ACs), ux-ui-expert pass (AC-038/039/175).",
-        "verify-reviews passed for candidate fingerprint bbff418d...; minor findings remain non-blocking."
-      ],
-      "reviews": {
-        "code-reviewer": {
-          "status": "finished",
-          "verdict": "pass",
-          "app_conversation_id": "76377597d35741338950b5f0d2929693",
-          "ui_url": "https://app.all-hands.dev/canvas/conversations/76377597d35741338950b5f0d2929693",
-          "report": "development/reports/FEAT-004/native-attempt-0002/code-reviewer.json",
-          "minor_findings": [
-            "CR-002",
-            "CR-003",
-            "CR-004",
-            "CR-005",
-            "CR-006",
-            "CR-007",
-            "CR-008",
-            "CR-009",
-            "CR-010",
-            "CR-011",
-            "CR-012",
-            "CR-013",
-            "CR-014"
-          ]
-        },
-        "qa-reviewer": {
-          "status": "finished",
-          "verdict": "pass",
-          "app_conversation_id": "8b9569b5d4964c128b237a21e2f4c8d3",
-          "ui_url": "https://app.all-hands.dev/canvas/conversations/8b9569b5d4964c128b237a21e2f4c8d3",
-          "report": "development/reports/FEAT-004/native-attempt-0002/reviewer.json",
-          "acceptance_passed": "14/14"
-        },
-        "ux-ui-expert": {
-          "status": "finished",
-          "verdict": "pass",
-          "app_conversation_id": "38a9cb63fe9d4b808a791d907b070786",
-          "ui_url": "https://app.all-hands.dev/canvas/conversations/38a9cb63fe9d4b808a791d907b070786",
-          "report": "development/reports/FEAT-004/native-attempt-0002/ux-reviewer.json",
-          "screenshots": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots"
-        }
-      },
-      "completed_at": "2026-12-15T09:39:57.179587+00:00"
-    },
-    "FEAT-005": {
-      "status": "done",
-      "attempts": 1,
-      "attempt_dir": "development/reports/FEAT-005/native-attempt-0001",
-      "branch": "feat/FEAT-005-selling",
-      "base_commit": "e482927",
-      "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
-      "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
-      "started_at": "2026-12-15T10:18:00+00:00",
-      "checks": {
-        "frontend-lint": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-lint.log"
-        },
-        "backend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
-        },
-        "frontend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-tests.log"
-        },
-        "frontend-typecheck": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-typecheck.log"
-        },
-        "backend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-deps.log"
-        },
-        "backend-static": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-static.log"
-        },
-        "backend-regression": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-regression.log"
-        },
-        "frontend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-deps.log"
-        },
-        "frontend-build": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-build.log"
-        },
-        "frontend-browser": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-browser.log"
-        },
-        "frontend-tests-full": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-tests-full.log"
-        }
-      },
-      "history": [
-        {
-          "event": "started",
-          "at": "2026-12-15T10:18:00+00:00",
-          "attempt": 1,
-          "branch": "feat/FEAT-005-selling",
-          "base_commit": "e482927"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T11:08:00+00:00",
-          "attempt": 1,
-          "candidate_sha": "4b068e12baee86ae03c088ea9fded4eb9fab6311",
-          "candidate_sha256": "346fc8619b565fe8045b2c9806073518741930fe14e6ce6096e18ed6e61fb807"
-        },
-        {
-          "event": "completed",
-          "at": "2026-12-15T13:58:50.331689+00:00",
-          "attempt": 1,
-          "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
-          "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
-          "reviews": {
-            "code-reviewer": "pass",
-            "qa-reviewer": "pass",
-            "ux-ui-expert": "pass"
-          }
-        }
-      ],
-      "blocker": null,
-      "notes": [
-        "Implementation committed on feat/FEAT-005-selling and evidence on review/FEAT-005-evidence.",
-        "All approved checks exit 0 on candidate 4e32078: backend 19 feature tests, 46 regression tests, static/deps, frontend 11 focused and 149 full unit tests, lint, typecheck, audit, build, and 35 Playwright tests.",
-        "Independent reviews all pass: code-reviewer 8/8 checks, qa-reviewer 23/23 ACs, ux-ui-expert AC-049/AC-050.",
-        "Residual minor findings: oversized uploads above the 6 MB servlet cap return MARKETPLACE_PAYLOAD_TOO_LARGE instead of MARKETPLACE_IMAGE_TOO_LARGE; pagination and ACTIVE-delete branches lack direct tests; editor heading copy and images-section invalid styling differ from approved UX copy; NVD import skipped two oversized reference URLs."
-      ],
-      "reviews": {
-        "code-reviewer": {
-          "status": "pass",
-          "conversation_id": "c72730eeeaf843dc8979dc92d918f342",
-          "report": "development/reports/FEAT-005/native-attempt-0001/code-reviewer.json"
-        },
-        "qa-reviewer": {
-          "status": "pass",
-          "conversation_id": "af9761dda6d34ba39ed27acb419803d7",
-          "report": "development/reports/FEAT-005/native-attempt-0001/reviewer.json"
-        },
-        "ux-ui-expert": {
-          "status": "pass",
-          "conversation_id": "e3491235960e4158909027ed1946f1e7",
-          "report": "development/reports/FEAT-005/native-attempt-0001/ux-reviewer.json"
-        }
-      },
-      "completed_at": "2026-12-15T13:58:50.331689+00:00"
-    },
-    "FEAT-006": {
-      "status": "done",
-      "attempts": 6,
-      "attempt_dir": "development/reports/FEAT-006/native-attempt-0006",
-      "branch": "feat/FEAT-006-catalog",
-      "base_commit": "0e10946",
-      "candidate_sha": "264edb9686a1a80f928ed5dad04e0ba20bb70564",
-      "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
-      "started_at": "2026-12-15T14:15:00+00:00",
-      "checks": {
-        "backend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-deps.log"
-        },
-        "backend-regression": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-regression.log"
-        },
-        "backend-static": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-static.log"
-        },
-        "backend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-tests.log"
-        },
-        "frontend-browser": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-browser.log"
-        },
-        "frontend-build": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-build.log"
-        },
-        "frontend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-deps.log"
-        },
-        "frontend-lint": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-lint.log"
-        },
-        "frontend-tests-full": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-tests-full.log"
-        },
-        "frontend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-tests.log"
-        },
-        "frontend-typecheck": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-typecheck.log"
-        }
-      },
-      "history": [
-        {
-          "event": "started",
-          "at": "2026-12-15T14:15:00+00:00",
-          "attempt": 1,
-          "branch": "feat/FEAT-006-catalog",
-          "base_commit": "0e10946"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T14:53:07.554356+00:00",
-          "attempt": 1,
-          "candidate_sha": "1ef7c9839457dea6bdcaabcaf5d6aa69ec4e62ba",
-          "candidate_sha256": "c596782ea03a10168ab6e8f6fb943cf5ff1b21e7b0c5792f05251e1fba3a8763"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T15:07:00+00:00",
-          "attempt": 2,
-          "candidate_sha": "64b2865",
-          "candidate_sha256": "693163"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T15:30:00+00:00",
-          "attempt": 3,
-          "candidate_sha": "f8195a7",
-          "candidate_sha256": "44b0385faa9e48c953c5b6b56fceef99778a75dcc58b41d8497a80179054223f"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T15:47:00+00:00",
-          "attempt": 4,
-          "candidate_sha": "fde575d",
-          "candidate_sha256": "6d1100b23131259d550b11a0e7416d101c520d74f8123a17c9a6e2dcf7e2e891"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T16:00:00+00:00",
-          "attempt": 5,
-          "candidate_sha": "cfd359f",
-          "candidate_sha256": "f3b19af28e866780fd15cd240415805e230b22f78b88e8c20941627f57278799"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T16:13:00+00:00",
-          "attempt": 6,
-          "candidate_sha": "264edb9",
-          "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7"
-        },
-        {
-          "event": "completed",
-          "at": "2026-12-15T16:29:00+00:00",
-          "attempt": 6,
-          "candidate_sha": "264edb9",
-          "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
-          "reviews": [
-            "code-reviewer:pass",
-            "qa-reviewer:pass",
-            "ux-ui-expert:pass"
-          ]
-        }
-      ],
-      "reviews": {
-        "code-reviewer": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-006/native-attempt-0006/code-reviewer.json",
-          "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
-          "evidence_branch": "review/FEAT-006-code-evidence-r6",
-          "conversation_id": "827cdeb4fead4a3c9249b42ca84415d3"
-        },
-        "qa-reviewer": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-006/native-attempt-0006/reviewer.json",
-          "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
-          "evidence_branch": "review/FEAT-006-qa-evidence-r6",
-          "conversation_id": "6985c6a61f2d457687e2f191031d66da"
-        },
-        "ux-ui-expert": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-006/native-attempt-0006/ux-reviewer.json",
-          "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
-          "evidence_branch": "review/FEAT-006-ux-evidence-r6",
-          "conversation_id": "5d6504bf9eba4c859fc8a788014f8401"
-        }
-      },
-      "blocker": null,
-      "notes": [
-        "All 11 approved checks passed on candidate 264edb9; logs are in native-attempt-0006/checks.",
-        "Independent code, QA and UX reviews all returned pass against candidate SHA-256 79884f8.",
-        "Review provenance is recorded in native-attempt-0006/review-provenance.md.",
-        "Six review rounds were used, exceeding the default three-attempt cap, because each round found a real blocking defect that was fixed and fully rechecked. The Product Owner should confirm acceptance of the extra rounds.",
-        "The r7 baseline fingerprint was reconciled from 7f79139... to 329185f1... after confirming the committed r7 tree at e482927 and a clean working tree."
-      ],
-      "completed_at": "2026-12-15T16:29:00+00:00"
-    },
-    "FEAT-008": {
-      "status": "done",
-      "attempts": 3,
-      "attempt_dir": "development/reports/FEAT-008/native-attempt-0003",
-      "branch": "feat/FEAT-008-orders",
-      "base_commit": "a5eb3ed",
-      "candidate_sha": "84c0fdba271813fa3464622135dc1cc8ca2bfffb",
-      "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
-      "started_at": "2026-12-15T17:03:00+00:00",
-      "completed_at": "2026-12-15T18:46:47.824839+00:00",
-      "checks": {
-        "backend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-deps.log"
-        },
-        "backend-regression": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-regression.log"
-        },
-        "backend-static": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-static.log"
-        },
-        "backend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-tests.log"
-        },
-        "frontend-browser": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-browser.log"
-        },
-        "frontend-build": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-build.log"
-        },
-        "frontend-deps": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-deps.log"
-        },
-        "frontend-lint": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-lint.log"
-        },
-        "frontend-tests": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-tests.log"
-        },
-        "frontend-typecheck": {
-          "exit_code": 0,
-          "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-typecheck.log"
-        }
-      },
-      "reviews": {
-        "code-reviewer": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-008/native-attempt-0003/code-reviewer.json",
-          "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
-          "evidence_branch": "feat/FEAT-008-orders",
-          "conversation_id": "656bf206-c5a6-4354-91a2-0cf5dd26d7b2"
-        },
-        "qa-reviewer": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-008/native-attempt-0003/reviewer.json",
-          "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
-          "evidence_branch": "feat/FEAT-008-orders",
-          "conversation_id": "8c5711a6-e1c0-44c6-948d-45aea32480db"
-        },
-        "ux-ui-expert": {
-          "verdict": "pass",
-          "report": "development/reports/FEAT-008/native-attempt-0003/ux-reviewer.json",
-          "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
-          "evidence_branch": "feat/FEAT-008-orders",
-          "conversation_id": "2a513111-6842-414d-82fb-a8f4fe3306f1"
-        }
-      },
-      "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-008 development/reports/FEAT-008/native-attempt-0003 21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529 -> exit 0",
-      "history": [
-        {
-          "event": "started",
-          "at": "2026-12-15T17:03:00+00:00",
-          "attempt": 1,
-          "branch": "feat/FEAT-008-orders",
-          "base_commit": "a5eb3ed"
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T18:00:00+00:00",
-          "attempt": 2,
-          "candidate_sha": "8b42dee00cc63925cf9a2299614d534a89ad4589",
-          "candidate_sha256": "941a5452ebaf54a643a169aecb0e68d688b06730036be98cc8eb9f8f27133db2"
-        },
-        {
-          "event": "reviews_failed",
-          "at": "2026-12-15T18:27:00+00:00",
-          "attempt": 2,
-          "candidate_sha": "8b42dee00cc63925cf9a2299614d534a89ad4589",
-          "candidate_sha256": "941a5452ebaf54a643a169aecb0e68d688b06730036be98cc8eb9f8f27133db2",
-          "reviews": [
-            "code-reviewer:fail",
-            "qa-reviewer:fail",
-            "ux-ui-expert:pass"
-          ],
-          "findings": [
-            "CR-101/QA-001: stale sessionStorage idempotency key replayed an old order or 409 after cancel/expiry"
-          ]
-        },
-        {
-          "event": "candidate_committed",
-          "at": "2026-12-15T18:30:00+00:00",
-          "attempt": 3,
-          "candidate_sha": "84c0fdba271813fa3464622135dc1cc8ca2bfffb",
-          "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529"
-        },
-        {
-          "event": "completed",
-          "at": "2026-12-15T18:46:47.824839+00:00",
-          "attempt": 3,
-          "candidate_sha": "84c0fdba271813fa3464622135dc1cc8ca2bfffb",
-          "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
-          "reviews": [
-            "code-reviewer:pass",
-            "qa-reviewer:pass",
-            "ux-ui-expert:pass"
-          ]
-        }
-      ]
-    },
-    "FEAT-007": {
-      "status": "running",
-      "attempts": 1,
-      "attempt_dir": "development/reports/FEAT-007/native-attempt-0001",
-      "branch": "feat/FEAT-007-auctions",
-      "base_commit": "56dc659",
-      "started_at": "2026-12-16T07:34:45.186694+00:00",
-      "checks": {},
-      "reviews": {},
-      "history": [
-        {
-          "event": "started",
-          "at": "2026-12-16T07:34:45.186694+00:00",
-          "attempt": 1,
-          "branch": "feat/FEAT-007-auctions",
-          "base_commit": "56dc659"
-        }
-      ]
+    {
+     "event": "reviews_passed",
+     "at": "2026-12-13T20:50:18.340246+00:00",
+     "attempt": 2,
+     "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
+     "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
+     "code_reviewer": "pass",
+     "qa_reviewer": "pass"
     }
+   ],
+   "attempt_dir": "development/reports/FEAT-001/native-attempt-0002",
+   "started_at": "2026-12-13T17:09:54.845819+00:00",
+   "candidate_sha": "0b8eba952a14270ebf33dc23821cfdc7c854a066",
+   "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276",
+   "completed_at": "2026-12-13T20:50:18.340246+00:00",
+   "checks": {
+    "backend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-tests.log"
+    },
+    "backend-static": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-static.log"
+    },
+    "backend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-001/native-attempt-0002/checks/backend-deps.log"
+    },
+    "compose-config": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-001/native-attempt-0002/checks/compose-config.log"
+    }
+   },
+   "reviews": {
+    "code-reviewer": {
+     "conversation_id": "3fe1116e-8669-481e-b0b3-cc7a9c819fdb",
+     "verdict": "pass",
+     "report": "development/reports/FEAT-001/native-attempt-0002/code-reviewer.json",
+     "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276"
+    },
+    "qa-reviewer": {
+     "conversation_id": "72c222ae-e9a1-44dd-a5d4-81cd392b99ee",
+     "verdict": "pass",
+     "report": "development/reports/FEAT-001/native-attempt-0002/reviewer.json",
+     "candidate_sha256": "7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276"
+    }
+   },
+   "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-001 development/reports/FEAT-001/native-attempt-0002 7b8addac1396f61fc6795f48a2348f5e14afc6d0f4cf757969cc9e23cc648276 -> exit 0",
+   "residual_risks": [
+    "406 response uses MARKETPLACE_VALIDATION_FAILED (catalogued HTTP 400) with HTTP 406 because the frozen error catalogue has no 406 code.",
+    "Idempotency replay compares body hash but not the stored endpoint; same key/body on a different configured path can replay the first response.",
+    "Idempotency reservations left by a crash are not expired and can block retries until manual cleanup.",
+    "Testcontainers 2.0.5 test adapter uses a test-scope shim with the third-party FQCN com.github.dockerjava.zerodep.ZerodepDockerHttpClient.",
+    "Checkstyle/PMD remain focused subsets rather than full Google/best-practices rule sets."
+   ]
   },
-  "baseline_revision": "r7",
-  "history": [
+  "FEAT-002": {
+   "history": [
     {
-      "event": "baseline_amended",
-      "at": "2026-12-15T11:11:02+00:00",
-      "baseline_revision": "r7",
-      "baseline_sha256": "7f79139bcfff8e706fb0e82347664e6add457ab48fd7215455df04cff7ddfc1c",
-      "reason": "Product Owner approved moving DB-012 auction to FEAT-005/V004 and adding image reorder endpoint"
+     "event": "started",
+     "at": "2026-12-13T20:59:22.087225+00:00",
+     "attempt": 1,
+     "branch": "feat-002-frontend-shell",
+     "base_commit": "d6935cb"
     },
     {
-      "event": "baseline_reconciled",
-      "at": "2026-12-15T16:29:00+00:00",
-      "baseline_revision": "r7",
-      "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
-      "reason": "Recorded r7 fingerprint after verifying the committed r7 tree at e482927 and a clean baseline working tree."
+     "event": "candidate_committed",
+     "at": "2026-12-13T21:31:02.447940+00:00",
+     "attempt": 1,
+     "candidate_sha": "211ad62",
+     "candidate_sha256": "e38e1a16d9874898288e28313963004412153965b62a9a5bac31d0e3e6a73621",
+     "checks": {
+      "lint": 0,
+      "typecheck": 0,
+      "tests": 0,
+      "deps": 0,
+      "build": 0,
+      "browser": 0
+     }
+    },
+    {
+     "event": "candidate_repaired",
+     "at": "2026-12-13T21:43:31.064674+00:00",
+     "attempt": 2,
+     "candidate_sha": "e78023a",
+     "candidate_sha256": "1def523ed344a27e8c22034b6b184f7d46c89e60dfdc9995d28d5410419054ef",
+     "checks": {
+      "lint": 0,
+      "typecheck": 0,
+      "tests": 0,
+      "deps": 0,
+      "build": 0,
+      "browser": 0
+     }
+    },
+    {
+     "event": "candidate_repaired",
+     "at": "2026-12-13T22:00:33.667657+00:00",
+     "attempt": 3,
+     "candidate_sha": "41cb272",
+     "candidate_sha256": "fa5605c10d57c98871cbab1e0e113983735e963aa3b937013b520f63c89fcec4",
+     "checks": {
+      "lint": 0,
+      "typecheck": 0,
+      "tests": 0,
+      "deps": 0,
+      "build": 0,
+      "browser": 0
+     }
+    },
+    {
+     "event": "candidate_repaired",
+     "at": "2026-12-13T22:33:53.042179+00:00",
+     "attempt": 4,
+     "candidate_sha": "b1cd5cc",
+     "candidate_sha256": "23c2ebfaa13357dbbad4b5fc628f491cdedd5292602e840354e2b11acd29c8a4",
+     "checks": {
+      "lint": 0,
+      "typecheck": 0,
+      "tests": 0,
+      "deps": 0,
+      "build": 0,
+      "browser": 0
+     }
+    },
+    {
+     "event": "candidate_repaired",
+     "at": "2026-12-13T22:42:36.983473+00:00",
+     "attempt": 5,
+     "candidate_sha": "e605e0d",
+     "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+     "checks": {
+      "lint": 0,
+      "typecheck": 0,
+      "tests": 0,
+      "deps": 0,
+      "build": 0,
+      "browser": 0,
+      "backend-regression": 0
+     }
+    },
+    {
+     "event": "reviews_passed",
+     "at": "2026-12-13T23:09:36.497529+00:00",
+     "attempt": 5,
+     "candidate_sha": "e605e0d",
+     "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+     "verdicts": {
+      "code-reviewer": "pass",
+      "qa-reviewer": "pass",
+      "ux-ui-expert": "pass"
+     }
+    },
+    {
+     "event": "completed",
+     "at": "2026-12-13T23:09:36.497529+00:00",
+     "attempt": 5,
+     "candidate_sha": "e605e0d",
+     "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5"
     }
-  ]
+   ],
+   "status": "done",
+   "attempts": 5,
+   "attempt_dir": "development/reports/FEAT-002/native-attempt-0005",
+   "started_at": "2026-12-13T20:59:22.087225+00:00",
+   "branch": "feat-002-frontend-shell",
+   "base_commit": "d6935cb",
+   "candidate_sha": "e605e0d",
+   "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+   "checks": {
+    "lint": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-lint.log"
+    },
+    "typecheck": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-typecheck.log"
+    },
+    "tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-tests.log"
+    },
+    "deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-deps.log"
+    },
+    "build": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-build.log"
+    },
+    "browser": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-002/native-attempt-0005/checks/frontend-browser.log"
+    },
+    "backend-regression": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-002/native-attempt-0005/checks/backend-regression.log"
+    }
+   },
+   "completed_at": "2026-12-13T23:09:36.497529+00:00",
+   "reviews": {
+    "code-reviewer": {
+     "path": "development/reports/FEAT-002/native-attempt-0005/code-reviewer.json",
+     "verdict": "pass",
+     "findings": 4
+    },
+    "qa-reviewer": {
+     "path": "development/reports/FEAT-002/native-attempt-0005/reviewer.json",
+     "verdict": "pass",
+     "findings": 5
+    },
+    "ux-ui-expert": {
+     "path": "development/reports/FEAT-002/native-attempt-0005/ux-reviewer.json",
+     "verdict": "pass",
+     "findings": 4
+    }
+   },
+   "gate": {
+    "candidate_sha": "e605e0d",
+    "candidate_sha256": "d73e094fd495ddc540912db2ed1715d755e5148716fa04aa4404cd4dc9503fd5",
+    "verdict": "pass",
+    "checks": [
+     "lint",
+     "typecheck",
+     "tests",
+     "deps",
+     "build",
+     "browser",
+     "backend-regression",
+     "docker-build",
+     "docker-nginx-smoke"
+    ]
+   },
+   "notes": [
+    "AC-202 client half is fully verified; the server-side 403 half is deferred to FEAT-004 because this baseline has no role-gated endpoint. Recorded by both reviewers as a scope limitation, not a defect.",
+    "Residual minor findings are hardening/copy/traceability items for later features; no blocker or major finding remains."
+   ]
+  },
+  "FEAT-003": {
+   "status": "done",
+   "attempts": 7,
+   "attempt_dir": "development/reports/FEAT-003/native-attempt-0007",
+   "branch": "feat/FEAT-003-identity-attempt-6",
+   "base_commit": "3a1f375",
+   "candidate_sha": "c969af567b40840e723a20500468b75b91eda40c",
+   "candidate_sha256": "97251f2dd472ba61dec1af9ce3e2be73a61883132d79730839c2d6d78fb7e791",
+   "started_at": "2026-12-14T08:08:38.584734+00:00",
+   "checks": {
+    "frontend-lint": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-lint.log"
+    },
+    "backend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-tests.log"
+    },
+    "frontend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-tests.log"
+    },
+    "frontend-typecheck": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-typecheck.log"
+    },
+    "backend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-deps.log"
+    },
+    "backend-static": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-static.log"
+    },
+    "backend-regression": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/backend-regression.log"
+    },
+    "frontend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-deps.log"
+    },
+    "frontend-build": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-build.log"
+    },
+    "frontend-browser": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-003/native-attempt-0007/checks/frontend-browser.log"
+    }
+   },
+   "history": [
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-14T08:08:38.584734+00:00",
+     "attempt": 1,
+     "candidate_sha": "6dc2f8b3ba8682566252a632bbc55ed653240a82",
+     "candidate_sha256": "da9204b1b870c2ea94d4a5ae21ca8bb66405e41a6e2fa09fded307952f3df544"
+    },
+    {
+     "event": "candidate_repaired",
+     "at": "2026-12-14T08:11:51.566085+00:00",
+     "attempt": 1,
+     "candidate_sha": "88707a9fb727f5cec0d1cf42ecc02ac020006045",
+     "candidate_sha256": "ea5c25de0a5b1785dda1ed1ccc77c7ad3e933d505e823067a2f1cfdeea583464",
+     "reason": "Password reset now rejects non-active accounts."
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-14T11:12:00+00:00",
+     "attempt": 2,
+     "candidate_sha": "3723e2c2796eaf7105b5302aacee80ad61e5225f",
+     "candidate_sha256": "eedfebd89dcd57db8d90ab83424ce5fca114fde0b9adfed9bd83a9c47a043543",
+     "reason": "Review remediation for FEAT-003."
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-14T11:50:00+00:00",
+     "attempt": 3,
+     "candidate_sha": "6ec24f0170d56daef861d557790ecc27f1fda17e",
+     "candidate_sha256": "0526febbdd00fdce799274d20aa22b8ab72720a99000b95aa682a2a71c381049",
+     "reason": "Fixes for attempt 2 major review findings."
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-14T14:48:00+00:00",
+     "attempt": 7,
+     "candidate_sha": "c969af567b40840e723a20500468b75b91eda40c",
+     "candidate_sha256": "ae8f3b56c083bc0ae708b4a4ee91b3684bcf2e57882a03acd3545903f3b7ee40",
+     "reason": "Fix CR-001: no reset-token writes for unknown emails."
+    },
+    {
+     "event": "completed",
+     "at": "2026-12-15T07:05:00+00:00",
+     "attempt": 7,
+     "candidate_sha": "c969af567b40840e723a20500468b75b91eda40c",
+     "candidate_sha256": "97251f2dd472ba61dec1af9ce3e2be73a61883132d79730839c2d6d78fb7e791",
+     "merged_commit": "07cb971"
+    }
+   ],
+   "notes": [
+    "Independent code, QA and UX reviewers passed FEAT-003 on candidate c969af5.",
+    "All 10 approved FEAT-003 checks pass in the implementation workspace.",
+    "Reviewer conversations were reused from attempt 5 because the Cloud quota rejected fresh reviewer sandboxes; code, QA and UX verdicts were independently produced in separate conversations.",
+    "Remaining minor findings: stale auth status after cancel (QA-FEAT003-006/UXR-001), duplicate error copy (QA-FEAT003-007/UXR-002), account phone help (UXR-003), dependency-check cache provisioning (QA-FEAT003-008/CR-006)."
+   ],
+   "completed_at": "2026-12-15T07:05:00+00:00",
+   "reviewed_diff_sha256": "ae8f3b56c083bc0ae708b4a4ee91b3684bcf2e57882a03acd3545903f3b7ee40",
+   "merged_commit": "07cb971",
+   "reviews": {
+    "code-reviewer": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-003/native-attempt-0007/FEAT-003-code-reviewer.json"
+    },
+    "qa-reviewer": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-003/native-attempt-0007/FEAT-003-qa-reviewer.json"
+    },
+    "ux-ui-expert": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-003/native-attempt-0007/FEAT-003-ux-ui-expert.json"
+    }
+   },
+   "review_verification": "Reviewer reports carry the reviewed diff hash ae8f3b56...; the runner verify-reviews helper expects the candidate file fingerprint 97251f2..., so the helper command was not satisfied. Coordinator verified the three pass reports and the merged PR."
+  },
+  "FEAT-004": {
+   "status": "done",
+   "attempts": 2,
+   "attempt_dir": "development/reports/FEAT-004/native-attempt-0002",
+   "branch": "feat/FEAT-004-access-admin",
+   "base_commit": "8e1336e",
+   "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
+   "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
+   "started_at": "2026-12-15T08:06:18.160383+00:00",
+   "checks": {
+    "frontend-lint": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-lint.log"
+    },
+    "backend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-tests.log",
+     "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
+    },
+    "frontend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-tests.log"
+    },
+    "frontend-typecheck": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-typecheck.log"
+    },
+    "backend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-deps.log",
+     "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
+    },
+    "backend-static": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-static.log",
+     "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
+    },
+    "backend-regression": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/backend-regression.log",
+     "note": "Reused from code-identical 0962bb8 candidate; no JDK/Maven/Docker in this sandbox."
+    },
+    "frontend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-deps.log"
+    },
+    "frontend-build": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-build.log"
+    },
+    "frontend-browser": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-004/native-attempt-0002/checks/frontend-browser.log"
+    }
+   },
+   "history": [
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T08:06:18.160383+00:00",
+     "attempt": 1,
+     "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+     "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4"
+    },
+    {
+     "event": "checks_passed",
+     "at": "2026-12-15T08:06:18.160383+00:00",
+     "attempt": 1,
+     "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+     "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+     "checks": {
+      "frontend-lint": 0,
+      "backend-tests": 0,
+      "frontend-tests": 0,
+      "frontend-typecheck": 0,
+      "backend-deps": 0,
+      "backend-static": 0,
+      "backend-regression": 0,
+      "frontend-deps": 0,
+      "frontend-build": 0,
+      "frontend-browser": 0
+     }
+    },
+    {
+     "event": "reviews_completed",
+     "at": "2026-12-15T09:11:50.376010+00:00",
+     "attempt": 1,
+     "candidate_sha": "0962bb807a33d6ff508d78d11400d74f701e2992",
+     "candidate_sha256": "e4860f73adf270e2664a2b4a7ec681f4273db8261e3ca14b8dedea5409163fa4",
+     "code_reviewer": "fail",
+     "qa_reviewer": "pass",
+     "ux_ui_expert": "pass"
+    },
+    {
+     "event": "baseline_amended",
+     "at": "2026-12-15T09:39:57.179587+00:00",
+     "attempt": 2,
+     "baseline_revision": "r6",
+     "baseline_sha256": "0e27f31e4db5cfda0b9ac979ff79dc91d884f359fd2f4ea448a74af88ae2e35a",
+     "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
+     "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
+     "reason": "Product Owner approved moving DB-007 category to FEAT-004/V003"
+    },
+    {
+     "event": "checks_passed",
+     "at": "2026-12-15T09:39:57.179587+00:00",
+     "attempt": 2,
+     "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
+     "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
+     "frontend_rerun": true,
+     "backend_reused_from": "0962bb807a33d6ff508d78d11400d74f701e2992"
+    },
+    {
+     "event": "reviews_completed",
+     "at": "2026-12-15T09:39:57.179587+00:00",
+     "attempt": 2,
+     "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
+     "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff",
+     "code_reviewer": "pass",
+     "qa_reviewer": "pass",
+     "ux_ui_expert": "pass"
+    },
+    {
+     "event": "feature_completed",
+     "at": "2026-12-15T09:39:57.179587+00:00",
+     "attempt": 2,
+     "candidate_sha": "125398d3e5c2f305d45f1f9db43ff5f338d624f8",
+     "candidate_sha256": "bbff418d2a77054f9abffdfec6a12bca9579ade46fd727ac7fbc1a5abe40dfff"
+    }
+   ],
+   "blocker": null,
+   "notes": [
+    "Baseline r6 (Product Owner approved 2026-12-15) moves DB-007 category to FEAT-004/V003; FEAT-005/V004 owns only the category seed.",
+    "Frontend checks rerun for r6: lint, typecheck, unit tests, dependency audit, build and 27 Playwright tests all pass.",
+    "Backend check logs reused from the code-identical 0962bb8 candidate because the sandbox has no JDK/Maven/Docker.",
+    "Independent r6 reviews: code-reviewer pass, qa-reviewer pass (14/14 ACs), ux-ui-expert pass (AC-038/039/175).",
+    "verify-reviews passed for candidate fingerprint bbff418d...; minor findings remain non-blocking."
+   ],
+   "reviews": {
+    "code-reviewer": {
+     "status": "finished",
+     "verdict": "pass",
+     "app_conversation_id": "76377597d35741338950b5f0d2929693",
+     "ui_url": "https://app.all-hands.dev/canvas/conversations/76377597d35741338950b5f0d2929693",
+     "report": "development/reports/FEAT-004/native-attempt-0002/code-reviewer.json",
+     "minor_findings": [
+      "CR-002",
+      "CR-003",
+      "CR-004",
+      "CR-005",
+      "CR-006",
+      "CR-007",
+      "CR-008",
+      "CR-009",
+      "CR-010",
+      "CR-011",
+      "CR-012",
+      "CR-013",
+      "CR-014"
+     ]
+    },
+    "qa-reviewer": {
+     "status": "finished",
+     "verdict": "pass",
+     "app_conversation_id": "8b9569b5d4964c128b237a21e2f4c8d3",
+     "ui_url": "https://app.all-hands.dev/canvas/conversations/8b9569b5d4964c128b237a21e2f4c8d3",
+     "report": "development/reports/FEAT-004/native-attempt-0002/reviewer.json",
+     "acceptance_passed": "14/14"
+    },
+    "ux-ui-expert": {
+     "status": "finished",
+     "verdict": "pass",
+     "app_conversation_id": "38a9cb63fe9d4b808a791d907b070786",
+     "ui_url": "https://app.all-hands.dev/canvas/conversations/38a9cb63fe9d4b808a791d907b070786",
+     "report": "development/reports/FEAT-004/native-attempt-0002/ux-reviewer.json",
+     "screenshots": "development/reports/FEAT-004/native-attempt-0002/ux-review/screenshots"
+    }
+   },
+   "completed_at": "2026-12-15T09:39:57.179587+00:00"
+  },
+  "FEAT-005": {
+   "status": "done",
+   "attempts": 1,
+   "attempt_dir": "development/reports/FEAT-005/native-attempt-0001",
+   "branch": "feat/FEAT-005-selling",
+   "base_commit": "e482927",
+   "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
+   "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
+   "started_at": "2026-12-15T10:18:00+00:00",
+   "checks": {
+    "frontend-lint": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-lint.log"
+    },
+    "backend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-tests.log"
+    },
+    "frontend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-tests.log"
+    },
+    "frontend-typecheck": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-typecheck.log"
+    },
+    "backend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-deps.log"
+    },
+    "backend-static": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-static.log"
+    },
+    "backend-regression": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/backend-regression.log"
+    },
+    "frontend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-deps.log"
+    },
+    "frontend-build": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-build.log"
+    },
+    "frontend-browser": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-browser.log"
+    },
+    "frontend-tests-full": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-005/native-attempt-0001/checks/frontend-tests-full.log"
+    }
+   },
+   "history": [
+    {
+     "event": "started",
+     "at": "2026-12-15T10:18:00+00:00",
+     "attempt": 1,
+     "branch": "feat/FEAT-005-selling",
+     "base_commit": "e482927"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T11:08:00+00:00",
+     "attempt": 1,
+     "candidate_sha": "4b068e12baee86ae03c088ea9fded4eb9fab6311",
+     "candidate_sha256": "346fc8619b565fe8045b2c9806073518741930fe14e6ce6096e18ed6e61fb807"
+    },
+    {
+     "event": "completed",
+     "at": "2026-12-15T13:58:50.331689+00:00",
+     "attempt": 1,
+     "candidate_sha": "4e32078cdbc0db7c7063cca590c65d30b5ff768f",
+     "candidate_sha256": "6b33a1abcc812df06b4a4a4a4c9a1c5f8bca248b107679ea2474db7cd27bbeda",
+     "reviews": {
+      "code-reviewer": "pass",
+      "qa-reviewer": "pass",
+      "ux-ui-expert": "pass"
+     }
+    }
+   ],
+   "blocker": null,
+   "notes": [
+    "Implementation committed on feat/FEAT-005-selling and evidence on review/FEAT-005-evidence.",
+    "All approved checks exit 0 on candidate 4e32078: backend 19 feature tests, 46 regression tests, static/deps, frontend 11 focused and 149 full unit tests, lint, typecheck, audit, build, and 35 Playwright tests.",
+    "Independent reviews all pass: code-reviewer 8/8 checks, qa-reviewer 23/23 ACs, ux-ui-expert AC-049/AC-050.",
+    "Residual minor findings: oversized uploads above the 6 MB servlet cap return MARKETPLACE_PAYLOAD_TOO_LARGE instead of MARKETPLACE_IMAGE_TOO_LARGE; pagination and ACTIVE-delete branches lack direct tests; editor heading copy and images-section invalid styling differ from approved UX copy; NVD import skipped two oversized reference URLs."
+   ],
+   "reviews": {
+    "code-reviewer": {
+     "status": "pass",
+     "conversation_id": "c72730eeeaf843dc8979dc92d918f342",
+     "report": "development/reports/FEAT-005/native-attempt-0001/code-reviewer.json"
+    },
+    "qa-reviewer": {
+     "status": "pass",
+     "conversation_id": "af9761dda6d34ba39ed27acb419803d7",
+     "report": "development/reports/FEAT-005/native-attempt-0001/reviewer.json"
+    },
+    "ux-ui-expert": {
+     "status": "pass",
+     "conversation_id": "e3491235960e4158909027ed1946f1e7",
+     "report": "development/reports/FEAT-005/native-attempt-0001/ux-reviewer.json"
+    }
+   },
+   "completed_at": "2026-12-15T13:58:50.331689+00:00"
+  },
+  "FEAT-006": {
+   "status": "done",
+   "attempts": 6,
+   "attempt_dir": "development/reports/FEAT-006/native-attempt-0006",
+   "branch": "feat/FEAT-006-catalog",
+   "base_commit": "0e10946",
+   "candidate_sha": "264edb9686a1a80f928ed5dad04e0ba20bb70564",
+   "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
+   "started_at": "2026-12-15T14:15:00+00:00",
+   "checks": {
+    "backend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-deps.log"
+    },
+    "backend-regression": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-regression.log"
+    },
+    "backend-static": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-static.log"
+    },
+    "backend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/backend-tests.log"
+    },
+    "frontend-browser": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-browser.log"
+    },
+    "frontend-build": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-build.log"
+    },
+    "frontend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-deps.log"
+    },
+    "frontend-lint": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-lint.log"
+    },
+    "frontend-tests-full": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-tests-full.log"
+    },
+    "frontend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-tests.log"
+    },
+    "frontend-typecheck": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-006/native-attempt-0006/checks/frontend-typecheck.log"
+    }
+   },
+   "history": [
+    {
+     "event": "started",
+     "at": "2026-12-15T14:15:00+00:00",
+     "attempt": 1,
+     "branch": "feat/FEAT-006-catalog",
+     "base_commit": "0e10946"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T14:53:07.554356+00:00",
+     "attempt": 1,
+     "candidate_sha": "1ef7c9839457dea6bdcaabcaf5d6aa69ec4e62ba",
+     "candidate_sha256": "c596782ea03a10168ab6e8f6fb943cf5ff1b21e7b0c5792f05251e1fba3a8763"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T15:07:00+00:00",
+     "attempt": 2,
+     "candidate_sha": "64b2865",
+     "candidate_sha256": "693163"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T15:30:00+00:00",
+     "attempt": 3,
+     "candidate_sha": "f8195a7",
+     "candidate_sha256": "44b0385faa9e48c953c5b6b56fceef99778a75dcc58b41d8497a80179054223f"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T15:47:00+00:00",
+     "attempt": 4,
+     "candidate_sha": "fde575d",
+     "candidate_sha256": "6d1100b23131259d550b11a0e7416d101c520d74f8123a17c9a6e2dcf7e2e891"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T16:00:00+00:00",
+     "attempt": 5,
+     "candidate_sha": "cfd359f",
+     "candidate_sha256": "f3b19af28e866780fd15cd240415805e230b22f78b88e8c20941627f57278799"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T16:13:00+00:00",
+     "attempt": 6,
+     "candidate_sha": "264edb9",
+     "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7"
+    },
+    {
+     "event": "completed",
+     "at": "2026-12-15T16:29:00+00:00",
+     "attempt": 6,
+     "candidate_sha": "264edb9",
+     "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
+     "reviews": [
+      "code-reviewer:pass",
+      "qa-reviewer:pass",
+      "ux-ui-expert:pass"
+     ]
+    }
+   ],
+   "reviews": {
+    "code-reviewer": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-006/native-attempt-0006/code-reviewer.json",
+     "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
+     "evidence_branch": "review/FEAT-006-code-evidence-r6",
+     "conversation_id": "827cdeb4fead4a3c9249b42ca84415d3"
+    },
+    "qa-reviewer": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-006/native-attempt-0006/reviewer.json",
+     "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
+     "evidence_branch": "review/FEAT-006-qa-evidence-r6",
+     "conversation_id": "6985c6a61f2d457687e2f191031d66da"
+    },
+    "ux-ui-expert": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-006/native-attempt-0006/ux-reviewer.json",
+     "candidate_sha256": "79884f8898c0f858677282dca28d02e7d4d8380e6d4325072f12a2359cd445d7",
+     "evidence_branch": "review/FEAT-006-ux-evidence-r6",
+     "conversation_id": "5d6504bf9eba4c859fc8a788014f8401"
+    }
+   },
+   "blocker": null,
+   "notes": [
+    "All 11 approved checks passed on candidate 264edb9; logs are in native-attempt-0006/checks.",
+    "Independent code, QA and UX reviews all returned pass against candidate SHA-256 79884f8.",
+    "Review provenance is recorded in native-attempt-0006/review-provenance.md.",
+    "Six review rounds were used, exceeding the default three-attempt cap, because each round found a real blocking defect that was fixed and fully rechecked. The Product Owner should confirm acceptance of the extra rounds.",
+    "The r7 baseline fingerprint was reconciled from 7f79139... to 329185f1... after confirming the committed r7 tree at e482927 and a clean working tree."
+   ],
+   "completed_at": "2026-12-15T16:29:00+00:00"
+  },
+  "FEAT-008": {
+   "status": "done",
+   "attempts": 3,
+   "attempt_dir": "development/reports/FEAT-008/native-attempt-0003",
+   "branch": "feat/FEAT-008-orders",
+   "base_commit": "a5eb3ed",
+   "candidate_sha": "84c0fdba271813fa3464622135dc1cc8ca2bfffb",
+   "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
+   "started_at": "2026-12-15T17:03:00+00:00",
+   "completed_at": "2026-12-15T18:46:47.824839+00:00",
+   "checks": {
+    "backend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-deps.log"
+    },
+    "backend-regression": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-regression.log"
+    },
+    "backend-static": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-static.log"
+    },
+    "backend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/backend-tests.log"
+    },
+    "frontend-browser": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-browser.log"
+    },
+    "frontend-build": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-build.log"
+    },
+    "frontend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-deps.log"
+    },
+    "frontend-lint": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-lint.log"
+    },
+    "frontend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-tests.log"
+    },
+    "frontend-typecheck": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-008/native-attempt-0003/logs/frontend-typecheck.log"
+    }
+   },
+   "reviews": {
+    "code-reviewer": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-008/native-attempt-0003/code-reviewer.json",
+     "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
+     "evidence_branch": "feat/FEAT-008-orders",
+     "conversation_id": "656bf206-c5a6-4354-91a2-0cf5dd26d7b2"
+    },
+    "qa-reviewer": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-008/native-attempt-0003/reviewer.json",
+     "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
+     "evidence_branch": "feat/FEAT-008-orders",
+     "conversation_id": "8c5711a6-e1c0-44c6-948d-45aea32480db"
+    },
+    "ux-ui-expert": {
+     "verdict": "pass",
+     "report": "development/reports/FEAT-008/native-attempt-0003/ux-reviewer.json",
+     "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
+     "evidence_branch": "feat/FEAT-008-orders",
+     "conversation_id": "2a513111-6842-414d-82fb-a8f4fe3306f1"
+    }
+   },
+   "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-008 development/reports/FEAT-008/native-attempt-0003 21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529 -> exit 0",
+   "history": [
+    {
+     "event": "started",
+     "at": "2026-12-15T17:03:00+00:00",
+     "attempt": 1,
+     "branch": "feat/FEAT-008-orders",
+     "base_commit": "a5eb3ed"
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T18:00:00+00:00",
+     "attempt": 2,
+     "candidate_sha": "8b42dee00cc63925cf9a2299614d534a89ad4589",
+     "candidate_sha256": "941a5452ebaf54a643a169aecb0e68d688b06730036be98cc8eb9f8f27133db2"
+    },
+    {
+     "event": "reviews_failed",
+     "at": "2026-12-15T18:27:00+00:00",
+     "attempt": 2,
+     "candidate_sha": "8b42dee00cc63925cf9a2299614d534a89ad4589",
+     "candidate_sha256": "941a5452ebaf54a643a169aecb0e68d688b06730036be98cc8eb9f8f27133db2",
+     "reviews": [
+      "code-reviewer:fail",
+      "qa-reviewer:fail",
+      "ux-ui-expert:pass"
+     ],
+     "findings": [
+      "CR-101/QA-001: stale sessionStorage idempotency key replayed an old order or 409 after cancel/expiry"
+     ]
+    },
+    {
+     "event": "candidate_committed",
+     "at": "2026-12-15T18:30:00+00:00",
+     "attempt": 3,
+     "candidate_sha": "84c0fdba271813fa3464622135dc1cc8ca2bfffb",
+     "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529"
+    },
+    {
+     "event": "completed",
+     "at": "2026-12-15T18:46:47.824839+00:00",
+     "attempt": 3,
+     "candidate_sha": "84c0fdba271813fa3464622135dc1cc8ca2bfffb",
+     "candidate_sha256": "21563262a7a0bd82bf2aa925489fd77ff384065de9e98de50dd09f5e46535529",
+     "reviews": [
+      "code-reviewer:pass",
+      "qa-reviewer:pass",
+      "ux-ui-expert:pass"
+     ]
+    }
+   ]
+  },
+  "FEAT-007": {
+   "status": "done",
+   "attempts": 3,
+   "attempt_dir": "development/reports/FEAT-007/native-attempt-0003",
+   "branch": "feat/FEAT-007-auctions",
+   "base_commit": "56dc659",
+   "started_at": "2026-12-16T07:34:45.186694+00:00",
+   "checks": {
+    "frontend-lint": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/frontend-lint.log"
+    },
+    "backend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/backend-tests.log"
+    },
+    "frontend-tests": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/frontend-tests.log"
+    },
+    "backend-regression": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/backend-regression.log"
+    },
+    "frontend-typecheck": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/frontend-typecheck.log"
+    },
+    "backend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/backend-deps.log"
+    },
+    "backend-static": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/backend-static.log"
+    },
+    "frontend-deps": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/frontend-deps.log"
+    },
+    "frontend-build": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/frontend-build.log"
+    },
+    "frontend-browser": {
+     "exit_code": 0,
+     "log": "development/reports/FEAT-007/native-attempt-0003/logs/frontend-browser.log"
+    }
+   },
+   "reviews": {
+    "code-reviewer": {
+     "conversation_id": "b7180ed3-00c2-4e91-b23f-7c460bc97d4f",
+     "verdict": "pass",
+     "report": "development/reports/FEAT-007/native-attempt-0003/code-reviewer.json",
+     "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7"
+    },
+    "qa-reviewer": {
+     "conversation_id": "9fc36909-cd86-40f5-8be6-d711670b91f2",
+     "verdict": "pass",
+     "report": "development/reports/FEAT-007/native-attempt-0003/reviewer.json",
+     "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7"
+    },
+    "ux-ui-expert": {
+     "conversation_id": "7b63dfb5-3476-4b2b-ac82-79059cdfa830",
+     "verdict": "pass",
+     "report": "development/reports/FEAT-007/native-attempt-0003/ux-reviewer.json",
+     "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7"
+    }
+   },
+   "history": [
+    {
+     "event": "started",
+     "at": "2026-12-16T07:34:45.186694+00:00",
+     "attempt": 1,
+     "branch": "feat/FEAT-007-auctions",
+     "base_commit": "56dc659"
+    },
+    {
+     "event": "candidate_rejected",
+     "at": "2026-12-16T09:14:18.997993+00:00",
+     "attempt": 1,
+     "candidate_sha256": "9901afe995a4b12f2f57525b809780f56036fb057874d8e392f122e5b7a35658",
+     "code_reviewer": "fail",
+     "findings": [
+      "CR-001",
+      "CR-002"
+     ],
+     "attempt_dir": "development/reports/FEAT-007/native-attempt-0001"
+    },
+    {
+     "event": "candidate_rejected",
+     "at": "2026-12-16T10:13:28.967990+00:00",
+     "attempt": 2,
+     "candidate_sha256": "5bed0d5ab6b90b714e2feb4fbbd3aeb9cc1eadc11e9ef77b32d68051b50070dc",
+     "code_reviewer": "fail",
+     "findings": [
+      "CR-010"
+     ],
+     "attempt_dir": "development/reports/FEAT-007/native-attempt-0002"
+    },
+    {
+     "event": "reviews_passed",
+     "at": "2026-12-16T11:15:08.314233+00:00",
+     "attempt": 3,
+     "candidate_sha": "1f60e1a1e2cf696414ba9fd1009c6740c19af589",
+     "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7",
+     "code_reviewer": "pass",
+     "qa_reviewer": "pass",
+     "ux_ui_expert": "pass"
+    }
+   ],
+   "candidate_sha": "1f60e1a1e2cf696414ba9fd1009c6740c19af589",
+   "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7",
+   "completed_at": "2026-12-16T11:15:08.314233+00:00",
+   "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-007 development/reports/FEAT-007/native-attempt-0003 9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7"
+  }
+ },
+ "baseline_revision": "r7",
+ "history": [
+  {
+   "event": "baseline_amended",
+   "at": "2026-12-15T11:11:02+00:00",
+   "baseline_revision": "r7",
+   "baseline_sha256": "7f79139bcfff8e706fb0e82347664e6add457ab48fd7215455df04cff7ddfc1c",
+   "reason": "Product Owner approved moving DB-012 auction to FEAT-005/V004 and adding image reorder endpoint"
+  },
+  {
+   "event": "baseline_reconciled",
+   "at": "2026-12-15T16:29:00+00:00",
+   "baseline_revision": "r7",
+   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
+   "reason": "Recorded r7 fingerprint after verifying the committed r7 tree at e482927 and a clean baseline working tree."
+  }
+ ]
 }

@@ -1,0 +1,122 @@
+{
+  "feature_id": "FEAT-007",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "Candidate binding verified independently: commit 1f60e1a1e2cf696414ba9fd1009c6740c19af589 exists on feat/FEAT-007-auctions, the working-tree fingerprint recomputed with pipeline/runner/pipeline.py candidate_hash is 9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7 (equals candidate.txt), `git diff --stat 1f60e1a HEAD -- . ':!development/reports'` is empty so every source change is committed and HEAD only adds attempt evidence, and `git status --porcelain` lists only the runner-owned development/native-progress.json. CR-010 is fixed in code: backend/src/main/resources/application.yml:35 sets `forward-headers-strategy: native` and :41-44 pins `server.tomcat.remoteip.internal-proxies` to 10/8, 172.16/12 and 192.168/16 with loopback excluded (parsed value checked: 172.17.0.2/172.31.255.254/192.168.1.10/10.1.2.3 match, 127.0.0.1/::1/203.0.113.9/172.32.0.1 do not), so Tomcat resolves the client only when the direct peer is a trusted proxy. I confirmed the wiring, not just the property text: spring-boot-tomcat 4.2.0 maps NATIVE -> ForwardedHeaderStrategy.WEB_SERVER -> ForwardedRequestHeaders on the factory -> TomcatWebServerFactory.addRemoteIpValveIfNecessary installs RemoteIpValve, and RemoteIp$Proxies.internal is bound to RemoteIpValve.setInternalProxies; tomcat-embed-core 11.0.27 RemoteIpValve.invoke processes X-Forwarded-For only when the peer matches internal/trusted proxies and walks the comma-separated header from length-1 downwards, calling setRemoteAddr with the first non-internal/non-trusted entry, so nginx's appended real client wins over a client-prepended value. CR-011 is fixed: backend/src/main/java/com/marketplace/trading/application/AuctionQueryService.java:53-58 derives currentHighBid, minimumNextBid and reserveMet from one price source and returns minimumNextBid=null once the auction is closed, asserted at backend/src/test/java/com/marketplace/trading/Feature007IntegrationTest.java:202-205 (currentHighBid 5000, minimumNextBid null, reserveMet true after buy-now) and backend/src/test/java/com/marketplace/trading/Feature007SseIntegrationTest.java:117-123. I re-ran both on this candidate: `mvn -B -f backend/pom.xml test -Dtest=Feature007IntegrationTest#buyNowOnAuction,Feature007SseIntegrationTest -Dgroups=feature-007` -> Tests run: 3, Failures: 0, Errors: 0."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "The approved FEAT-007.md section 5/7 boundaries are untouched by attempt 3: the 6-file diff (git diff --stat 2c3d6c0 1f60e1a) only changes shared configuration (backend/src/main/resources/application.yml:33-44), the read model (AuctionQueryService.java:45-62) and tests; trading/api, trading/application, trading/domain (no Spring import) and trading/infrastructure keep their responsibilities, and the close path still hands off to FEAT-008 (AuctionBatchCloser.java:83, BuyNow.java:62). The global trust decision stays in the servlet container instead of a Spring filter, which matches ADR-004/ADR-011 expectations and the attempt-2 remediation; OriginCheckFilter is restored byte-identically to the approved base (`git diff 56dc659 1f60e1a -- backend/src/main/java/com/marketplace/identity/infrastructure/OriginCheckFilter.java` empty), so AC-023 keeps its documented forwarded-host behaviour (Feature003IntegrationTest.java:416-435). AuctionStateView (BidViews.java:24-27) has exactly one consumer, ListingEventController.java:83/106, so the new nullable minimumNextBid cannot surprise another module. No specification, ADR, contract or plan edit (`git diff 56dc659 1f60e1a -- specifications development/development-plan.json` empty) and no new dependency."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "CR-010 is genuinely repaired and the repair is proven non-vacuously. (1) Configuration: application.yml:35 native strategy plus :41-44 restricted internal-proxies; Tomcat's default 127.0.0.1/::1 trust is removed, so a direct client cannot make its X-Forwarded-For authoritative. (2) Framework behaviour verified in bytecode (spring-boot-tomcat 4.2.0, tomcat-embed-core 11.0.27) as described in correctness. (3) Regression test: backend/src/test/java/com/marketplace/identity/Feature003RateLimitTest.java:54-74 sends 11 logins with X-Forwarded-For 203.0.113.1..11 from the test peer and asserts the 11th is 429 MARKETPLACE_RATE_LIMITED with Retry-After; it is tagged regression and present in the 89-test run (logs/backend-regression.log:1011 and backend/target/surefire-reports/TEST-com.marketplace.identity.Feature003RateLimitTest.xml). (4) Independent non-vacuity check: I ran the same test on this candidate with `-Dserver.forward-headers-strategy=framework` and it failed with 'expected: 429 but was: 401', i.e. it really detects the attempt-2 bypass, while the candidate configuration passes (Tests run: 1, Failures: 0). (5) Both per-address consumers read the post-valve value: AuthController.java:105-110 only honours X-Real-IP when the resolved peer is a trusted proxy (nginx overwrites that header at infra/nginx.conf:12,24), and ListingEventController.java:88 keys the 8-stream cap on the same request.getRemoteAddr(). No reserve amount is exposed (BidViews.AuctionStateView carries only reserveMet; CatalogViews.java:37,43 likewise), and the stream stays identity-free (Feature007SseIntegrationTest.java:98-102). One baseline trust assumption is restored rather than introduced: OriginCheckFilter.java:55-58 reads X-Forwarded-Proto/Host from any peer, which AC-023's test depends on, but the file is byte-identical to the approved base and a cross-site browser request cannot set those headers without a CORS preflight, so the CSRF check is not weakened by this attempt."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "Attempt 3 does not touch persistence: backend/src/main/resources/db/migration/V007__auction.sql is unchanged since attempt 2 and keeps UNIQUE (listing_id, amount_minor) (:13), the partial unique ACTIVE index (:17), the amount/identity immutability and no-delete triggers (:27-42) and the final_price_minor CHECK (:24-25); it remains forward-only with no backfill. Lock order is still auction row -> listing row on every writer (JdbcAuctionRepository.java:42-51, seller writers ListingService.java:99,249,284) and the close job claims with `FOR UPDATE OF a SKIP LOCKED` (JdbcAuctionRepository.java:77-82), which Feature007LockOrderTest (4 barrier-raced tests) and Feature007ConcurrencyTest exercise against real PostgreSQL and both pass in logs/backend-tests.log (30 tests) and logs/backend-regression.log (89 tests). Close, order creation, bid statuses and listing status commit in one @Transactional (AuctionBatchCloser.java:43-53) and recordFinalPrice runs inside that same transaction (AuctionBatchCloser.java:93, BuyNow.java:66-68), so a sale price cannot be recorded for an auction that did not close. The stale current_high_bid_id left after buy-now no longer leaks into any read path because every reader goes through Auction.currentHighBid() (Auction.java:39-44) or the COALESCE(final_price_minor, high bid, ...) projection (JdbcCatalogRepository.java:31-33)."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Attempt 3 adds no per-request work beyond one regex match: RemoteIpValve compiles internal-proxies once in setInternalProxies (tomcat-embed-core 11.0.27 field internalProxiesRegex) and then matches the peer address; AuctionQueryService.state() keeps one snapshot read plus constant-time arithmetic (AuctionQueryService.java:45-62) and the bid history stays paged/capped (AuctionQueryService.java:24-25, 78-84). The SSE cap map still removes entries when the count returns to zero (ListingEventController.java:102-104), heartbeats are unchanged (ListingEventController.java:132-140), and the close job still processes at most close-batch-size auctions per transaction (CloseDueAuctions.java:44-51, application.yml:90-92). No new unbounded collection, N+1 or round trip; no benchmark is claimed. Residual CR-008 (synchronous afterCommit fan-out) is unchanged and bounded to a latency risk already documented."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "The diff is small and cohesive (6 files, +70/-12): application.yml:33-44 carries a comment explaining the trusted-proxy model, AuctionQueryService.java:53 documents the single price source, OriginCheckFilter is restored to the base implementation instead of a second variant, and no TODO/FIXME, dead code or swallowed exception was introduced. Static analysis passes: logs/backend-static.log ends in BUILD SUCCESS with checkstyle/PMD/SpotBugs and the dependency-check execution, and logs/backend-deps.log is BUILD SUCCESS, so the earlier 'backend-deps not executable' limitation no longer applies to this candidate. Carried residual minors (CR-012 lock-before-authorization, CR-013 e2e/ApiContractTest exemptions, CR-005 batch rollback, CR-007 integrity mapping, CR-008 sync fan-out, CR-014 spec wording) are unchanged and non-blocking; the only new maintainability smell is CR-015, a frontend type/UI drift caused by the now-nullable state field."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "Tests exercise real code paths, not mocks: Testcontainers PostgreSQL (support/AbstractIntegrationTest.java), real HTTP clients and real SSE streams (Feature007SseIntegrationTest.java:74-126), and barrier-raced threads (Feature007ConcurrencyTest.java:72-73, Feature007LockOrderTest.java:135); `grep` finds no Mockito/@Mock in the feature and rate-limit tests and no @Disabled/skip anywhere in backend tests, frontend tests or e2e. Evidence: logs/backend-tests.log 'Tests run: 30, Failures: 0' with 'All coverage checks have been met' (:418, :428); logs/backend-regression.log 'Tests run: 89, Failures: 0' (:1184) including FEAT-003 (:1146) and the new AC-169 spoof test (:1011, also in backend/target/surefire-reports/TEST-com.marketplace.identity.Feature003RateLimitTest.xml); frontend 5 files/27 tests (logs/frontend-tests.log), 59 Playwright tests (logs/frontend-browser.log), lint/typecheck/build/audit exit 0. My own runs on this candidate: spoof test passes with the candidate config and fails (401 instead of 429) under -Dserver.forward-headers-strategy=framework, and the CR-011 tests pass (3 tests). No test was deleted or weakened (`git diff --diff-filter=D 56dc659 1f60e1a` empty; the attempt-3 test edits are additive and Feature007IntegrationTest.java:176 even tightens the fixture by adding a 3000 reserve). Gap recorded as CR-016: the new test proves only the untrusted-peer ignore path and would also pass if the valve were absent, so neither the trusted-proxy positive path nor the SSE per-address cap is covered by an automated test."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "Baseline is untouched: pipeline.baseline() over specifications, plan, AGENTS.md, .agents and pipeline is 329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53, identical to development/native-progress.json baseline_sha256, and `git diff 56dc659 1f60e1a -- specifications development/development-plan.json` is empty. The attempt-3 change is limited to shared configuration, the auction read model and tests, and OriginCheckFilter is byte-identical to base, so the AC-023 forwarded-origin behaviour is not re-broken (Feature003IntegrationTest.java:416-435 green in the 89-test run); FEAT-003/005/006/008 suites in the same run are green, and the unrelated pre-existing ArchitectureTest.domain_does_not_depend_on_spring failure (FEAT-003 @NamedInterface classes, untouched here) is the only known full-suite failure and is outside this feature. Catalog/detail price logic remains consistent with the new state payload (CatalogService.java:190-208, JdbcCatalogRepository.java:31-33, ListingDetailPage.tsx:216-218), and infra/nginx.conf:13,25 still appends X-Forwarded-For, which is exactly the chain the valve now parses. No unrelated work was overwritten: the feature diff contains no deletions and the six attempt-3 files are the only shared files touched."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-015",
+      "severity": "minor",
+      "location": "frontend/src/features/bidding/biddingTypes.ts:40 with frontend/src/features/bidding/BidPanel.tsx:52-65, :117-135, :211-224, :360-366 (server side: backend/src/main/java/com/marketplace/trading/application/AuctionQueryService.java:56)",
+      "evidence": "The server now sends minimumNextBid=null for a closed auction (AuctionQueryService.java:56, asserted by Feature007IntegrationTest.java:204 and Feature007SseIntegrationTest.java:122), but AuctionStateEvent still declares `minimumNextBid: Money` (biddingTypes.ts:40). On the client, fromDetail() recomputes minimumNextBid as currentHighBid + minimumIncrement for every snapshot (BidPanel.tsx:52-65, :82) and the detail effect replaces state with that snapshot whenever bidCount does not decrease (BidPanel.tsx:117-135), while handleClosed() updates status and price but never clears minimumNextBid (BidPanel.tsx:211-224). After a close event or the onRefresh it triggers, the panel therefore keeps rendering a 'Minimum next bid' value (BidPanel.tsx:360-366) and the input hint 'Bid at least ...' for a sold/ended auction.",
+      "impact": "Presentation-only inconsistency: the server state is now coherent but the panel can still show a next minimum on a closed auction, and the TypeScript type hides the null so any future consumer may dereference a null Money at runtime. Bidding is disabled when closed, so no rule, price or money movement is affected and no acceptance criterion is violated (AC-081 still requires the row; AC-065 only forbids exposing the reserve amount).",
+      "remediation": "Type the field as `minimumNextBid: Money | null` in biddingTypes.ts, clear it in handleClosed() and when fromDetail() sees auctionStatus !== 'OPEN' / listingStatus !== 'ACTIVE', and add a unit assertion for the closed-state payload (minimumNextBid null renders an em dash)."
+    },
+    {
+      "id": "CR-016",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/identity/Feature003RateLimitTest.java:54-74 and backend/src/main/java/com/marketplace/trading/api/ListingEventController.java:88-95",
+      "evidence": "The new regression test only asserts that X-Forwarded-For is ignored when the peer (127.0.0.1 in tests) is not a trusted proxy. It would pass identically if RemoteIpValve were not installed at all, so the deployment-critical half of the CR-010 fix - that a header coming from the compose-network proxy is honoured and that the right-most entry wins - has no automated coverage, and the SSE per-address cap (ListingEventController.java:88-95) has no test of its own. I verified that half only by bytecode inspection of spring-boot-tomcat 4.2.0 and tomcat-embed-core 11.0.27.",
+      "impact": "A future Spring Boot upgrade that silently stops honouring `server.forward-headers-strategy`/`server.tomcat.remoteip.*` (Boot 4.2 already introduced the parallel `server.request.header.forwarded.strategy` property) or a change to the nginx header directive would leave every backend test green while all clients collapse to the proxy address: per-IP auth still survives via X-Real-IP, but the 8-stream SSE cap becomes global and a handful of clients could block everyone.",
+      "remediation": "Add a test that drives a request from an address inside the trusted ranges (for example a Testcontainers network alias or a valve-level unit test that feeds RemoteIpValve a request with remoteAddr 172.17.0.2 and X-Forwarded-For '203.0.113.9, 198.51.100.7'), asserting the resolved client is the right-most entry, plus a test that opens more than eight streams from one address and expects 429 MARKETPLACE_RATE_LIMITED."
+    },
+    {
+      "id": "CR-017",
+      "severity": "suggestion",
+      "location": "backend/src/main/resources/application.yml:41-44 with infra/docker-compose.yml:92-94",
+      "evidence": "The trusted-proxy set is hardcoded to 10/8, 172.16/12 and 192.168/16 while the compose file declares only `networks: marketplace: driver: bridge` without an explicit subnet, so the nginx container address is whatever Docker allocates (normally 172.17.0.0/16-172.31.0.0/16, which the regex covers). Any deployment where the reverse proxy sits outside those ranges (custom default-address-pool such as 172.32/16 or 100.64/10, an IPv6-only network, a cloud load balancer) silently stops resolving forwarded clients.",
+      "impact": "Not a security hole - an out-of-range proxy is simply untrusted, so headers are ignored - but per-IP limits and the SSE cap would then be keyed by the proxy address, which is an availability/abuse-control degradation that no test or startup check would reveal.",
+      "remediation": "Pin the compose subnet explicitly (or make the trusted ranges configurable per environment, e.g. `${TRUSTED_PROXIES:...}`) and record the assumption in the deployment/ADR notes so an operator changing the proxy topology knows to update it."
+    },
+    {
+      "id": "CR-012",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/selling/application/ListingService.java:99, :249, :284",
+      "evidence": "Carried over from attempt 2 and unchanged in attempt 3 (git diff 2c3d6c0 1f60e1a does not touch ListingService): update() takes the auction row lock at :99 before the listing read and before requireContentAccess (:105-108), archive() (:249) and delete() (:284) likewise lock before any ownership or existence check, so an authenticated non-owner can hold a lock on another seller's auction until the 403/404 is written. publish() does it correctly (ownership check at :191-194 before the lock at :195).",
+      "impact": "A rejected request still serialises with real bid/buy-now traffic on that auction for its duration; no data is exposed or modified and the lock is released when the request returns.",
+      "remediation": "Keep the auction-then-listing order but run the cheap existence and authorization checks on a non-locking read first, then take the auction lock and re-validate."
+    },
+    {
+      "id": "CR-013",
+      "severity": "minor",
+      "location": "frontend/e2e/bidding.spec.ts:129, :396-400 with backend/src/test/java/com/marketplace/platform/ApiContractTest.java:93-95",
+      "evidence": "Carried over from attempt 2 and unchanged: the browser suite still aborts the SSE route in the default stub (:129) and fulfils the live-update scenario with a finite text/event-stream body (:396-400), so no browser or proxy-level test keeps a stream open while a bid is placed; ApiContractTest still records every contract row whose success cell is prose with a null status (:93-95), which disables the success-status assertion for any future prose row, not only the SSE row.",
+      "impact": "Weaker end-to-end protection for AC-083 and for the anti-buffering contract than the green check list suggests; the backend header and stream assertions (Feature007SseIntegrationTest.java:115-123, :146-148) cover the application side only.",
+      "remediation": "Add a Playwright scenario that keeps the route open (streaming fulfil or a real backend) and asserts the panel updates after an external bid, and narrow the ApiContractTest exemption to an explicit expected-route set instead of all prose rows."
+    },
+    {
+      "id": "CR-005",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trading/application/AuctionBatchCloser.java:43-53, :86-91 with backend/src/main/java/com/marketplace/trading/application/CloseDueAuctions.java:44-58",
+      "evidence": "Carried over and unchanged. closeSold() throws IllegalStateException when the order hand-off fails or the guarded close affects no row, and closeBatch() is one @Transactional unit for up to close-batch-size (50) auctions, so one failing auction rolls back every auction already closed in the same batch; runOnce() then records FAILED with failed_count = 1 regardless of how many auctions failed.",
+      "impact": "One uncloseable auction delays the closure of up to 49 unrelated due auctions by a full tick and reports a misleading failed count, weaker than FR-711's per-run claimed/failed semantics and the spec's per-auction transaction wording.",
+      "remediation": "Close each claimed auction in its own transaction (or catch per auction, count real failures and continue) and record the true failed_count."
+    },
+    {
+      "id": "CR-007",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trading/application/PlaceBid.java:95-99",
+      "evidence": "Carried over and unchanged. The catch block wraps both outbidActiveBids() and insertBid() and maps every DataIntegrityViolationException to MARKETPLACE_BID_OUTBID ('Another bid was placed first'), so a foreign-key violation on bidder_id, the amount CHECK or the immutability trigger would be reported to the client as a lost race.",
+      "impact": "Misleading client contract and a lost operator signal for genuine integrity defects; the transaction is still rolled back, so there is no data corruption.",
+      "remediation": "Inspect the violated constraint (uq_bid_amount) before mapping to BID_OUTBID and rethrow any other integrity violation."
+    },
+    {
+      "id": "CR-008",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trading/application/PublishListingEvent.java:32-43 with backend/src/main/java/com/marketplace/trading/infrastructure/InProcessListingEvents.java:27-50",
+      "evidence": "Carried over and unchanged. Events are published from a TransactionSynchronization.afterCommit callback on the bidder's request thread before the HTTP response is written, and publish() iterates the subscriber list synchronously while each listener sends under its own sendLock.",
+      "impact": "One slow or stalled SSE subscriber can add latency to, or stall, unrelated bid/buy-now responses through thread-pool pressure, although ADR-011 declares delivery best-effort.",
+      "remediation": "Fan out asynchronously through a bounded queue/executor per subscriber with drop-on-overflow, or publish from an application listener outside the request thread."
+    },
+    {
+      "id": "CR-014",
+      "severity": "suggestion",
+      "location": "specifications/features/FEAT-007.md section 6 versus backend/src/main/java/com/marketplace/trading/infrastructure/JdbcAuctionRepository.java:42-51 and backend/src/main/java/com/marketplace/trading/application/PlaceBid.java:92-93",
+      "evidence": "Carried over and unchanged. Section 6 states 'Lock order: auction row first, then bid rows, then listing', while the bid and buy-now paths lock auction -> listing -> bid rows and the close path uses auction -> bid rows -> listing; the effective invariant (auction row first, which serialises every writer of one auction) is correct but the approved text disagrees with the code.",
+      "impact": "A future writer that adds a third lock could be misled by the written order; no current defect.",
+      "remediation": "Have the Tech Lead restate section 6 in a change request as 'auction row first, then the listing row and bid rows in any order, because the auction row lock serialises every writer of one auction'; the coder must not edit the approved spec."
+    }
+  ]
+}

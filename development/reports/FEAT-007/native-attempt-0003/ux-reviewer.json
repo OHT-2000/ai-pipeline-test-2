@@ -1,0 +1,290 @@
+{
+  "feature_id": "FEAT-007",
+  "reviewer": "ux-ui-expert",
+  "candidate_sha256": "9e9b6aa1a3337086d0578deb05068ae9f657bcaac769f84ec8c32a82483b11b7",
+  "verdict": "pass",
+  "acceptance": [
+    {
+      "id": "AC-065",
+      "status": "pass",
+      "evidence": "The reserve amount is never rendered: the panel exposes only the reserveMet flag ('Reserve not met' in warning colour, ux-desktop-reserve-not-met.png) and a full text scan of the page finds no 'reserve price' string in any state (anonymous, eligible, ended, sold). timeRemainingSeconds is surfaced as the server value: an auction whose remaining time is 0 renders 'Ends Dec 15, 2026, 12:00 PM - 0 s' together with 'This auction has ended.' and disabled actions (ux-desktop-ended.png, ux-mobile-ended.png), and the countdown never goes below 0 s."
+    },
+    {
+      "id": "AC-081",
+      "status": "pass",
+      "evidence": "Inspected at 1280x800 and 360x800 across 31 screenshots. The panel renders current high bid (or starting price), bid count, minimum next bid, static end date-time plus countdown and bid history with masked bidders; the desktop panel computes position:sticky in the right column, the mobile action bar is position:fixed with its bottom edge at the viewport bottom before and after a 700 px scroll, 44 px input/buttons, env(safe-area-inset-bottom) padding, and it translates away when the footer is visible so the footer is not covered. Anonymous ('Sign in to bid on this auction.' plus a Sign in to bid link with returnTo), seller ('You cannot bid on your own listing'), ended and closed ('This auction has ended.') states all disable the action with an explanation. No horizontal overflow in any scenario (documentElement scrollWidth equals clientWidth: 1280/1280 and 360/360) and axe reported zero serious or critical violations in 16 runs. The mobile first-paint composition issue is recorded as minor finding UX-004."
+    },
+    {
+      "id": "AC-082",
+      "status": "pass",
+      "evidence": "409 MARKETPLACE_BID_TOO_LOW with meta.minimumAcceptableAmountMinor=1600 renders 'Your bid is too low. The minimum is 16,00 EUR.', sets the minimum tile to 16,00 EUR, preserves the entered 15,50, keeps focus on #bid-amount (verified through document.activeElement) and announces the message in the polite live region; the field carries aria-invalid=true and aria-describedby='bid-amount-help bid-amount-error'. 409 MARKETPLACE_BID_OUTBID with meta.currentHighAmountMinor=1800 shows 'Another bid was placed first. The current high bid is 18,00 EUR.', updates the high bid tile to 18,00 EUR, preserves 16,00 and focuses the amount field. A successful bid updates the panel (16,00 EUR / 3 bids / min 17,00 EUR) and announces 'Bid accepted'. A 401 bid response prompts sign-in and lands on /login?returnTo=%2Flistings%2Funauth-1. A 429 with Retry-After 30 shows 'Too many requests. Try again in 30 seconds.' and disables Place bid and Buy now, still disabled 1.5 s later."
+    },
+    {
+      "id": "AC-083",
+      "status": "pass",
+      "evidence": "The state pushed on SSE connect is applied (a REST snapshot of 2 bids/15,00 EUR becomes 18,00 EUR/4 bids). A bid event from another session updated high bid, count and history within about 1.2 s with no reload and announced 'New bid 17,00 EUR' exactly once (MutationObserver log). A closed event disabled the bid action and showed the final 17,00 EUR together with 'This auction has ended.'. After a stream drop and automatic reconnect the state was retained (17,00 EUR/3 bids) and the replayed bid event was not announced a second time (single 'New bid 17,00 EUR' in the observer log). Panel and event payloads expose only the masked bidder label (J***e); no bidder identity appears in the UI."
+    }
+  ],
+  "checks": [
+    {
+      "id": "visual",
+      "status": "pass",
+      "evidence": "All 31 screenshots were opened and inspected. Hierarchy is clear (price, minimum, count, deadline, one primary action), money uses tabular numerals and the EUR suffix, semantic colours stay consistent across states (danger field and alert for 409, danger alert for 429, warning 'Reserve not met', success dot for Live, amber for Reconnecting), status badges (Sold/Expired) sit next to the back link, and no text is clipped or overlapping. The remaining inconsistencies on closed auctions are documented as findings UX-001 and UX-002."
+    },
+    {
+      "id": "responsive",
+      "status": "pass",
+      "evidence": "Desktop 1280x800: two-column layout with a sticky right-hand panel and full header navigation. Mobile 360x800: single column, collapsible header, fixed bottom action bar with safe-area padding whose bottom edge stays at the viewport bottom before and after scrolling and which slides away when the footer is visible, so the footer is never covered. documentElement scrollWidth equals clientWidth in every scenario at both widths (no horizontal overflow), text wraps instead of clipping, panel facts and bid history are reachable above the bar, and touch controls measure 44 px. Bar-over-panel composition on mobile first paint is recorded as minor finding UX-004."
+    },
+    {
+      "id": "interactions",
+      "status": "pass",
+      "evidence": "The amount field is reachable by keyboard with a visible 2 px focus ring (outline solid 2px rgb(15,118,110)), Enter inside the field submits the form, a successful bid keeps focus in the field and clears the amount, a rejected bid returns focus to the field with the value preserved, and disabled states (anonymous, seller, ended, closed, 429) cannot be submitted. Buy-now opens a labelled modal with Cancel/confirm, is focus-trapped, dims the page with a 48 percent overlay and sits above the sticky bar (elementFromPoint over the bar returns the overlay); confirming navigates to the created order (/orders/order-42). The submit button shows a busy state while the request runs, preventing a double submit."
+    },
+    {
+      "id": "error_handling",
+      "status": "pass",
+      "evidence": "409 BID_TOO_LOW and BID_OUTBID use meta values in safe copy ('The minimum is 16,00 EUR.' / 'The current high bid is 18,00 EUR.'), render as inline field errors with icon and red border (not colour-only), preserve the typed amount and move focus to the field; 429 shows the Retry-After delay in a persistent danger alert and disables both write actions with no automatic retry; 401 clears the session once and redirects to /login with returnTo; no raw exception, SQL or internal identifier is rendered anywhere and the correlation id stays out of the copy. Unknown or 5xx responses fall back to the safe message from the shared error mapper."
+    },
+    {
+      "id": "accessibility",
+      "status": "pass",
+      "evidence": "axe-core (wcag2a/2aa/21a/21aa/22aa) reported zero serious or critical violations in 16 scans covering anonymous, eligible, success, too-low, outbid, 429, seller, ended, sold, live, dropped-stream and both dialog viewports. The amount input has a visible label, required state in text plus aria-required, and aria-invalid with aria-describedby to the help and error text on failure; the countdown uses aria-live=off so it is not announced every second while the static end time stays beside it; errors and live bid updates use one polite role=status region, and the interactive states were exercised by keyboard. The one gap, no announcement when the stream drops (accessibility.md section 8), is finding UX-003. Automated checks were treated as necessary but not sufficient, so they were complemented by manual inspection of every screenshot."
+    },
+    {
+      "id": "console",
+      "status": "pass",
+      "evidence": "Console and pageerror listeners were attached for every scenario. No JavaScript exception, React error boundary or hydration error occurred on any auction detail surface. The only entries were six Chromium network log lines 'Failed to load resource: ... 409/429/401' produced by the deliberately provoked error responses (two 409, one 429, two 401 from the sign-in redirect and one 409 on mobile), which are expected transport-level messages for error paths rather than application errors."
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-anonymous.png",
+      "viewport": "desktop",
+      "scenario": "anonymous visitor, auction detail at 1280x800",
+      "observation": "Full page render. Panel shows CURRENT BID 15,00 EUR, Minimum next bid 16,00 EUR, Bids 2, Ends 'Jan 1, 2030, 12:00 PM' with countdown '1 h 00 min 00 s' and a green Live dot. Amount field, Place bid and Buy now for 50,00 EUR are visibly disabled and the panel explains 'Sign in to bid on this auction.' with a 'Sign in to bid' link (href /login?returnTo=%2Flistings%2Fok-1). Bid history lists masked bidders J***e and T***t. No reserve amount anywhere in the page text. Header switches to Log in / Register; footer fully visible; no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-eligible-panel.png",
+      "viewport": "desktop",
+      "scenario": "eligible signed-in bidder, auction panel at 1280x800",
+      "observation": "First screen at 1280x800: two-column detail with gallery left and the auction panel in the sticky right column (computed position: sticky). Panel is enabled: amount field with EUR suffix, primary Place bid (teal), secondary Buy now for 50,00 EUR, helper 'Bid at least 16,00 EUR.'. Typography and money figures use tabular numerals, nothing clipped, single primary action."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-eligible-full.png",
+      "viewport": "desktop",
+      "scenario": "eligible signed-in bidder, full auction detail page",
+      "observation": "Same page at full height: panel, condition/posted grid, seller card, description and bid history follow one visual rhythm, 24 px side gutters, bid history rows align amount left and masked bidder plus timestamp right. No overflow, no stretched content beyond the 1280 px container."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-bid-success.png",
+      "viewport": "desktop",
+      "scenario": "successful bid (201) at 1280x800",
+      "observation": "After placing 16,00 EUR the panel updates in place to CURRENT BID 16,00 EUR, Minimum next bid 17,00 EUR, Bids 3, helper 'Bid at least 17,00 EUR.'; the amount field is cleared and keeps a 2 px visible focus ring. The acceptance is announced politely ('Bid accepted' in the role=status live region, sr-only so not visible in the image)."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-bid-too-low.png",
+      "viewport": "desktop",
+      "scenario": "409 MARKETPLACE_BID_TOO_LOW at 1280x800",
+      "observation": "Rejected bid: red field border, red AlertCircle icon and inline text 'Your bid is too low. The minimum is 16,00 EUR.' directly under the field; the typed amount 15,50 is preserved and the field keeps focus (outline solid 2px). Minimum next bid shows 16,00 EUR, matching meta.minimumAcceptableAmountMinor=1600, and the bid history is unchanged (no bid row created)."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-bid-outbid.png",
+      "viewport": "desktop",
+      "scenario": "409 MARKETPLACE_BID_OUTBID (lost race) at 1280x800",
+      "observation": "Rejected race: inline error 'Another bid was placed first. The current high bid is 18,00 EUR.' from meta.currentHighAmountMinor=1800, panel high bid updated to 18,00 EUR with minimum 19,00 EUR and Bids 3, entered amount 16,00 preserved and focused, and the history now lists the rival 18,00 EUR bid. Error is text plus icon, not colour-only."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-rate-limited.png",
+      "viewport": "desktop",
+      "scenario": "429 MARKETPLACE_RATE_LIMITED at 1280x800",
+      "observation": "Rate limited response renders the danger Alert 'Bid not accepted / Too many requests. Try again in 30 seconds.' (Retry-After 30) above the form; amount 16,00 is preserved and both Place bid and Buy now are disabled and still disabled 1.5 s later, so no double submit is possible."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-seller.png",
+      "viewport": "desktop",
+      "scenario": "seller viewing own auction at 1280x800",
+      "observation": "Seller session: panel states 'You cannot bid on your own listing', amount field and both actions are disabled, and the header exposes the Sell entry for the seller role. No misleading enabled affordance."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-ended.png",
+      "viewport": "desktop",
+      "scenario": "ended auction (CLOSED_UNSOLD, timeRemainingSeconds 0)",
+      "observation": "Expired badge next to 'Back to catalog'; panel shows STARTING PRICE 10,00 EUR, Minimum next bid 10,00 EUR, Bids 0, Ends 'Dec 15, 2026, 12:00 PM' with countdown 0 s, 'Reserve not met' in warning colour (flag only, no amount) and 'This auction has ended.'. Input and Place bid disabled, no buy-now offered, history reads 'No bids yet.'. Minor: the 'Minimum next bid 10,00 EUR' tile and the helper 'Bid at least 10,00 EUR.' are still displayed for a closed auction."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-closed-sold.png",
+      "viewport": "desktop",
+      "scenario": "closed sold auction, final state",
+      "observation": "Sold badge, panel shows the final price 17,00 EUR as CURRENT BID, Bids 3, Ends 0 s, 'This auction has ended.', actions disabled, history lists 17,00 / 16,00 / 10,00 EUR with masked bidders. Minor: the panel still labels 'Minimum next bid 18,00 EUR' and the helper 'Bid at least 18,00 EUR.' although bidding is impossible."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-reserve-not-met.png",
+      "viewport": "desktop",
+      "scenario": "reserve-met flag without reserve amount (AC-065)",
+      "observation": "Live auction with reserveMet=false: 'Reserve not met' is shown in warning colour while no reserve figure appears in the panel or the page text (text scan for 'reserve price' returns nothing). Current bid 12,00 EUR, minimum 13,00 EUR, one masked bid in the history."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-buy-now-dialog.png",
+      "viewport": "desktop",
+      "scenario": "buy-now confirmation dialog at 1280x800",
+      "observation": "Buy now opens a labelled modal ('Buy now' plus 'Buy Vintage camera for 50,00 EUR. The auction closes immediately and other bids are outbid.') with Cancel, 'Buy now for 50,00 EUR' and a labelled close control. The page behind is dimmed by a 48 percent overlay, the dialog is focus-trapped and axe reports no violations."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-buy-now-order.png",
+      "viewport": "desktop",
+      "scenario": "buy-now confirmed, resulting order page",
+      "observation": "Confirming the dialog navigated to /orders/order-42 and rendered the created BUY_NOW order (Vintage camera, 50,00 EUR plus 2,50 EUR fee, total 52,50 EUR, Awaiting payment), so the buy-now path completes end to end."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-live-bid.png",
+      "viewport": "desktop",
+      "scenario": "SSE bid event from another session (AC-083)",
+      "observation": "Without any page reload the panel changes to CURRENT BID 17,00 EUR, Minimum next bid 18,00 EUR, Bids 3 and the history refreshes to include the 17,00 EUR bid. 'New bid 17,00 EUR' was written to the polite live region exactly once (MutationObserver recorded one change) and the Live indicator stays green."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-closed-event.png",
+      "viewport": "desktop",
+      "scenario": "SSE closed event (AC-083)",
+      "observation": "The closed event disables the bid action and shows 'This auction has ended.' with the final 17,00 EUR, also announced politely. Minor: the countdown keeps running ('59 min 57 s') and 'Minimum next bid 18,00 EUR' plus the helper remain after the close, so the panel shows a running timer for an auction it declares ended (early-close case)."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-state-on-connect.png",
+      "viewport": "desktop",
+      "scenario": "state event delivered on SSE connect (AC-083)",
+      "observation": "The REST snapshot said 2 bids / 15,00 EUR, but the panel renders the state pushed on connect (18,00 EUR, Bids 4, minimum 19,00 EUR), proving the current auction state is applied on connect rather than ignored."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-reconnect.png",
+      "viewport": "desktop",
+      "scenario": "stream dropped and reconnected (AC-083)",
+      "observation": "After a drop and automatic reconnect the panel keeps 17,00 EUR / Bids 3, shows the amber 'Reconnecting' indicator, and the MutationObserver recorded exactly one 'New bid 17,00 EUR' announcement across both connections, so the replayed event is not announced twice."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-stream-dropped.png",
+      "viewport": "desktop",
+      "scenario": "dropped event stream, reconnecting indicator",
+      "observation": "With the stream closed the panel shows an amber dot and 'Reconnecting' while the bid action stays usable (the 15 s polling fallback keeps data fresh). No live region received any text for the drop: the polite bid-announcement region, the route announcer and the panel status regions stayed unchanged (finding UX-003)."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-desktop-401-signin.png",
+      "viewport": "desktop",
+      "scenario": "401 bid response, sign-in prompt with returnTo (AC-082)",
+      "observation": "A 401 on POST /listings/{id}/bids triggers the sign-in flow and lands on /login?returnTo=%2Flistings%2Funauth-1, rendering the Log in page with email and password fields, so the visitor is prompted to sign in and returned to the auction afterwards."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-anonymous.png",
+      "viewport": "mobile",
+      "scenario": "anonymous visitor, full 360x800 page",
+      "observation": "Single column at 360 px: gallery, title, rating, panel, page-level 'Sign in to bid or buy' alert with a Sign in link, seller card, description, bid history (J***e / T***t) and stacked footer. No horizontal overflow and no clipped text; at first paint the fixed action bar covers the panel's lower half, including the panel's own 'Sign in to bid on this auction.' explanation (finding UX-004)."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-anonymous-viewport.png",
+      "viewport": "mobile",
+      "scenario": "anonymous visitor, first 360x800 screen",
+      "observation": "Header collapses to logo, theme toggle, account and menu buttons. Visible: gallery, title, rating and CURRENT BID 15,00 EUR; the action bar shows the disabled amount field, disabled Place bid and disabled Buy now. The reason text sits behind the bar at this scroll position while the page-level sign-in alert is further down."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-eligible-sticky.png",
+      "viewport": "mobile",
+      "scenario": "eligible bidder, sticky bottom action bar at 360x800",
+      "observation": "Action bar is position:fixed, spans the full width and its bottom edge sits at the viewport bottom (y 569, height 231, safe-area padding). Amount field, Place bid and Buy now each measure 44 px high. The bar overlays the lower part of the panel (Minimum next bid / Bids / Ends) at first paint."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-panel-facts.png",
+      "viewport": "mobile",
+      "scenario": "auction panel facts scrolled above the sticky bar",
+      "observation": "After scrolling the panel to the top, all required facts render at 360x800: CURRENT BID 15,00 EUR, Minimum next bid 16,00 EUR, Bids 2 and 'Ends Jan 1, 2030, 12:00 PM - 59 min 59 s', all clear of the action bar."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-scrolled.png",
+      "viewport": "mobile",
+      "scenario": "sticky bar after a 700 px scroll",
+      "observation": "The bar stays pinned to the bottom edge (identical bounding box before and after scrolling) while the description and bid-history rows scroll above it; no horizontal overflow and no clipped rows."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-bid-history.png",
+      "viewport": "mobile",
+      "scenario": "bid history above the action bar",
+      "observation": "Bid history with masked bidder names and timestamps is fully readable above the bar. When the footer comes into view the bar translates down (transform translateY(231px)) so the footer links are not covered."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-footer.png",
+      "viewport": "mobile",
+      "scenario": "footer on screen, action bar slid away",
+      "observation": "Footer links stack in one column and are completely visible; the action bar is off-screen, so the sticky element does not cover the footer (responsive-design.md section 8)."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-bid-too-low.png",
+      "viewport": "mobile",
+      "scenario": "409 too low on mobile",
+      "observation": "Inline error 'Your bid is too low. The minimum is 16,00 EUR.' appears under the field inside the fixed bar with a red border and icon, the typed 15,50 is preserved, the field is focused with a visible ring and the taller error state introduces no horizontal overflow."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-bid-success.png",
+      "viewport": "mobile",
+      "scenario": "successful bid on mobile",
+      "observation": "After the accepted bid the panel reads CURRENT BID 16,00 EUR with helper 'Bid at least 17,00 EUR.', the amount is cleared and focus stays in the field; 'Bid accepted' is announced in the polite region."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-ended.png",
+      "viewport": "mobile",
+      "scenario": "ended auction on mobile",
+      "observation": "Expired badge, STARTING PRICE 10,00 EUR, Minimum next bid 10,00 EUR, Bids 0 and disabled actions. The 'This auction has ended.' explanation is rendered but sits behind the fixed bar at this scroll position, so on first paint the disabled action has no visible reason on mobile (finding UX-004)."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-buy-now-dialog.png",
+      "viewport": "mobile",
+      "scenario": "buy-now confirmation on mobile",
+      "observation": "Confirmation renders as a 328x219 centred card over a 48 percent overlay with Cancel, 'Buy now for 50,00 EUR' and a close control. elementFromPoint at the sticky bar returns the overlay element, so the bar is correctly behind the modal and cannot be operated while the dialog is open; axe clean."
+    },
+    {
+      "path": "development/reports/FEAT-007/native-attempt-0003/ux-screenshots/ux-mobile-live-bid.png",
+      "viewport": "mobile",
+      "scenario": "SSE bid event on mobile",
+      "observation": "The pushed bid updates the mobile panel without reload: CURRENT BID 17,00 EUR and helper 'Bid at least 18,00 EUR.' while the Live indicator remains green."
+    }
+  ],
+  "findings": [
+    {
+      "id": "UX-001",
+      "severity": "minor",
+      "location": "frontend/src/features/bidding/BidPanel.tsx (minimumNext derived in fromDetail, rendered in the 'Minimum next bid' tile and as MoneyInput help text)",
+      "evidence": "Closed auctions still advertise a next minimum: ux-desktop-closed-sold.png shows 'Minimum next bid 18,00 EUR' plus helper 'Bid at least 18,00 EUR.' for a CLOSED_SOLD listing, ux-desktop-ended.png shows 'Minimum next bid 10,00 EUR' plus 'Bid at least 10,00 EUR.' for CLOSED_UNSOLD, and ux-desktop-closed-event.png keeps 18,00 EUR after the closed event, while the same state payload reports minimumNextBid null once the auction is closed (AuctionQueryService, CR-011), so the two transports disagree.",
+      "impact": "An ended auction shows a bidding threshold and a 'Bid at least ...' instruction for an auction that can no longer take bids, contradicting the ended explanation and the API contract.",
+      "remediation": "When the auction is closed render the 'Minimum next bid' value and the MoneyInput help text as an em dash (or hide the row) and clear minimumNextBid on the closed event so the panel matches the null minimumNextBid returned by the API."
+    },
+    {
+      "id": "UX-002",
+      "severity": "minor",
+      "location": "frontend/src/features/bidding/BidPanel.tsx (handleClosed) with frontend/src/features/bidding/Countdown.tsx",
+      "evidence": "ux-desktop-closed-event.png shows 'This auction has ended.' next to a countdown that is still running ('59 min 57 s', decreasing on subsequent renders), because handleClosed sets ended but never stops the Countdown, which keeps ticking from state.timeRemainingSeconds; the closed event payload carries no endsAt, so the panel cannot correct itself.",
+      "impact": "An auction closed before endsAt (buy-now by another bidder, or an unsold close) displays a live countdown together with an ended message, which reads as contradictory urgency information.",
+      "remediation": "Stop or replace the countdown when a closed event or ended state arrives, for example pass ended/closed into Countdown so it renders 'Ended', or derive the remaining time from the listing status."
+    },
+    {
+      "id": "UX-003",
+      "severity": "minor",
+      "location": "frontend/src/features/bidding/BidPanel.tsx (live status indicator) with frontend/src/features/bidding/useListingEvents.ts (onerror sets 'reconnecting')",
+      "evidence": "After the stream dropped (ux-desktop-stream-dropped.png) the badge changed to amber 'Reconnecting', but a MutationObserver over every [aria-live], [role=status] and [role=alert] region recorded no text change: the polite bid-announcement stayed empty, the route announcer stayed 'Listing', and only the aria-live=off countdown mutated. accessibility.md section 8 requires 'A dropped stream announces \"Live updates paused, reconnecting\" once.'",
+      "impact": "Screen-reader users are never told that live auction updates stopped, although the visual state changed, so they may keep acting on stale bid information.",
+      "remediation": "Announce the transition to reconnecting once through the existing polite live region (guarded so repeated reconnect attempts do not re-announce) and optionally announce the recovery once."
+    },
+    {
+      "id": "UX-004",
+      "severity": "minor",
+      "location": "frontend/src/features/bidding/BidPanel.tsx (data-testid='bid-actions' fixed action bar, mobile layout)",
+      "evidence": "At 360x800 the fixed action bar is 231 px tall (y 569 to 800, measured before and after a 700 px scroll) and overlays the lower half of the auction panel on first paint: ux-mobile-eligible-sticky.png hides the 'Minimum next bid / Bids / Ends' row, ux-mobile-anonymous-viewport.png hides 'Sign in to bid on this auction.' and its link, and ux-mobile-ended.png hides 'This auction has ended.'. The content is reachable after scrolling (ux-mobile-panel-facts.png shows all facts at 360 px) and the footer, focused input, validation error and dialog are not covered.",
+      "impact": "On a phone the decision-critical facts and the reason a bid action is disabled are not visible until the user scrolls, which weakens the AC-081 explanation requirement for the anonymous and ended states and slows the core bidding decision.",
+      "remediation": "Make the mobile bar more compact (for example collapse the amount field behind a 'Place bid' affordance or shorten the helper text) and/or surface the disabled reason and deadline in a condensed status line inside the bar so they are visible without scrolling."
+    },
+    {
+      "id": "UX-005",
+      "severity": "suggestion",
+      "location": "frontend/src/components/ui/Dialog.tsx (shared design-system component used by BuyNowButton; pre-existing, not introduced by FEAT-007)",
+      "evidence": "ux-mobile-buy-now-dialog.png renders the buy-now confirmation as a centred 328x219 card over the overlay instead of the mobile presentation documented in specifications/ux-ui/responsive-design.md section 3 ('Dialog | Full-screen sheet').",
+      "impact": "Mobile dialogs deviate from the approved design system, so high-commitment confirmations feel inconsistent with the documented sheet pattern used elsewhere.",
+      "remediation": "Align the shared Dialog component with the documented mobile sheet variant, or update the responsive design document if the centred card is the approved pattern, as a design-foundation change rather than inside this feature."
+    }
+  ]
+}
