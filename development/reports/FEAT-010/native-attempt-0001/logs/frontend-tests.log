@@ -1,0 +1,14 @@
+npm notice run marketplace-frontend@0.1.0 test
+npm notice run vitest --run src/features/moderation
+
+ RUN  v5.1.2 /workspace/project/ai-pipeline-test/frontend
+
+
+ Test Files  4 passed (4)
+      Tests  20 passed (20)
+   Start at  15:12:52
+   Duration  3.37s (environment 34%, tests 34%, import 16%, setup 11%, transform 5%)
+
+    Isolate  4 workers spawned · ~761ms startup each (spawn + environment, per file)
+             at least ~254ms faster with isolate: false — reuses workers across files instead of one per file
+
