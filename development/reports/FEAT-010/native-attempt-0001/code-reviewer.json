@@ -1,130 +1,130 @@
 {
   "feature_id": "FEAT-010",
   "reviewer": "code-reviewer",
-  "candidate_sha256": "92bfa4989aa6a331afe6ceb6d201c6dad3907a29fe06dacb7a06b31d68a5a79d",
-  "verdict": "fail",
+  "candidate_sha256": "bcc8fed8d53f7284f23a7065a707179c88338861e0c9b44526b10be7f99a42ae",
+  "verdict": "pass",
   "checks": [
     {
       "id": "correctness",
-      "status": "fail",
-      "evidence": "Report/queue/resolve/hide/suspend happy paths and error codes are correct (Feature010IntegrationTest TEST-1001..TEST-1015 pass: 201 then 409 MARKETPLACE_DUPLICATE_REPORT, 403 MARKETPLACE_SELF_MODERATION, 403 MARKETPLACE_FORBIDDEN_TARGET, 409 on re-resolve). Duplicate-report concurrency is handled by INSERT ... ON CONFLICT (listing_id, reporter_id) WHERE status = 'OPEN' DO NOTHING plus the partial unique index, and re-resolution is serialised by SELECT ... FOR UPDATE OF r with a status='OPEN' guard (JdbcModerationRepository.java:110-117, 152-159; ResolveReport.java:60-76). However the hide -> restore sequence leaves an inconsistent auction/bid state: HideListing.java:87-91 cancels the auction and marks every ACTIVE bid LOST while auction.current_high_bid_id is untouched, and RestoreListing.java:78-82 reopens the auction to OPEN without restoring bids or clearing the high bid, so AuctionBatchCloser.java:60-66 later treats the LOST bid as the winner and closeSold (AuctionBatchCloser.java:81-92) creates an AUCTION_WIN order and marks that LOST bid WON (see CR-002)."
+      "status": "pass",
+      "evidence": "The round-1 CR-002 defect is fixed. Cancelling now clears the winner state (JdbcModerationRepository.java:176-181 'UPDATE auction SET status = CANCELLED, current_high_bid_id = NULL, bid_count = 0 ... WHERE status IN (SCHEDULED, OPEN)'), and restore reopens only through guarded paths: RestoreListing.java:79-83 requires targetStatus ACTIVE, an existing auction and auction status CANCELLED; ListingTarget.reopenedAuctionStatusAt returns SCHEDULED/OPEN/CANCELLED from the window; JdbcModerationRepository.reopenAuction (:185-190) updates only 'WHERE status = CANCELLED'. Because current_high_bid_id is NULL after cancel, AuctionBatchCloser.closeOne (AuctionBatchCloser.java:60-70) takes the high==null branch and records CLOSED_UNSOLD, so a bid that moderation marked LOST can no longer be converted to WON and no AUCTION_WIN order is created for a cancelled auction. Restore also resolves SOLD and EXPIRED (RestoreListing.java:99-110); TEST-1007 (Feature010IntegrationTest.java:326-405) asserts ACTIVE with auction OPEN, EXPIRED, SOLD and 409 on re-restore. Duplicate reporting is race-safe: pre-check plus 'INSERT ... ON CONFLICT (listing_id, reporter_id) WHERE status = OPEN DO NOTHING RETURNING id' (JdbcModerationRepository.java:94-104) with an empty result mapped to 409 MARKETPLACE_DUPLICATE_REPORT (ReportListing.java:89-91); re-resolution is serialised by 'SELECT ... FOR UPDATE OF r' plus an OPEN-status guard (JdbcModerationRepository.lockReport, ResolveReport.java:60-70). The suspension cascade now cancels only SCHEDULED/OPEN auctions (SuspendUser.java:96-102), fixing round-1 CR-004. Target rules (self, then ADMIN, then MODERATOR-only-by-ADMIN in SuspendUser.forbiddenTarget), conflict of interest, contact suppression (CatalogService.java:226-230 requires sellerStatus ACTIVE) and the hide/restore/suspend/unsuspend state transitions behave as specified. Verified by my own run: 'mvn -B -f backend/pom.xml test -Dtest=Feature010IntegrationTest' -> Tests run: 13, Failures: 0, Errors: 0."
     },
     {
       "id": "architecture",
-      "status": "fail",
-      "evidence": "Module boundaries follow the approved design (trust.api / trust.application / trust.domain / trust.infrastructure, ADR-009; package-info.java documents the boundary) and lock order matches FEAT-007 (auction then listing: JdbcModerationRepository.java:74-83 mirrors JdbcAuctionRepository.java:41-49). The public interface is not compliant: ModerationController.java:75 exposes GET /api/v1/moderation/reports/{id}, which has no row in the frozen contract specifications/contracts/api-v1.md:221-237, and GetReport.java:12 claims to implement 'contracts/api-v1.md §11'. The added route is API change without change control and breaks the existing AC-007 contract test (see CR-001)."
+      "status": "pass",
+      "evidence": "Round-1 CR-001 is resolved: the undeclared route is gone. ModerationController.java:57-71 exposes only GET /api/v1/moderation/reports (optional id filter), POST /reports/{id}/resolve, POST /listings/{id}/hide, /restore, POST /users/{id}/suspend, /unsuspend and GET /actions, exactly the rows of contracts/api-v1.md section 11; ReportController.create exposes POST /api/v1/reports. GetReport.java was deleted (`git diff --stat e89c568..ee53cb3 -- '*GetReport*'` is empty) and the review screen reads the contracted list endpoint (frontend/src/features/moderation/moderationApi.ts:39-46). I re-ran the baseline contract test on this candidate: 'mvn -B -f backend/pom.xml test -Dtest=ApiContractTest' -> Tests run: 2, Failures: 0 (AC-007 green). Module boundaries follow ADR-009 and FEAT-010 section 5 (trust.api / trust.application / trust.domain / trust.infrastructure, package-info.java); use cases depend on ports only, controllers are thin, and the audit writer is a separate adapter (JdbcAuditTrail). No specification, plan, AGENTS.md, .agents, pipeline or state file was edited by the coder (`git diff --stat e89c568..ee53cb3 -- specifications development/development-plan.json AGENTS.md .agents pipeline` is empty). Residual interface note CR-101 (minor): the id query filter is not declared in the contract row."
     },
     {
       "id": "security",
       "status": "pass",
-      "evidence": "Server-side role gating is enforced by SecurityConfiguration.java:49 (hasAnyRole MODERATOR/ADMIN for /api/v1/moderation/**) and SecurityConfiguration.java:60-62 (/api/v1/reports/** authenticated); no controller trusts client roles. Conflict-of-interest checks are server-side (HideListing.java:70-73, RestoreListing.java:66-69, ResolveReport.java:71-74, SuspendUser.java:91-94) and AC-204/AC-221 ordering is correct (self first, then ADMIN, then MODERATOR-only-by-ADMIN). Suspension takes effect immediately because JwtAuthenticationFilter.java:76-80 rejects SUSPENDED accounts on every request, and refresh tokens are revoked (SuspendUser.java:95). All SQL is parameterised (JdbcModerationRepository.java:110-275, including the fixed ORDER BY selection at :130-134); no secrets, no message-read/admin-message route was added, and moderation views expose only display names/ids (ModerationViews.java:18-45) - verified by TEST-1012 asserting no email/phone in the action history."
+      "evidence": "Role gating stays declarative and server-side (SecurityConfiguration.java:49 hasAnyRole(MODERATOR, ADMIN) for /api/v1/moderation/**, authenticated for /api/v1/reports/**); no controller trusts client-supplied roles and the frontend guard is UX only (frontend/src/app/guards.tsx plus rank-based hasRole in frontend/src/lib/roles.ts, so ADMIN also reaches the moderation screens). Conflict-of-interest and target rules are enforced inside the use cases (HideListing.java:67-73, RestoreListing.java:58-70, ResolveReport.java:60-76, SuspendUser.forbiddenTarget) and TEST-1013/1014/1015 (Feature010IntegrationTest.java:538-620) prove 403 with no moderation_action or audit_log row. All SQL is parameterised; the only dynamic fragments are fixed literals chosen from enums or known statuses (JdbcModerationRepository.findReports ordering, actionFilter built with placeholders). Views expose display names and ids only (ModerationViews.java:18-45) and TEST-1012 asserts no email or phone in the action history. Suspension takes effect on the next request (TEST-1005 -> 403 MARKETPLACE_ACCOUNT_SUSPENDED) and refresh tokens are revoked. No secrets, and no admin message-read or message-moderation route was added. Approved dependency scans exit 0 (backend-deps.log BUILD SUCCESS, frontend-deps.log 'found 0 vulnerabilities'); no code scan beyond those approved checks was run by me."
     },
     {
       "id": "data_integrity",
-      "status": "fail",
-      "evidence": "Atomicity and immutability are correct: each use case is a single @Transactional unit writing one moderation_action plus one audit_log row (HideListing.java:92-107, ResolveReport.java:78-89, SuspendUser.java:103-118, UnsuspendUser.java:68-84, RestoreListing.java:83-97), and append-only triggers reject UPDATE/DELETE (V009__moderation.sql:52-55, V001__platform_foundation.sql:54-57; proven by TEST-1006). Two integrity defects remain. (1) Restoring a hidden auction reopens the auction while current_high_bid_id still references a bid marked LOST and bid_count is unchanged (JdbcModerationRepository.java:185-191 vs 193-195), so AuctionBatchCloser.java:60-66/92 converts a LOST bid into a WON bid and creates an order for it (CR-002). (2) V009 does not implement the approved DB-020 shape: no chk_moderation_report_target constraint, DISMISS_REPORT absent from the action CHECK, moderator_id renamed to actor_id, extra actor_roles column, and report.listing_id declared ON DELETE CASCADE (CR-003)."
+      "status": "pass",
+      "evidence": "Round-1 CR-003 is resolved: V009__moderation.sql now matches DB-019/DB-020 (specifications/database/schema.sql:365-396). report keeps the DB-019 shape with no resolution_notes column and listing_id REFERENCES listing (id) without ON DELETE CASCADE (V009:4-15), the partial unique open-report index and queue index are present (V009:18-19), moderation_action uses moderator_id with no actor_roles column (V009:25), the action CHECK includes DISMISS_REPORT (V009:28-30) and chk_moderation_report_target is restored (V009:34-36); TEST-1006 asserts the constraint rejects RESOLVE_REPORT with target_type LISTING (Feature010IntegrationTest.java:318-322). Extra indexes (V009:20-21, 38-40) are additive. Append-only triggers on moderation_action (V009:42-45) reuse reject_mutation from V001 and, with the audit_log triggers (V001:54-57), reject UPDATE and DELETE - proven by TEST-1006 (Feature010IntegrationTest.java:305-316). Every use case is one @Transactional unit writing exactly one moderation_action plus one audit_log row carrying the correlation id (HideListing.java:93-104, RestoreListing.java:84-95, SuspendUser.java:106-118, UnsuspendUser.java:73-84, ResolveReport.java:85-89). Lock order is auction then listing in JdbcModerationRepository.lockListing (:60-70), matching JdbcAuctionRepository.lockAuction (:42-49) and the batch closer; the suspension cascade reuses that order (SuspendUser.java:95) and only locks the user row before it, which no other path takes after a listing. Cancel, reopen and close transitions are consistent, so no LOST bid can reach the WON/order path."
     },
     {
       "id": "performance",
       "status": "pass",
-      "evidence": "Queue and history queries are paginated with a hard cap of 100 rows (ModerationInputs.java:17-19, 88-90; ListReports.java:51-57; ListModerationActions.java:55-60) and backed by purpose-built indexes (V009__moderation.sql:27-31, 48-50: uq_report_open, idx_report_queue, idx_moderation_action_target/created). No N+1 on the read paths (one join query plus one count). The only unbounded loop is the suspension cascade, which issues ~4 statements per ACTIVE listing inside one transaction (SuspendUser.java:95-101) - recorded as CR-008, not blocking for expected seller volumes."
+      "evidence": "Queue, detail and history reads are paginated with a hard cap (ModerationInputs.java:16 MAX_SIZE=100, :53-72 page/size validation; ListReports.java:62-67; ListModerationActions paging) and served by purpose-built indexes (V009:18-21, 38-40). Each read path is one page query plus one count with joins on primary keys; no N+1 and no unbounded collection in the projections. The suspension cascade remains one lock plus update sequence per ACTIVE listing (SuspendUser.java:93-104) instead of a set-based statement; acceptable at expected seller volumes and unchanged from the reviewed design (CR-108, suggestion)."
     },
     {
       "id": "maintainability",
       "status": "pass",
-      "evidence": "Layering, naming and Javadoc are consistent with the surrounding code; domain types are small records/enums and no mock/placeholder/hardcoded production behaviour remains (the old moderation placeholder was deleted, routes.tsx:20-22/55-60/131-151 now render real pages). Exceptions are not swallowed; error codes come from the shared ErrorCode enum. Residual defects are localised: synthetic reason code on restore/unsuspend (CR-005), report-form test placed in the moderation folder (CR-006), unreachable actor-null branches in ModerationController.java:157-161 (CR-009), and an undocumented report rate limit (CR-007)."
+      "evidence": "Layering, naming and Javadoc match the surrounding modules; domain types are small records and enums; no mock, placeholder or hardcoded production behaviour remains (the old moderation placeholder was deleted and routes.tsx:129-153 renders the real pages). Exceptions are not swallowed, error codes come from the shared ErrorCode enum and Result/ProblemDetails mapping is reused. No TODO/FIXME/console.log/printStackTrace in the new backend or frontend code (grep over com/marketplace/trust, features/moderation, features/reports and V009). Remaining localised issues are recorded as CR-103 (synthetic reason code), CR-104 (undocumented rate limit), CR-105 (test placement), CR-106 (stale references to the deleted GetReport), CR-109 (dead actor-null branches) and CR-108 (cascade shape); none change behaviour correctness."
     },
     {
       "id": "tests",
       "status": "pass",
-      "evidence": "The feature tests are real and assert business invariants, not mocks: Feature010IntegrationTest.java:58-765 covers TEST-1001..TEST-1015 against PostgreSQL via Testcontainers, including database-level immutability (lines 297-307), audit correlation id and metadata (lines 271-278), queue ordering (lines 440-473), target rules (lines 495-537) and conflict of interest (lines 569-620). Frontend unit tests (4 files, 20 tests) and e2e moderation.spec.ts (11 scenarios with axe checks and screenshots) run against the real pages. No existing test was weakened or deleted; FlywayMigrationTest.java:44-53 was updated only to expect migration 009. Gap: no test closes a restored auction, which is why CR-002 escaped (see CR-002 remediation)."
+      "evidence": "The feature tests are real integration tests against PostgreSQL via Testcontainers, not mocks: Feature010IntegrationTest.java covers TEST-1001..TEST-1015, including database-level immutability and the new target constraint (lines 305-322), correlation id and audit metadata (lines 265-284), queue ordering and pagination (lines 436-492), target rules (lines 538-570), conflict of interest (lines 588-620), and the cancel-clears-winner assertions (lines 155-176, 246-254). Frontend coverage is behavioural (msw + user-event): ModerationQueuePage.test.tsx (ordering, filters, pagination, safe error with focus), ReportReviewPage.test.tsx (confirmation dialog naming the target, 403 self-moderation keeping the dialog open, 409 keeping the report open, success removing the open actions), ModerationHistoryPage.test.tsx and ReportListingPage.test.tsx (AC-189 submit, owner, anonymous). e2e moderation.spec.ts adds 11 scenarios with axe checks, no-overflow checks and 14 screenshots at 1280x800 and 360x800. I re-ran the suites myself: feature-010 -> 13/13 pass; frontend moderation -> 4 files / 20 tests pass; frontend typecheck and lint exit 0. No existing test was weakened or deleted; FlywayMigrationTest.java:44-53 only extends the expected migration list to 009. Gap recorded as CR-110: no test closes a restored auction end-to-end."
     },
     {
       "id": "regression",
-      "status": "fail",
-      "evidence": "The candidate breaks a pre-existing baseline test. Running `mvn -B -f backend/pom.xml test -Dtest=ApiContractTest` on candidate commit 23187b0 fails: 'Implemented route missing from contracts/api-v1.md: GET /api/v1/moderation/reports/{id}' at ApiContractTest.java:61 (AC-007). The failing route is introduced by ModerationController.java:75. This test is tagged feature-001, so none of the ten approved checks nor the `-Dgroups=regression` run (115 tests) exercises it, which is why checks.md shows exit 0. Positive regression evidence: catalog contact suppression is additive and covered (CatalogService.java:225-229, JdbcCatalogRepository.java:28-29/172-178; TEST-1003), the regression group passes 115/115, and the ten approved check logs in logs/ all exit 0 (verified in logs/*.exit)."
+      "status": "pass",
+      "evidence": "The round-1 CR-001 regression is gone: ApiContractTest (AC-007, tag feature-001) passes on this candidate in my own run (Tests run: 2, Failures: 0). I also ran the whole backend suite ungrouped: 'mvn -B -f backend/pom.xml test' -> Tests run: 207, Failures: 1, and the single failure is the pre-existing baseline defect ArchitectureTest.domain_does_not_depend_on_spring (com.marketplace.identity.domain.Account and IdentityRepository annotated with @NamedInterface). It is not caused by this candidate: both annotations already exist at base e89c568 (`git show e89c568:backend/src/main/java/com/marketplace/identity/domain/Account.java` lines 5 and 23), ArchitectureTest.java and the identity package are untouched by the candidate diff, and the same failure is documented as pre-existing in earlier attempt evidence (e.g. development/reports/FEAT-007/native-attempt-0002/coder.json). The approved regression group is green (backend-regression.log: 115 tests, exit 0) and all ten approved check logs carry exit 0 with plausible content (backend-tests 13 tests, frontend-tests 4 files/20 tests, frontend-browser 81 passed including 11 moderation scenarios, typecheck/lint/build/deps/static clean). Shared-code impact is additive and covered: catalog contact suppression (CatalogService.java:226-230, JdbcCatalogRepository seller_status projection, CatalogListing) and ListingDetailPage.tsx:309-319 add a report link without changing existing detail behaviour. No unrelated work was overwritten; the candidate diff deletes only the 10-line moderation placeholder."
     }
   ],
   "findings": [
     {
-      "id": "CR-001",
-      "severity": "major",
-      "location": "backend/src/main/java/com/marketplace/trust/api/ModerationController.java:75 (with backend/src/main/java/com/marketplace/trust/application/GetReport.java:12)",
-      "evidence": "GET /api/v1/moderation/reports/{id} is implemented but does not exist in the frozen contract specifications/contracts/api-v1.md:221-237 (only GET /moderation/reports, POST /moderation/reports/{id}/resolve, hide/restore/suspend/unsuspend and GET /moderation/actions are declared). Reproduced on the candidate: `mvn -B -f backend/pom.xml test -Dtest=ApiContractTest` -> 'Expecting empty but was: [\"Implemented route missing from contracts/api-v1.md: GET /api/v1/moderation/reports/{id}\"]' at ApiContractTest.java:61. The coder's own residual_risks entry acknowledges the drift and states ApiContractTest reports it.",
-      "impact": "The API contract is an approved, versioned interface (architect-owned; changes require a change request), and AC-007 ('every implemented route exists in the contract') now fails on a previously green baseline test. The moderation UI depends on an endpoint that clients cannot discover from the contract, and the next contract-conformance run fails regardless of FEAT-010's own ACs.",
-      "remediation": "Either (a) drop the endpoint and build the report-review screen from the already contracted GET /moderation/reports payload (it already returns listing title/status, reason, details, reporter display name), or (b) raise a change request with the architect to add the row to contracts/api-v1.md §11, update the frozen baseline, and re-run AC-007 and all gates. Also correct the Javadoc reference in GetReport.java:12 to match whichever contract applies."
-    },
-    {
-      "id": "CR-002",
-      "severity": "major",
-      "location": "backend/src/main/java/com/marketplace/trust/infrastructure/JdbcModerationRepository.java:185 (reopenAuction), backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:78-82, backend/src/main/java/com/marketplace/trust/application/HideListing.java:87-91, backend/src/main/java/com/marketplace/trading/application/AuctionBatchCloser.java:60-66 and 92",
-      "evidence": "Hide cancels the auction and marks ACTIVE bids LOST but leaves auction.current_high_bid_id and bid_count untouched (HideListing.java:89-91 -> JdbcModerationRepository.java:177-183, 193-195). Restore then reopens the same auction by only changing its status (RestoreListing.java:80-82 -> JdbcModerationRepository.java:185-191), so the auction is OPEN again with current_high_bid_id pointing at a bid whose status is LOST. When the window closes, AuctionBatchCloser.closeOne reads auction.currentHighBidId() without checking bid status (AuctionBatchCloser.java:60-61), treats it as the winner (line 66) and closeSold calls TradingService.createAuctionWin (TradingService.java:98-124, no bid-status validation) and markBidStatus(high.id(), \"WON\") (AuctionBatchCloser.java:92). Feature010IntegrationTest.java:318-325 only asserts that the auction becomes OPEN after restore and never closes it, so the defect is untested.",
-      "impact": "A bid that moderation recorded as LOST can be converted to WON and produce a real AUCTION_WIN order with a payment window for the bidder, contradicting RULE-1002/RULE-404 ('open auctions are cancelled without a winner') and the DB-013 bid lifecycle (LOST is terminal). Buyers and sellers see an order nobody knowingly won, and bid history shows a winning bid marked LOST.",
-      "remediation": "Make the reopen path state-consistent: either leave the auction CANCELLED on restore (restoring only the listing, which is all AC-116 requires), or on reopen clear current_high_bid_id/bid_count (or restore the previous high bid to ACTIVE) inside the same transaction. Add a regression test that hides an auction listing with a live bid, restores it, advances past ends_at and asserts no order is created for the LOST bid and that no LOST->WON transition occurs."
-    },
-    {
-      "id": "CR-003",
-      "severity": "major",
-      "location": "backend/src/main/resources/db/migration/V009__moderation.sql:6, 35-46",
-      "evidence": "The approved persistence model is specifications/database/schema.sql:365-396 (DB-019/DB-020) and specifications/database.md:50 ('DB-020 moderation_action ... immutable, target/action checks incl. DELETE_COMMENT and RESOLVE_REPORT with REPORT target'). V009 differs without a change request: (a) the chk_moderation_report_target CHECK (schema.sql:392-394) is absent, so nothing prevents RESOLVE_REPORT/DISMISS_REPORT being stored with a non-REPORT target; (b) the action CHECK omits DISMISS_REPORT (schema.sql:387-388); (c) moderator_id is renamed actor_id and an extra actor_roles column is added (schema.sql:384 vs V009:35-36); (d) report.listing_id is declared ON DELETE CASCADE (V009:6) whereas DB-019 (schema.sql:368) has no cascade, so deleting a listing silently deletes its moderation reports while audit_log keeps the actions. The report table also adds a resolution_notes column not present in DB-019.",
-      "impact": "An approved integrity invariant (resolution actions must target a report) is not enforced at the database, leaving RULE-1005/AC-115 dependent on application code alone; the table shape drifts from the schema the database expert and downstream FEAT-012/FEAT-014 designs assume; and moderation evidence can be cascaded away with a listing deletion.",
-      "remediation": "Align V009 with DB-019/DB-020: keep moderator_id (or obtain a DB-expert change request and update schema.sql/database.md in the same baseline), restore the chk_moderation_report_target CHECK, include DISMISS_REPORT in the action CHECK, drop the FK cascade on report.listing_id, and add a migration test asserting the constraint rejects RESOLVE_REPORT with target_type='LISTING'."
-    },
-    {
-      "id": "CR-004",
+      "id": "CR-101",
       "severity": "minor",
-      "location": "backend/src/main/java/com/marketplace/trust/application/SuspendUser.java:95-101",
-      "evidence": "The suspension cascade calls repository.cancelAuction(...) and repository.markActiveBidsLost(...) for every ACTIVE listing without checking whether an auction was actually open, unlike HideListing.java:87-91 which guards on SCHEDULED/OPEN. If a listing is ACTIVE while its auction is already CLOSED_* or CANCELLED, ACTIVE bids would be flipped to LOST as a side effect of suspending the seller.",
-      "impact": "Low likelihood (closers normally clear ACTIVE bids) but the cascade can silently rewrite bid states for auctions that were not cancelled by this action, muddying moderation evidence.",
-      "remediation": "Reuse the ListingTarget.auctionStatus() guard from HideListing (only cancel/mark when the auction status is SCHEDULED or OPEN), or move the cascade into a shared helper used by both use cases."
+      "location": "backend/src/main/java/com/marketplace/trust/api/ModerationController.java:57-71 (with backend/src/main/java/com/marketplace/trust/application/ListReports.java:36-49)",
+      "evidence": "Report detail is served by the contracted route GET /api/v1/moderation/reports, but through an extra query parameter id that contracts/api-v1.md section 11 does not declare (the row lists only status, page and size). Route-level conformance passes (ApiContractTest green), yet the query surface still extends the frozen interface outside change control.",
+      "impact": "Low: clients cannot discover the detail filter from the contract and a future query-parameter conformance check would flag it. No behavioural or security consequence; the route remains moderator/admin only.",
+      "remediation": "Raise a small architect change request documenting the optional id filter on the GET /moderation/reports row, or return the detail from the already-declared payload; do not add a new path."
     },
     {
-      "id": "CR-005",
+      "id": "CR-102",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:58-83",
+      "evidence": "RestoreListing checks the actor, the listing status and the auction window but never the seller's account status, so restoring a listing whose seller is still SUSPENDED sets it ACTIVE and catalog-visible again; only contact details stay hidden (CatalogService.java:226-230). coder.json residual_risks #3 states the specification is silent on this combination. Unresolved from round-1 CR-010.",
+      "impact": "RULE-404 states that a suspended user's active listings become SUSPENDED and hidden from the catalog; an explicit restore can re-expose content from a suspended account until a moderator acts again.",
+      "remediation": "Either refuse restore while the seller is not ACTIVE (409 with a documented code) or have the Product Owner make the rule explicit in FEAT-010/RULE-404, then cover it with a test."
+    },
+    {
+      "id": "CR-103",
       "severity": "minor",
       "location": "backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:87 and backend/src/main/java/com/marketplace/trust/application/UnsuspendUser.java:76",
-      "evidence": "Restore and unsuspend have no reason code in the contract, so the code stores the synthetic value ReasonCode.OTHER in moderation_action.reason_code (V009:42 makes the column NOT NULL). coder.json residual_risks #5 states these rows have reason_code null, which contradicts the implementation.",
-      "impact": "The moderation history shows 'Other' as the reason for every restore/unsuspend although no moderator chose it, and the attempt report misdescribes the stored data.",
-      "remediation": "Either make reason_code nullable for RESTORE_LISTING/UNSUSPEND_USER (matching DB-020's text column and the coder report) and render 'No reason recorded' in the history, or keep OTHER and correct the residual-risk text; do not present a reason the moderator did not select."
+      "evidence": "Restore and unsuspend have no reason code in the contract, so the code stores the synthetic ReasonCode.OTHER because moderation_action.reason_code is NOT NULL (V009:31), and the history renders it as 'Other' (frontend/src/features/moderation/moderationTypes.ts REASON_LABELS) as if the moderator had selected it. Unresolved from round-1 CR-005; the coder report text now describes the behaviour correctly, so only the presentation concern remains.",
+      "impact": "Moderation evidence overstates moderator input for two action types; auditors cannot distinguish 'no reason recorded' from a deliberate Other.",
+      "remediation": "Render 'No reason recorded' when reason_code is the synthetic OTHER on RESTORE_LISTING/UNSUSPEND_USER, or obtain a database-expert change making reason_code nullable for those actions."
     },
     {
-      "id": "CR-006",
+      "id": "CR-104",
       "severity": "minor",
-      "location": "frontend/src/features/moderation/ReportListingPage.test.tsx (code under test: frontend/src/features/reports/ReportListingPage.tsx)",
-      "evidence": "The report-form unit test lives in the moderation folder although the page and API live under src/features/reports (frontend/src/features/reports/ReportListingPage.tsx, reportsApi.ts). The approved check runs `npm run test -- --run src/features/moderation`, so the test only runs because of its location (coder.json residual_risks #7).",
-      "impact": "Test discovery is coupled to the check glob rather than to the code; a developer running the reports folder tests gets no coverage, and the mismatch invites future breakage of AC-189.",
-      "remediation": "Move the test next to the code (src/features/reports/ReportListingPage.test.tsx) and, if needed, ask the Tech Lead to widen the approved frontend-tests scope through change control."
+      "location": "backend/src/main/java/com/marketplace/trust/application/ReportListing.java:31-38, 72-84, 95-107",
+      "evidence": "A per-reporter limit of 10 reports per rolling 24 h (marketplace.moderation.reports-per-day) returns 429 MARKETPLACE_RATE_LIMITED. No RULE or AC defines a reporting rate limit (RULE-1001 covers reason codes, 0-1000 details and duplicates); the contract only lists 429 as a possible status. Unresolved from round-1 CR-007.",
+      "impact": "An invented business threshold can block a legitimate reporter and is invisible in the specification; the integration test lowers it to 3, so the production value is untested.",
+      "remediation": "Reference an approved rule (as RULE-106 does for comments) or have the Product Owner approve the threshold; otherwise remove it and rely on duplicate prevention."
     },
     {
-      "id": "CR-007",
+      "id": "CR-105",
       "severity": "minor",
-      "location": "backend/src/main/java/com/marketplace/trust/application/ReportListing.java:41, 57, 72-84",
-      "evidence": "A 10-reports-per-24h-per-reporter limit (marketplace.moderation.reports-per-day, default 10) returns 429 MARKETPLACE_RATE_LIMITED. No business rule or AC defines a reporting rate limit (RULE-1001 covers reason codes, details length and duplicates only); the contract merely lists 429 as a possible status.",
-      "impact": "An invented business threshold can block a legitimate reporter, and the value is invisible in the specification.",
-      "remediation": "Reference an approved rate-limit rule (as comments do with RULE-106) or raise the limit as a business decision; otherwise remove it and rely on duplicate prevention."
+      "location": "frontend/src/features/moderation/ReportListingPage.test.tsx (code under test: frontend/src/features/reports/ReportListingPage.tsx, reportsApi.ts)",
+      "evidence": "The report-form unit test still lives in the moderation folder although the page and API client live under src/features/reports. It runs only because the approved frontend-tests check uses --run src/features/moderation (coder.json residual_risks #7). Unresolved from round-1 CR-006.",
+      "impact": "AC-189 coverage is coupled to the check glob rather than to the code under test; a developer running the reports folder tests sees no coverage and the test can silently drop out of the gate.",
+      "remediation": "Move the test next to the code (src/features/reports/ReportListingPage.test.tsx) and, if needed, widen the approved frontend-tests scope through change control."
     },
     {
-      "id": "CR-008",
+      "id": "CR-106",
+      "severity": "minor",
+      "location": "backend/config/spotbugs/exclude.xml:56 and development/reports/FEAT-010/native-attempt-0001/coder.json (files_changed)",
+      "evidence": "The deleted class com.marketplace.trust.application.GetReport is still listed in the SpotBugs EI_EXPOSE_REP2 exclusion, and coder.json files_changed still lists GetReport.java even though `git diff --stat e89c568..ee53cb3 -- '*GetReport*'` is empty (the class was added in round 1 and removed by the fix).",
+      "impact": "Stale references and an inaccurate change inventory make the evidence harder to audit; no runtime effect.",
+      "remediation": "Remove the GetReport entry from the SpotBugs exclusion and drop GetReport.java from the attempt file list when the report is regenerated."
+    },
+    {
+      "id": "CR-107",
+      "severity": "minor",
+      "location": "development/reports/FEAT-006, FEAT-007, FEAT-008 and FEAT-009 native-attempt screenshot folders (working tree)",
+      "evidence": "coder.json environment_notes #2 claims the earlier attempts' screenshots were restored with git checkout, but `git status --porcelain` shows 21 modified screenshot files under development/reports/FEAT-006/native-attempt-0001, FEAT-007/native-attempt-0001 and sibling attempts (mtime 15:43, from the coder's e2e run, before this review session). The committed versions are intact and the candidate fingerprint excludes development/reports/, so no FEAT-010 evidence is affected.",
+      "impact": "Other features' evidence is dirty in the shared workspace and the attempt report misstates the workspace state; a later reader would see rewritten images instead of the recorded ones.",
+      "remediation": "Restore the modified files (`git checkout -- development/reports/FEAT-006 development/reports/FEAT-007 development/reports/FEAT-008 development/reports/FEAT-009`) and correct the environment note; point e2e output at the current attempt folder only."
+    },
+    {
+      "id": "CR-108",
       "severity": "suggestion",
-      "location": "backend/src/main/java/com/marketplace/trust/application/SuspendUser.java:95-101",
-      "evidence": "For each ACTIVE listing the cascade issues a lock query (two statements), an UPDATE, an auction UPDATE and a bid UPDATE inside one transaction, with no ORDER BY and no batch bound.",
-      "impact": "A seller with many listings holds row locks and performs hundreds of round trips in one transaction, lengthening the suspension window and increasing contention with bidding.",
-      "remediation": "Prefer set-based statements (UPDATE listing ... WHERE seller_id = ? AND status='ACTIVE' RETURNING id, then set-based auction/bid updates) and order the ids deterministically to keep lock ordering stable."
+      "location": "backend/src/main/java/com/marketplace/trust/application/SuspendUser.java:93-104",
+      "evidence": "The cascade performs one lock query pair, one listing update and, when applicable, one auction and one bid update per ACTIVE listing, without ORDER BY or batching.",
+      "impact": "For a seller with many listings the suspension holds row locks and issues hundreds of round trips in one transaction, lengthening the window and increasing contention with bidding.",
+      "remediation": "Prefer set-based statements (UPDATE listing ... WHERE seller_id = ? AND status ACTIVE RETURNING id, then set-based auction/bid updates) and order ids deterministically."
     },
     {
-      "id": "CR-009",
+      "id": "CR-109",
       "severity": "suggestion",
-      "location": "backend/src/main/java/com/marketplace/trust/api/ModerationController.java:157-161",
-      "evidence": "Every handler checks `actor == null` and calls unauthenticated(), but SecurityConfiguration.java:49/60-62 guarantees authentication before the controller, and the 401 path is already produced by the security entry point (asserted in Feature010IntegrationTest.java:211).",
-      "impact": "Dead defensive code duplicates the error model and invites readers to believe the controller owns authentication.",
-      "remediation": "Drop the actor-null branches (or rely on @AuthenticationPrincipal non-null) and let the security layer own 401 responses."
+      "location": "backend/src/main/java/com/marketplace/trust/api/ModerationController.java:62-66, 74-78, 88-92, 102-106, 116-120, 130-134, 144-148 and backend/src/main/java/com/marketplace/trust/api/ReportController.java:40-44",
+      "evidence": "Every handler checks actor == null and returns MARKETPLACE_UNAUTHENTICATED, but SecurityConfiguration.java:49 already guarantees authentication before the controller and the 401 path is produced by the security entry point (asserted in Feature010IntegrationTest.java:209).",
+      "impact": "Dead defensive code duplicates the error model and suggests the controller owns authentication.",
+      "remediation": "Drop the actor-null branches and let the security layer own 401 responses."
     },
     {
-      "id": "CR-010",
-      "severity": "minor",
-      "location": "backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:57-74 (interaction with specifications/business-rules.md RULE-404)",
-      "evidence": "RestoreListing does not check the seller's account status, so restoring a listing owned by a still-SUSPENDED seller sets it ACTIVE and it becomes catalog-visible again (only contact details stay hidden via CatalogService.java:225-229). coder.json residual_risks #3 documents that the specification is silent on this combination.",
-      "impact": "RULE-404 states that a suspended user's active listings become SUSPENDED and hidden from the catalog; a restore can contradict that invariant and re-expose content from a suspended account.",
-      "remediation": "Block restore (409/403 with a documented code) while the seller is suspended, or re-hide the listing on unsuspend-dependent rules; whichever is chosen, get the rule clarified and recorded rather than leaving the behaviour implicit."
+      "id": "CR-110",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/trust/Feature010IntegrationTest.java:326-405 (TEST-1007) and backend/src/main/java/com/marketplace/trading/application/AuctionBatchCloser.java:60-70",
+      "evidence": "The round-1 remediation asked for a regression test that hides an auction listing with a live bid, restores it, advances past ends_at and asserts no order is created for the cancelled bid. TEST-1007 restores an auction that never received a bid, while TEST-1003 proves cancel clears current_high_bid_id/bid_count and marks bids LOST. The LOST-to-WON path is unreachable by construction (high == null leads to CLOSED_UNSOLD) but is not exercised end-to-end.",
+      "impact": "A future change to the cancel/reopen statements could reintroduce the round-1 defect without a failing test.",
+      "remediation": "Add one integration test that places a bid, hides, restores, runs the batch closer past ends_at, and asserts auction CLOSED_UNSOLD with no marketplace_order row and no WON bid."
     }
   ]
 }
