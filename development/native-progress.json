@@ -5,7 +5,7 @@
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
   "branch": "feat/FEAT-011-banners",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-17T08:13:56.561370+00:00",
+  "updated_at": "2026-12-17T11:04:04.661267+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -1311,14 +1311,77 @@
       ]
     },
     "FEAT-011": {
-      "status": "running",
+      "status": "done",
       "attempts": 1,
       "attempt_dir": "development/reports/FEAT-011/native-attempt-0001",
       "branch": "feat/FEAT-011-banners",
       "base_commit": "147283d",
       "started_at": "2026-12-17T08:13:56.561370+00:00",
-      "checks": {},
-      "reviews": {},
+      "checks": {
+        "frontend-lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/frontend-lint.log"
+        },
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/backend-tests.log"
+        },
+        "frontend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/frontend-tests.log"
+        },
+        "frontend-typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/frontend-typecheck.log"
+        },
+        "backend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/backend-deps.log"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/backend-static.log"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/backend-regression.log"
+        },
+        "frontend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/frontend-deps.log"
+        },
+        "frontend-build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/frontend-build.log"
+        },
+        "frontend-browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-011/native-attempt-0001/logs/frontend-browser.log"
+        }
+      },
+      "reviews": {
+        "code-reviewer": {
+          "conversation_id": "250a880f-9b71-43ef-9390-fe1008a63ec2",
+          "verdict": "pass",
+          "report": "development/reports/FEAT-011/native-attempt-0001/code-reviewer.json",
+          "candidate_sha256": "8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf",
+          "findings": 12
+        },
+        "qa-reviewer": {
+          "conversation_id": "4cb08430-b48d-4410-bd0c-3ef79d70b36e",
+          "verdict": "pass",
+          "report": "development/reports/FEAT-011/native-attempt-0001/reviewer.json",
+          "candidate_sha256": "8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf",
+          "findings": 4
+        },
+        "ux-ui-expert": {
+          "conversation_id": "fa5bbe79-0115-4bb4-99bd-b9b78b22118e",
+          "verdict": "pass",
+          "report": "development/reports/FEAT-011/native-attempt-0001/ux-reviewer.json",
+          "candidate_sha256": "8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf",
+          "findings": 8
+        }
+      },
       "history": [
         {
           "event": "started",
@@ -1326,8 +1389,48 @@
           "attempt": 1,
           "branch": "feat/FEAT-011-banners",
           "base_commit": "147283d"
+        },
+        {
+          "event": "candidate_repaired",
+          "at": "2026-12-17T11:04:04.661267+00:00",
+          "attempt": 1,
+          "candidate_sha": "8a74bb5b5991bbad63d5b44507e02531356987a6",
+          "candidate_sha256": "8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf",
+          "checks": {
+            "frontend-lint": 0,
+            "backend-tests": 0,
+            "frontend-tests": 0,
+            "frontend-typecheck": 0,
+            "backend-deps": 0,
+            "backend-static": 0,
+            "backend-regression": 0,
+            "frontend-deps": 0,
+            "frontend-build": 0,
+            "frontend-browser": 0
+          }
+        },
+        {
+          "event": "reviews_passed",
+          "at": "2026-12-17T11:04:04.661267+00:00",
+          "attempt": 1,
+          "candidate_sha": "8a74bb5b5991bbad63d5b44507e02531356987a6",
+          "candidate_sha256": "8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf",
+          "code_reviewer": "pass",
+          "qa_reviewer": "pass",
+          "ux_ui_expert": "pass"
+        },
+        {
+          "event": "completed",
+          "at": "2026-12-17T11:04:04.661267+00:00",
+          "attempt": 1,
+          "candidate_sha": "8a74bb5b5991bbad63d5b44507e02531356987a6",
+          "candidate_sha256": "8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf"
         }
-      ]
+      ],
+      "candidate_sha": "8a74bb5b5991bbad63d5b44507e02531356987a6",
+      "candidate_sha256": "8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf",
+      "completed_at": "2026-12-17T11:04:04.661267+00:00",
+      "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-011 development/reports/FEAT-011/native-attempt-0001 8a2b575ceefb16004f1baea87a461f61796e286f0f0ecdfd080f3eb3483393bf -> exit 0"
     }
   },
   "baseline_revision": "r7",
