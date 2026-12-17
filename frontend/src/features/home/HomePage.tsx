@@ -53,7 +53,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <BannerSlot label="Home hero" />
+      <BannerSlot slot="HOME_HERO" />
 
       <section aria-labelledby="latest-listings-heading" className="flex flex-col gap-4">
         <h2 id="latest-listings-heading" className="text-2xl">

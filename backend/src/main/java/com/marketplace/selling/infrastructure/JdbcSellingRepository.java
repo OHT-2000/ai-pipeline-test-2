@@ -320,8 +320,10 @@ public class JdbcSellingRepository implements ListingRepository {
 
     @Override
     public boolean isMediaAttached(UUID mediaId) {
-        Integer count = jdbc.queryForObject("SELECT count(*) FROM listing_image WHERE media_id = ?",
-                Integer.class, mediaId);
+        Integer count = jdbc.queryForObject("""
+                SELECT (SELECT count(*) FROM listing_image WHERE media_id = ?)
+                     + (SELECT count(*) FROM banner WHERE media_id = ?)
+                """, Integer.class, mediaId, mediaId);
         return count != null && count > 0;
     }
 
@@ -332,6 +334,7 @@ public class JdbcSellingRepository implements ListingRepository {
                        created_at
                 FROM media_upload m
                 WHERE NOT EXISTS (SELECT 1 FROM listing_image i WHERE i.media_id = m.id)
+                  AND NOT EXISTS (SELECT 1 FROM banner b WHERE b.media_id = m.id)
                   AND (m.status = 'DELETED' OR (m.status = 'READY' AND m.created_at < ?))
                 ORDER BY m.created_at LIMIT ?
                 """, this::mapMedia, ts(readyBefore), limit);

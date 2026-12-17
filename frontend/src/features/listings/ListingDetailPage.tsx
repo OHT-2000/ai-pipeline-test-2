@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { AppLink } from '../../components/ui/AppLink';
 import { Button } from '../../components/ui/Button';
+import { BannerSlot } from '../../components/layout/BannerSlot';
 import { NotFoundPage } from '../../components/pages/NotFoundPage';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useAuth } from '../../lib/auth';
@@ -319,6 +320,8 @@ export function ListingDetailPage() {
           ) : null}
         </div>
       </div>
+
+      <BannerSlot slot="LISTING_DETAIL" />
 
       <section aria-labelledby="description-heading" className="max-w-prose space-y-2">
         <h2 id="description-heading" className="text-2xl">
