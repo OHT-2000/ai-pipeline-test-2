@@ -1,5 +1,5 @@
 /**
- * trust module boundary. Business behaviour is delivered by a later feature; FEAT-001 only declares
- * the module so Spring Modulith verification covers the empty baseline.
+ * trust module boundary: reports, listing takedown, account suspension and the immutable moderation
+ * audit (FEAT-010, ADR-009).
  */
 package com.marketplace.trust;

@@ -1,0 +1,154 @@
+{
+  "feature_id": "FEAT-010",
+  "reviewer": "code-reviewer",
+  "candidate_sha256": "6e90510eae6a9a7bf54c9090c087324869f6318edbf5dd5532a909cc1cb21fbd",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "correctness",
+      "status": "pass",
+      "evidence": "Round-3 change verified end to end. The report projection now carries the seller's account state: JdbcModerationRepository.REPORT_COLUMNS (:30-35) selects 'seller.status AS seller_status' on the join that already existed, reportMapper (:284-290) maps it into Report.sellerStatus (Report.java:26), ModerationViews.ReportView (:18-30) serialises it, and ResolveReport.java:91-96 rebuilds the view with it. The review page seeds state from the payload (ReportReviewPage.tsx:56 setSellerStatus(result.sellerStatus)) and derives the action set from it (:151-160: SUSPENDED -> 'Unsuspend user', ACTIVE -> 'Suspend user', any other account state -> no account action), so an account suspended before the page load is now visible and unsuspendable, which was the UX-001 defect (previously 'Unsuspend user' was reachable only through an in-session suspend). I observed the rendered result in my own browser run: /tmp/reviewer-attempt/screenshots/moderation-report-detail-desktop.png shows 'Seller / Jane Seller (Active)' and the 'Suspend user' action, and the DB-backed queue/detail queries that now fetch the column are exercised by TEST-1010, which passes. Prior guarantees re-verified: duplicate report 409 through the pre-check plus 'INSERT ... ON CONFLICT (listing_id, reporter_id) WHERE status = OPEN DO NOTHING RETURNING id' (ReportListing.java:76-91, JdbcModerationRepository:94-104); re-resolution 409 serialised by 'FOR UPDATE OF r' plus the OPEN guard (ResolveReport.java:66-84); hide cancels the auction and clears the winner (JdbcModerationRepository:176-181) while reopen accepts only CANCELLED (:185-190) and RestoreListing.restoredStatus (:99-110) resolves SOLD/EXPIRED/ACTIVE; the suspension cascade cancels only SCHEDULED/OPEN auctions (SuspendUser.java:94-105); target rules (SuspendUser.forbiddenTarget :121-135) and conflict-of-interest checks (HideListing:72, RestoreListing:63, ResolveReport:75) are unchanged; every use case writes exactly one moderation_action plus one audit_log row. My own run: 'mvn -B -f backend/pom.xml test -Dgroups=feature-010' -> Tests run: 13, Failures: 0, Errors: 0, BUILD SUCCESS."
+    },
+    {
+      "id": "architecture",
+      "status": "pass",
+      "evidence": "The route surface still equals contracts/api-v1.md section 11. ModerationController exposes only GET /api/v1/moderation/reports, POST /reports/{id}/resolve, /listings/{id}/hide, /listings/{id}/restore, /users/{id}/suspend, /users/{id}/unsuspend and GET /actions, plus ReportController POST /api/v1/reports; I re-ran 'mvn -B -f backend/pom.xml test -Dtest=ApiContractTest' on this candidate -> Tests run: 2, Failures: 0, BUILD SUCCESS, so no undeclared route exists and the round-1 CR-001 regression stays fixed. Adding sellerStatus to ReportView is an additive field on a payload whose fields contracts section 11 does not enumerate (the rows only name 'ReportView'), so no contract row changed and no change request is needed for the field itself; the only residual interface deviation is the undeclared optional 'id' query parameter (CR-204). Layering is unchanged (trust.api / trust.application / trust.domain / trust.infrastructure, use cases depend on ports, audit writer is a separate adapter). No baseline edit by the coder: 'git diff --stat e89c568..317e2fc -- specifications development/development-plan.json .agents pipeline' is empty; only coder-owned development/native-progress.json differs. Candidate fingerprint reproduced with 'python pipeline/runner/pipeline.py fingerprint' -> 6e90510eae6a9a7bf54c9090c087324869f6318edbf5dd5532a909cc1cb21fbd, matching the assigned SHA."
+    },
+    {
+      "id": "security",
+      "status": "pass",
+      "evidence": "Authorization remains server-side and declarative: SecurityConfiguration hasAnyRole(MODERATOR, ADMIN) for /api/v1/moderation/** and authenticated for /api/v1/reports/**, and no controller trusts a client-supplied role. The new field is account state only (ACTIVE/SUSPENDED/PENDING_DELETION/DELETED per V002__identity.sql:13-14), delivered exclusively on moderator/admin routes, and adds no email, phone, token or message content; the history payload stays free of personal data (TEST-1012 asserts no email/phone). All SQL stays parameterised, the only dynamic fragments are enum/status literals and generated placeholders (JdbcModerationRepository.actionFilter :250-262, findReports ordering :107-113). Conflict-of-interest and forbidden-target decisions stay in the use cases, never in the React client, and the frontend guard is UX only. No message-read or message-moderation route exists (RULE-905). The approved dependency gates carry exit 0 in the attempt logs (backend-deps.log BUILD SUCCESS, frontend-deps.log no high/critical advisories); I did not run any additional scanner and do not claim one."
+    },
+    {
+      "id": "data_integrity",
+      "status": "pass",
+      "evidence": "V009__moderation.sql is untouched by this round and still matches DB-019/DB-020: report without resolution_notes and with listing_id REFERENCES listing (id) without cascade, partial unique index uq_report_open (:18), moderation_action with moderator_id, the action CHECK including DISMISS_REPORT/RESOLVE_REPORT (:27-30) and chk_moderation_report_target (:34-36), plus append-only triggers on moderation_action (:42-45) reusing reject_mutation from V001. The new seller_status value is read-only and needs no migration or backfill. Each use case is one @Transactional unit writing exactly one moderation_action and one audit_log row carrying the correlation id (HideListing:93-104, RestoreListing:84-95, SuspendUser:106-118, UnsuspendUser:73-84, ResolveReport:85-89), and the database rejects UPDATE/DELETE on both tables and rejects RESOLVE_REPORT with target_type LISTING - TEST-1006 passes in my run. Lock order stays auction then listing (JdbcModerationRepository.lockListing :60-70) and the suspension cascade reuses it after locking the user row (SuspendUser:94-105); the report row is locked before the OPEN check. Cancel, reopen and close transitions remain consistent, so a bid marked LOST by moderation cannot reach the WON/order path."
+    },
+    {
+      "id": "performance",
+      "status": "pass",
+      "evidence": "Reads stay paginated with a hard cap (ModerationInputs MAX_SIZE=100 and page/size validation, ListReports:56-67, ListModerationActions paging) and are served by the queue and target indexes in V009 (:18-21, :38-40). The new column comes from a join that already existed ('JOIN app_user seller' was present for seller_display_name), so the projection adds no extra round trip and no N+1; report detail remains one indexed row read. No unbounded collection or resource leak was introduced by this round. The suspension cascade shape is unchanged and recorded as a suggestion (CR-211)."
+    },
+    {
+      "id": "maintainability",
+      "status": "pass",
+      "evidence": "The change is small and follows the surrounding style: the new record component is documented (Report.java:15,26) and the desktop/mobile action markup was factored into a single local actionButtons() renderer (ReportReviewPage.tsx:139-172) instead of being copy-pasted, using a breakpoint that really exists (frontend/tailwind.config.ts screens.tablet = 768px). Loading containers now carry role='status' (ModerationQueuePage.tsx:116, ReportReviewPage.tsx:196, ModerationHistoryPage.tsx:141), the dialog reason error is programmatically associated (ModerationActionDialog.tsx:165-166 against FormField's '<id>-error' element, components/forms/FormField.tsx:51-56), and the queue retry action now also appears on a first-load failure (ModerationQueuePage.tsx:236) because the error is cleared at the start of each load (:41-42). No TODO/FIXME/console.log or placeholder production behaviour was introduced; the moderation placeholder page stays deleted. Residual maintainability issues are CR-202 (inconsistent loading-container fix), CR-208 (stale references in the attempt report and SpotBugs exclusion) and CR-212 (dead actor-null branches)."
+    },
+    {
+      "id": "tests",
+      "status": "pass",
+      "evidence": "The feature tests are real integration tests against PostgreSQL through Testcontainers, not mocks. My own runs on this candidate: backend feature group 13/13 pass (TEST-1001..TEST-1015, including DB-level immutability, the report-target constraint, correlation id and audit metadata, queue ordering/pagination, target rules, conflict of interest and the cancel-clears-winner assertions); frontend moderation unit tests 4 files / 20 tests pass; 'npm --prefix frontend run typecheck' and 'run lint' exit 0; ApiContractTest 2/2 pass; and the moderation browser spec passes 11/11 when I ran 'npx playwright test e2e/moderation.spec.ts' myself (with PIPELINE_ATTEMPT_DIR=/tmp/reviewer-attempt so no attempt evidence was overwritten). No test was deleted or disabled: the only deleted file in the candidate diff is the ModerationPage.tsx placeholder and grep finds no @Disabled / it.skip / test.skip / describe.skip in the feature tests. One assertion was loosened from findByText to findAllByText (ReportListingPage.test.tsx:100) because the new ErrorSummary repeats the field message; it still asserts the message text and aria-invalid, so the check remains meaningful. The remaining gap is that the new seller-status branch has no assertion at any level (CR-201)."
+    },
+    {
+      "id": "regression",
+      "status": "pass",
+      "evidence": "Full backend suite run by me: 'mvn -B -f backend/pom.xml test' -> Tests run: 207, Failures: 1, and the single failure is the pre-existing baseline defect ArchitectureTest.domain_does_not_depend_on_spring (identity Account/IdentityRepository annotated @NamedInterface). Both annotations exist at base e89c568 (git show e89c568:backend/src/main/java/com/marketplace/identity/domain/Account.java lines 5 and 23; IdentityRepository.java lines 7 and 12) and the candidate touches neither the identity package nor ArchitectureTest ('git diff --name-only e89c568..317e2fc -- .../ArchitectureTest.java backend/src/main/java/com/marketplace/identity' is empty), so it is not caused by FEAT-010; the approved regression group is green (backend-regression.log: 115 tests, exit 0). Contract regression is covered (ApiContractTest green in my run) and the moderation unit and browser suites stay green with the new desktop/mobile action split, including the 1280x800 and 360x800 queue, review, history and report-form scenarios. Shared-code impact of this round is confined to the report page and the moderation pages: the alert-link colour change (ReportListingPage.tsx:129,143) keeps the success-alert link above AA (primary #0f766e on success-surface #dcfce7 = 4.98:1) and the two surfaces UX-003 measured as failing are now text-text (14.3:1). No unrelated work was overwritten. Residual: other features' screenshots are still dirty in the working tree (CR-210)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CR-201",
+      "severity": "minor",
+      "location": "frontend/src/features/moderation/ReportReviewPage.tsx:135-172 with frontend/src/test/moderationFixtures.ts:18, frontend/e2e/moderation.spec.ts:25 and backend/src/test/java/com/marketplace/trust/Feature010IntegrationTest.java (report payload assertions)",
+      "evidence": "The behaviour this round exists to add - deriving the account action from the report payload - has no automated assertion anywhere. The unit fixture and the browser stub only ever send sellerStatus: 'ACTIVE' (moderationFixtures.ts:18, moderation.spec.ts:25), no test renders a report whose seller is SUSPENDED, and no backend test reads the new field even though TEST-1010 parses the report payload. UX-001's remediation explicitly asked for a browser scenario that loads a report for an already-suspended seller and asserts the unsuspend dialog is reachable; that scenario was not added (the only e2e change is the extra fixture field).",
+      "impact": "A regression that drops seller_status from the projection or inverts the ACTIVE/SUSPENDED branch would reintroduce the UX-001 defect (unsuspend unreachable, 'Suspend user' offered for a suspended account and failing with 409) while every gate stays green.",
+      "remediation": "Add a unit test rendering reportSummary({sellerStatus: 'SUSPENDED'}) that asserts the account badge and the reachable 'Unsuspend user' confirmation dialog naming the target, one e2e scenario with a suspended seller, and a sellerStatus assertion in the TEST-1010 detail response."
+    },
+    {
+      "id": "CR-202",
+      "severity": "minor",
+      "location": "frontend/src/features/reports/ReportListingPage.tsx:119",
+      "evidence": "The report-form loading skeleton is still a plain div with aria-label='Loading listing' and no role, while this candidate gave the three sibling moderation loading containers role='status' (ModerationQueuePage.tsx:116, ReportReviewPage.tsx:196, ModerationHistoryPage.tsx:141) to clear the same axe rule (aria-prohibited-attr) that UX-002 raised as serious.",
+      "impact": "The same serious accessibility violation remains in the loading state of a FEAT-010 page that TEST-1011 requires to be axe clean, and the fix is inconsistent inside a single feature.",
+      "remediation": "Add role='status' to the ReportListingPage loading container; treat the identical pre-existing patterns in catalog/listings/admin pages as separate change-request work rather than silently copying them."
+    },
+    {
+      "id": "CR-203",
+      "severity": "minor",
+      "location": "frontend/src/features/moderation/ReportReviewPage.tsx:59-116 and :135-172",
+      "evidence": "After a successful SUSPEND_USER the page updates only sellerStatus (:114); listingStatus is not refreshed, so the listings the cascade just suspended are still rendered as Active and 'Hide listing' stays offered while the account badge already says Suspended. Confirming that action returns 409 MARKETPLACE_INVALID_STATE_TRANSITION ('This action is not available in the current state.'). RESTORE_LISTING and report resolution likewise never refetch the report.",
+      "impact": "Right after a destructive action the screen can misstate the target state and invite a request that is guaranteed to fail; a manual reload corrects it and the API still enforces the invariant, so the damage is limited to the moderator's workflow.",
+      "remediation": "Refetch the report after an account or listing action (setReload((value) => value + 1)) or derive the listing status from the cascade response, and cover the post-suspend state with a unit test."
+    },
+    {
+      "id": "CR-204",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/api/ModerationController.java:57-71 with backend/src/main/java/com/marketplace/trust/application/ListReports.java:36-50",
+      "evidence": "Report detail is served by the contracted route GET /api/v1/moderation/reports but through an extra optional query parameter 'id' that contracts/api-v1.md section 11 does not declare (the row lists only status, page and size). Unresolved from round-2 CR-101; route-level conformance passes (ApiContractTest green in my run), so this is a query-surface extension rather than an undeclared path.",
+      "impact": "Clients cannot discover the detail filter from the contract and a future query-parameter conformance check would flag it; no behavioural or security consequence, and the route stays moderator/admin only.",
+      "remediation": "Raise a small architect change request documenting the optional id filter on the GET /moderation/reports row, or return detail from the already-declared payload; do not add a new path."
+    },
+    {
+      "id": "CR-205",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:58-83",
+      "evidence": "RestoreListing checks the actor, the listing status and the auction window but never the seller's account status, so restoring a listing whose seller is still SUSPENDED sets it ACTIVE and catalog-visible again; only contact details stay hidden (CatalogService.java:226-230). Unresolved from round-2 CR-102 and now more visible because the review page displays the account status next to the listing status while still offering 'Restore listing'.",
+      "impact": "RULE-404 states that a suspended user's active listings become SUSPENDED and hidden from the catalog; an explicit restore can re-expose content from a suspended account until a moderator acts again.",
+      "remediation": "Either refuse restore while the seller is not ACTIVE (409 with a documented code) or have the Product Owner make the combination explicit in FEAT-010/RULE-404, then cover it with a test."
+    },
+    {
+      "id": "CR-206",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/application/RestoreListing.java:86 and backend/src/main/java/com/marketplace/trust/application/UnsuspendUser.java:75",
+      "evidence": "Restore and unsuspend have no reason code in the contract, so the code stores the synthetic ReasonCode.OTHER because moderation_action.reason_code is NOT NULL (V009:31), and the history renders it as 'Other' (moderationTypes.ts REASON_LABELS) as if the moderator had selected it. Unresolved from round-2 CR-103.",
+      "impact": "Moderation evidence overstates moderator input for two action types; auditors cannot distinguish 'no reason recorded' from a deliberate Other.",
+      "remediation": "Render 'No reason recorded' when reason_code is the synthetic OTHER on RESTORE_LISTING/UNSUSPEND_USER, or obtain a database-expert change making reason_code nullable for those actions."
+    },
+    {
+      "id": "CR-207",
+      "severity": "minor",
+      "location": "backend/src/main/java/com/marketplace/trust/application/ReportListing.java:31-38 and :95-107",
+      "evidence": "A per-reporter limit of 10 reports per rolling 24 h (marketplace.moderation.reports-per-day) returns 429 MARKETPLACE_RATE_LIMITED. No RULE or AC defines a reporting rate limit (RULE-1001 covers reason codes, 0-1000 details and duplicates); the contract only lists 429 as a possible status. Unresolved from round-2 CR-104, and the integration test lowers the threshold to 3 so the production value is untested.",
+      "impact": "An invented business threshold can block a legitimate reporter and is invisible in the specification.",
+      "remediation": "Reference an approved rule (as RULE-106 does for comments) or have the Product Owner approve the threshold; otherwise remove it and rely on duplicate prevention."
+    },
+    {
+      "id": "CR-208",
+      "severity": "minor",
+      "location": "development/reports/FEAT-010/native-attempt-0001/coder.json (residual_risks[0], files_changed) and backend/config/spotbugs/exclude.xml:56",
+      "evidence": "coder.json residual_risks[0] still claims a moderator-only GET /api/v1/moderation/reports/{id} detail endpoint that is not in the frozen contracts and that ApiContractTest reports it as contract drift. That route does not exist in the candidate and ApiContractTest passes in my run (Tests run: 2, Failures: 0, BUILD SUCCESS), so the stated risk is false. The report also still lists the deleted class GetReport.java in files_changed (coder.json:17) and the SpotBugs EI_EXPOSE_REP2 exclusion still names com.marketplace.trust.application.GetReport. Unresolved from round-2 CR-106 and now factually wrong.",
+      "impact": "Stale and incorrect evidence makes the attempt harder to audit and could send the next repair round after a non-existent contract violation; no runtime effect.",
+      "remediation": "Drop the GetReport entries from coder.json and backend/config/spotbugs/exclude.xml, and replace residual_risks[0] with the accurate statement that only the undeclared 'id' query parameter remains (CR-204)."
+    },
+    {
+      "id": "CR-209",
+      "severity": "minor",
+      "location": "frontend/src/features/moderation/ReportListingPage.test.tsx (code under test: frontend/src/features/reports/ReportListingPage.tsx, reportsApi.ts)",
+      "evidence": "The report-form unit test still lives in the moderation folder although the page and API client live under src/features/reports. It runs only because the approved frontend-tests check uses --run src/features/moderation. Unresolved from round-2 CR-105.",
+      "impact": "AC-189 coverage is coupled to the check glob rather than to the code under test; a developer running the reports folder tests sees no coverage and the test can silently drop out of the gate.",
+      "remediation": "Move the test next to the code (src/features/reports/ReportListingPage.test.tsx) and, if needed, widen the approved frontend-tests scope through change control."
+    },
+    {
+      "id": "CR-210",
+      "severity": "minor",
+      "location": "development/reports/FEAT-006, FEAT-007 and FEAT-008 native-attempt screenshot folders (working tree) and coder.json environment_notes[1]",
+      "evidence": "environment_notes[1] claims the earlier attempts' screenshots were restored with git checkout so no previous attempt evidence is modified in the working tree, but 'git status --porcelain' still lists 21 modified PNGs under development/reports/FEAT-006/native-attempt-0001, FEAT-007/native-attempt-0001 and FEAT-008/native-attempt-0001. The committed versions are intact and the candidate fingerprint excludes development/reports/, so no FEAT-010 evidence is affected. Unresolved from round-2 CR-107.",
+      "impact": "Other features' evidence is dirty in the shared workspace and the attempt report misstates the workspace state; a later reader sees rewritten images instead of the recorded ones.",
+      "remediation": "Restore the modified files (git checkout -- development/reports/FEAT-006 development/reports/FEAT-007 development/reports/FEAT-008) and correct the environment note; point e2e output at the current attempt folder only."
+    },
+    {
+      "id": "CR-211",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/trust/application/SuspendUser.java:93-105",
+      "evidence": "The cascade performs one lock query pair, one listing update and, when applicable, one auction and one bid update per ACTIVE listing, without ORDER BY or batching. Unchanged from round-2 CR-108.",
+      "impact": "For a seller with many listings the suspension holds row locks and issues hundreds of round trips in one transaction, lengthening the window and increasing contention with bidding.",
+      "remediation": "Prefer set-based statements (UPDATE listing ... WHERE seller_id = ? AND status = 'ACTIVE' RETURNING id, then set-based auction/bid updates) and order ids deterministically."
+    },
+    {
+      "id": "CR-212",
+      "severity": "suggestion",
+      "location": "backend/src/main/java/com/marketplace/trust/api/ModerationController.java:62-66, 74-78, 88-92, 102-106, 116-120, 130-134, 144-148 and backend/src/main/java/com/marketplace/trust/api/ReportController.java:40-44",
+      "evidence": "Every handler checks actor == null and returns MARKETPLACE_UNAUTHENTICATED, but SecurityConfiguration already guarantees authentication before the controller and the 401 path is produced by the security entry point. Unchanged from round-2 CR-109.",
+      "impact": "Dead defensive code duplicates the error model and suggests the controller owns authentication.",
+      "remediation": "Drop the actor-null branches and let the security layer own 401 responses."
+    },
+    {
+      "id": "CR-213",
+      "severity": "suggestion",
+      "location": "backend/src/test/java/com/marketplace/trust/Feature010IntegrationTest.java:326-405 (TEST-1007) and backend/src/main/java/com/marketplace/trading/application/AuctionBatchCloser.java:60-70",
+      "evidence": "TEST-1007 restores an auction that never received a bid, while TEST-1003 proves cancel clears current_high_bid_id/bid_count and marks bids LOST. The LOST-to-WON path is unreachable by construction (high == null leads to CLOSED_UNSOLD) but is not exercised end to end. Unchanged from round-2 CR-110.",
+      "impact": "A future change to the cancel/reopen statements could reintroduce the round-1 defect without a failing test.",
+      "remediation": "Add one integration test that places a bid, hides, restores, runs the batch closer past ends_at, and asserts auction CLOSED_UNSOLD with no marketplace_order row and no WON bid."
+    }
+  ]
+}

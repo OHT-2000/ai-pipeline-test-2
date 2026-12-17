@@ -306,6 +306,17 @@ export function ListingDetailPage() {
           ) : null}
 
           <SellerPanel detail={detail} />
+
+          {isAuthenticated && user?.id !== detail.seller.id ? (
+            <p className="text-sm">
+              <AppLink
+                to={`/listings/${detail.id}/report`}
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                Report this listing
+              </AppLink>
+            </p>
+          ) : null}
         </div>
       </div>
 

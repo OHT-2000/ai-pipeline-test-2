@@ -51,6 +51,19 @@
       <Class name="com.marketplace.trading.infrastructure.BidRateLimiter"/>
       <Class name="com.marketplace.trading.infrastructure.InProcessListingEvents"/>
       <Class name="com.marketplace.trading.infrastructure.JdbcAuctionRepository"/>
+      <Class name="com.marketplace.trust.api.ModerationController"/>
+      <Class name="com.marketplace.trust.api.ReportController"/>
+      <Class name="com.marketplace.trust.application.GetReport"/>
+      <Class name="com.marketplace.trust.application.HideListing"/>
+      <Class name="com.marketplace.trust.application.ListModerationActions"/>
+      <Class name="com.marketplace.trust.application.ListReports"/>
+      <Class name="com.marketplace.trust.application.ReportListing"/>
+      <Class name="com.marketplace.trust.application.ResolveReport"/>
+      <Class name="com.marketplace.trust.application.RestoreListing"/>
+      <Class name="com.marketplace.trust.application.SuspendUser"/>
+      <Class name="com.marketplace.trust.application.UnsuspendUser"/>
+      <Class name="com.marketplace.trust.infrastructure.JdbcAuditTrail"/>
+      <Class name="com.marketplace.trust.infrastructure.JdbcModerationRepository"/>
     </Or>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>

@@ -25,7 +25,7 @@ public class JdbcCatalogRepository implements CatalogRepository {
             l.id, l.title, l.description, l.condition, l.sale_mode, l.status, l.price_minor,
             l.published_at, c.id AS category_id, c.slug::text AS category_slug, c.name AS category_name,
             u.id AS seller_id, u.display_name AS seller_display_name, u.city AS seller_city,
-            u.email::text AS seller_email, u.phone_e164 AS seller_phone,
+            u.email::text AS seller_email, u.phone_e164 AS seller_phone, u.status AS seller_status,
             u.contact_sharing_enabled,
             a.start_price_minor, a.reserve_price_minor, a.buy_now_price_minor, a.min_increment_minor,
             a.ends_at, a.status AS auction_status, a.bid_count, a.final_price_minor,
@@ -172,8 +172,9 @@ public class JdbcCatalogRepository implements CatalogRepository {
                 rs.getObject("primary_media_id", UUID.class), rs.getObject("seller_id", UUID.class),
                 rs.getString("seller_display_name"), rs.getString("seller_city"),
                 rs.getString("seller_email"), rs.getString("seller_phone"),
-                rs.getBoolean("contact_sharing_enabled"), rs.getObject("category_id", UUID.class),
-                rs.getString("category_slug"), rs.getString("category_name"), ratingAverage(rs),
+                rs.getString("seller_status"), rs.getBoolean("contact_sharing_enabled"),
+                rs.getObject("category_id", UUID.class), rs.getString("category_slug"),
+                rs.getString("category_name"), ratingAverage(rs),
                 rs.getInt("rating_count"));
     }
 
