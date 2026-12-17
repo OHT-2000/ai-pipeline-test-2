@@ -27,6 +27,8 @@ import { CategoryListPage } from '../features/admin-categories/CategoryListPage'
 import { BannerListPage } from '../features/banners/BannerListPage';
 import { BannerEditorPage } from '../features/banners/BannerEditorPage';
 import { BannerStatsPage } from '../features/banners/BannerStatsPage';
+import { MetricsDashboardPage } from '../features/admin-metrics/MetricsDashboardPage';
+import { AuditLogPage } from '../features/admin-metrics/AuditLogPage';
 import { PrivacyPage } from '../features/privacy/PrivacyPage';
 import { AccessibilityPage, HelpPage, TermsPage } from '../features/static/StaticPages';
 import { RequireAuth, RequireRole } from './guards';
@@ -214,7 +216,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/metrics',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Metrics', 'Business metrics arrive with the reporting feature.')}
+                  <MetricsDashboardPage />
                 </RequireRole>
               ),
             },
@@ -222,7 +224,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/audit',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Audit log', 'The audit log arrives with the reporting feature.')}
+                  <AuditLogPage />
                 </RequireRole>
               ),
             },

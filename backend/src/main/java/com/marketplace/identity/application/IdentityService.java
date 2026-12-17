@@ -15,6 +15,8 @@ import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.FieldViolation;
 import com.marketplace.platform.domain.Result;
+import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,9 +54,11 @@ public class IdentityService {
     private final AuthRateLimitPort rateLimiter;
     private final ResetMailPort mail;
     private final ClockPort clock;
+    private final MetricRecorder metrics;
 
     public IdentityService(IdentityRepository repository, PasswordHasher passwordHasher,
-            AccessTokenIssuer tokens, AuthRateLimitPort rateLimiter, ResetMailPort mail, ClockPort clock) {
+            AccessTokenIssuer tokens, AuthRateLimitPort rateLimiter, ResetMailPort mail, ClockPort clock,
+            MetricRecorder metrics) {
         this.repository = repository;
         this.passwordHasher = passwordHasher;
         this.dummyPasswordHash = passwordHasher.hash("dummy-password-never-used");
@@ -62,6 +66,7 @@ public class IdentityService {
         this.rateLimiter = rateLimiter;
         this.mail = mail;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /**
@@ -127,6 +132,7 @@ public class IdentityService {
             }
             Account account = repository.findAccountById(userId).orElseThrow();
             repository.recordLoginAttempt(userId, SecureTokens.sha256Hex(email), clientKey(client), true, now);
+            metrics.increment(MetricName.REGISTRATIONS_TOTAL);
             return Result.ok(issueSession(account, now));
         } catch (DuplicateKeyException ex) {
             return Result.err(DomainError.of(ErrorCode.MARKETPLACE_EMAIL_TAKEN, "Email is already registered"));

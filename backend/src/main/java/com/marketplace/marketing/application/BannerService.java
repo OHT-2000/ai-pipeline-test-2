@@ -12,6 +12,8 @@ import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.FieldViolation;
 import com.marketplace.platform.domain.MediaStorage;
 import com.marketplace.platform.domain.Result;
+import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
@@ -50,11 +52,14 @@ public class BannerService {
     private final BannerRepository repository;
     private final MediaStorage storage;
     private final ClockPort clock;
+    private final MetricRecorder metrics;
 
-    public BannerService(BannerRepository repository, MediaStorage storage, ClockPort clock) {
+    public BannerService(BannerRepository repository, MediaStorage storage, ClockPort clock,
+            MetricRecorder metrics) {
         this.repository = repository;
         this.storage = storage;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /**
@@ -95,6 +100,7 @@ public class BannerService {
             return notFound();
         }
         repository.incrementImpression(id, utcDate(now));
+        metrics.increment(MetricName.BANNER_IMPRESSIONS_TOTAL);
         return Result.ok(Boolean.TRUE);
     }
 
@@ -114,6 +120,7 @@ public class BannerService {
         }
         try {
             repository.incrementClick(id, utcDate(now));
+            metrics.increment(MetricName.BANNER_CLICKS_TOTAL);
         } catch (RuntimeException ex) {
             LOG.warn("Banner click counting failed for banner {}", id, ex);
         }

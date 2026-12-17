@@ -42,15 +42,15 @@ class FlywayMigrationTest {
         flyway.migrate();
 
         assertThat(historyVersions()).containsExactly("001", "002", "003", "004", "005", "006", "007", "008",
-                "009", "010", "011");
-        assertThat(flyway.info().applied()).hasSize(11);
+                "009", "010", "011", "012");
+        assertThat(flyway.info().applied()).hasSize(12);
         assertThat(flyway.info().pending()).isEmpty();
 
         flyway.migrate();
 
         assertThat(historyVersions()).containsExactly("001", "002", "003", "004", "005", "006", "007", "008",
-                "009", "010", "011");
-        assertThat(flyway.info().applied()).hasSize(11);
+                "009", "010", "011", "012");
+        assertThat(flyway.info().applied()).hasSize(12);
     }
 
     @Test
@@ -63,7 +63,8 @@ class FlywayMigrationTest {
                 .load()
                 .migrate();
 
-        assertThat(tableNames()).contains("audit_log", "idempotency_key", "scheduled_job_run");
+        assertThat(tableNames()).contains("audit_log", "idempotency_key", "scheduled_job_run",
+                "metric_daily");
 
         try (Connection connection = connection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate("insert into audit_log (action) values ('test')");

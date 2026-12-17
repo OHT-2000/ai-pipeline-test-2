@@ -1,6 +1,8 @@
 package com.marketplace.trading.application;
 
 import com.marketplace.platform.domain.ClockPort;
+import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import com.marketplace.trading.domain.AuctionRepository;
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -22,13 +24,15 @@ public class CloseDueAuctions {
     private final AuctionBatchCloser closer;
     private final ClockPort clock;
     private final int batchSize;
+    private final MetricRecorder metrics;
 
     public CloseDueAuctions(AuctionRepository repository, AuctionBatchCloser closer, ClockPort clock,
-            @Value("${marketplace.bidding.close-batch-size:50}") int batchSize) {
+            @Value("${marketplace.bidding.close-batch-size:50}") int batchSize, MetricRecorder metrics) {
         this.repository = repository;
         this.closer = closer;
         this.clock = clock;
         this.batchSize = Math.max(1, batchSize);
+        this.metrics = metrics;
     }
 
     /**
@@ -54,6 +58,7 @@ public class CloseDueAuctions {
         } catch (RuntimeException ex) {
             log.error("Auction close job failed after {} closed auctions", claimed, ex);
             repository.finishJobRun(runId, claimed, failed + 1, "FAILED", clock.now());
+            metrics.increment(MetricName.SCHEDULED_JOB_FAILURES_TOTAL);
             return new JobResult(claimed, failed + 1);
         }
     }

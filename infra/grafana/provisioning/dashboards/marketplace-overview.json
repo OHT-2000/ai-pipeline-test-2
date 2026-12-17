@@ -1,0 +1,61 @@
+{
+  "title": "Marketplace overview - business",
+  "uid": "marketplace-business-overview",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {"from": "now-7d", "to": "now"},
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Banner impressions and clicks",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {"refId": "A", "expr": "sum(rate(marketplace_banner_impressions_total[5m]))", "legendFormat": "impressions"},
+        {"refId": "B", "expr": "sum(rate(marketplace_banner_clicks_total[5m]))", "legendFormat": "clicks"}
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Comment count",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(marketplace_comments_total[$__range]))", "legendFormat": "comments"}
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Rating count and average",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(marketplace_ratings_total[$__range]))", "legendFormat": "ratings"},
+        {"refId": "B", "expr": "sum(increase(marketplace_rating_score_total[$__range])) / clamp_min(sum(increase(marketplace_ratings_total[$__range])), 1)", "legendFormat": "average stars"}
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Scheduled job failures",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(marketplace_scheduled_job_failures_total[$__range]))", "legendFormat": "failures"}
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Registrations, listings and paid orders",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(marketplace_registrations_total[$__range]))", "legendFormat": "registrations"},
+        {"refId": "B", "expr": "sum(increase(marketplace_listings_published_total[$__range]))", "legendFormat": "listings published"},
+        {"refId": "C", "expr": "sum(increase(marketplace_orders_paid_total[$__range]))", "legendFormat": "paid orders"}
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Accepted bids",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(marketplace_bids_accepted_total[$__range]))", "legendFormat": "accepted bids"}
+      ]
+    }
+  ]
+}

@@ -8,3 +8,10 @@ providers:
     disableDeletion: true
     options:
       path: /var/lib/grafana/dashboards
+  - name: marketplace-business
+    orgId: 1
+    folder: Marketplace
+    type: file
+    disableDeletion: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
