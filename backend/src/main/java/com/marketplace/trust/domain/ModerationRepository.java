@@ -52,6 +52,10 @@ public interface ModerationRepository {
 
     List<UUID> activeListings(UUID sellerId);
 
+    Optional<CommentTarget> findComment(UUID commentId);
+
+    boolean softDeleteComment(UUID commentId, UUID deletedBy, Instant now);
+
     void insertAction(ModerationAction action);
 
     List<ModerationAction> findActions(ModerationTargetType targetType, UUID targetId, int size, int offset);

@@ -3,6 +3,7 @@ package com.marketplace.catalog.application;
 import com.marketplace.catalog.domain.CatalogListing;
 import com.marketplace.catalog.domain.CatalogQuery;
 import com.marketplace.catalog.domain.CatalogRepository;
+import com.marketplace.catalog.domain.CommentRepository;
 import com.marketplace.identity.application.CurrentUser;
 import com.marketplace.platform.domain.ClockPort;
 import com.marketplace.platform.domain.DomainError;
@@ -29,16 +30,19 @@ public class CatalogService {
 
     private static final int DEFAULT_SIZE = 20;
     private static final int MAX_SIZE = 100;
+    private static final int DETAIL_COMMENT_PREVIEW = 3;
     private static final int MAX_KEYWORD_LENGTH = 200;
     private static final Set<String> SORTS = Set.of("newest", "ending_soon", "price_asc", "price_desc");
     private static final Set<String> SALE_MODES = Set.of("FIXED_PRICE", "AUCTION");
     private static final Set<String> PUBLIC_STATUSES = Set.of("ACTIVE", "SOLD", "EXPIRED");
 
     private final CatalogRepository repository;
+    private final CommentRepository commentRepository;
     private final ClockPort clock;
 
-    public CatalogService(CatalogRepository repository, ClockPort clock) {
+    public CatalogService(CatalogRepository repository, CommentRepository commentRepository, ClockPort clock) {
         this.repository = repository;
+        this.commentRepository = commentRepository;
         this.clock = clock;
     }
 
@@ -99,6 +103,7 @@ public class CatalogService {
                         "/api/v1/media/" + image.mediaId() + "/content", image.primary(), image.width(),
                         image.height()))
                 .toList();
+        boolean publicListing = PUBLIC_STATUSES.contains(row.status());
         boolean active = "ACTIVE".equals(row.status());
         boolean otherUser = actor != null && !owner;
         boolean auctionOpen = "OPEN".equals(row.auctionStatus())
@@ -107,10 +112,16 @@ public class CatalogService {
         boolean canBuyNow = active && otherUser && ("FIXED_PRICE".equals(row.saleMode())
                 ? row.price() != null
                 : row.buyNowPrice() != null && auctionOpen);
+        List<CommentViews.CommentView> comments = publicListing
+                ? commentRepository.findVisible(id, DETAIL_COMMENT_PREVIEW, 0).stream()
+                        .map(comment -> CommentAssembler.view(comment, actor, now)).toList()
+                : List.of();
+        int commentCount = publicListing ? row.commentCount() : 0;
         return Result.ok(new CatalogViews.DetailView(row.id(), row.title(), row.description(), row.condition(),
                 row.status(), row.saleMode(), row.price(), currentBid(row), row.bidCount(), row.endsAt(),
-                remaining(row.endsAt(), now), row.publishedAt(), rating(row), 0, reserveMet(row),
-                seller(row), category(row), images, auction(row), List.of(), canBid, canBuyNow));
+                remaining(row.endsAt(), now), row.publishedAt(), rating(row), commentCount,
+                reserveMet(row), seller(row), category(row), images, auction(row), comments, canBid,
+                canBuyNow));
     }
 
     private Parsed parse(String keyword, String category, String saleMode, String minPrice, String maxPrice,
@@ -184,7 +195,8 @@ public class CatalogService {
     private CatalogViews.CardView card(CatalogListing row, Instant now) {
         return new CatalogViews.CardView(row.id(), row.title(), primaryImage(row), row.saleMode(),
                 row.price(), currentBid(row), row.bidCount(), row.endsAt(), remaining(row.endsAt(), now),
-                row.publishedAt(), rating(row), 0, reserveMet(row), seller(row), category(row));
+                row.publishedAt(), rating(row), row.commentCount(), reserveMet(row), seller(row),
+                category(row));
     }
 
     private static Money currentBid(CatalogListing row) {

@@ -7,6 +7,7 @@ import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.Result;
 import com.marketplace.platform.infrastructure.web.CorrelationIdFilter;
 import com.marketplace.platform.infrastructure.web.ProblemDetailsFactory;
+import com.marketplace.trust.application.DeleteComment;
 import com.marketplace.trust.application.HideListing;
 import com.marketplace.trust.application.ListModerationActions;
 import com.marketplace.trust.application.ListReports;
@@ -41,12 +42,13 @@ public class ModerationController {
     private final SuspendUser suspendUser;
     private final UnsuspendUser unsuspendUser;
     private final ListModerationActions listModerationActions;
+    private final DeleteComment deleteComment;
     private final ProblemDetailsFactory problems;
 
     public ModerationController(ListReports listReports, ResolveReport resolveReport,
             HideListing hideListing, RestoreListing restoreListing, SuspendUser suspendUser,
             UnsuspendUser unsuspendUser, ListModerationActions listModerationActions,
-            ProblemDetailsFactory problems) {
+            DeleteComment deleteComment, ProblemDetailsFactory problems) {
         this.listReports = listReports;
         this.resolveReport = resolveReport;
         this.hideListing = hideListing;
@@ -54,6 +56,7 @@ public class ModerationController {
         this.suspendUser = suspendUser;
         this.unsuspendUser = unsuspendUser;
         this.listModerationActions = listModerationActions;
+        this.deleteComment = deleteComment;
         this.problems = problems;
     }
 
@@ -127,6 +130,18 @@ public class ModerationController {
         }
         Result<?> result = unsuspendUser.execute(actor, id, body == null ? null : body.notes(),
                 CorrelationIdFilter.current(request));
+        return ResultHttpMapper.toResponse(result, request, problems);
+    }
+
+    @PostMapping("/comments/{id}/delete")
+    public ResponseEntity<?> deleteComment(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id,
+            @RequestBody(required = false) ModerationRequests.DeleteCommentRequest body,
+            HttpServletRequest request) {
+        if (actor == null) {
+            return unauthenticated(request);
+        }
+        Result<?> result = deleteComment.execute(actor, id, body == null ? null : body.reasonCode(),
+                body == null ? null : body.notes(), CorrelationIdFilter.current(request));
         return ResultHttpMapper.toResponse(result, request, problems);
     }
 

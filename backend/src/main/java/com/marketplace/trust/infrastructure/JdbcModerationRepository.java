@@ -1,5 +1,6 @@
 package com.marketplace.trust.infrastructure;
 
+import com.marketplace.trust.domain.CommentTarget;
 import com.marketplace.trust.domain.ListingTarget;
 import com.marketplace.trust.domain.ModerationAction;
 import com.marketplace.trust.domain.ModerationActionType;
@@ -226,6 +227,23 @@ public class JdbcModerationRepository implements ModerationRepository {
     public List<UUID> activeListings(UUID sellerId) {
         return jdbc.queryForList("SELECT id FROM listing WHERE seller_id = ? AND status = 'ACTIVE'",
                 UUID.class, sellerId);
+    }
+
+    @Override
+    public Optional<CommentTarget> findComment(UUID commentId) {
+        return jdbc.query("""
+                SELECT id, listing_id, author_id, deleted_at FROM listing_comment WHERE id = ?
+                """, (rs, row) -> new CommentTarget(rs.getObject("id", UUID.class),
+                rs.getObject("listing_id", UUID.class), rs.getObject("author_id", UUID.class),
+                instant(rs, "deleted_at")), commentId).stream().findFirst();
+    }
+
+    @Override
+    public boolean softDeleteComment(UUID commentId, UUID deletedBy, Instant now) {
+        return jdbc.update("""
+                UPDATE listing_comment SET deleted_at = ?, deleted_by = ?
+                WHERE id = ? AND deleted_at IS NULL
+                """, timestamp(now), deletedBy, commentId) == 1;
     }
 
     @Override

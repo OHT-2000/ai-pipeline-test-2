@@ -91,6 +91,13 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 }
 
 async function routeCatalog(page: Page, pageData: unknown = { content: [card, auctionCard], page: 0, size: 20, totalElements: 2, totalPages: 1 }): Promise<void> {
+  await page.route('**/api/v1/catalog/listings/*/comments**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+    }),
+  );
   await page.route(/\/api\/v1\/catalog\/listings(\/[^/?]+)?(\?.*)?$/, (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/api/v1/catalog/listings') {

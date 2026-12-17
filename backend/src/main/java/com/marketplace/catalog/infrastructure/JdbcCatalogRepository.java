@@ -35,7 +35,9 @@ public class JdbcCatalogRepository implements CatalogRepository {
             (SELECT i.media_id FROM listing_image i WHERE i.listing_id = l.id
              ORDER BY i.is_primary DESC, i.position, i.id LIMIT 1) AS primary_media_id,
             (SELECT avg(r.stars) FROM order_rating r WHERE r.listing_id = l.id) AS rating_average,
-            (SELECT count(*) FROM order_rating r WHERE r.listing_id = l.id) AS rating_count
+            (SELECT count(*) FROM order_rating r WHERE r.listing_id = l.id) AS rating_count,
+            (SELECT count(*) FROM listing_comment cm
+             WHERE cm.listing_id = l.id AND cm.deleted_at IS NULL) AS comment_count
             """;
 
     private static final String FROM = """
@@ -175,7 +177,7 @@ public class JdbcCatalogRepository implements CatalogRepository {
                 rs.getString("seller_status"), rs.getBoolean("contact_sharing_enabled"),
                 rs.getObject("category_id", UUID.class), rs.getString("category_slug"),
                 rs.getString("category_name"), ratingAverage(rs),
-                rs.getInt("rating_count"));
+                rs.getInt("rating_count"), rs.getInt("comment_count"));
     }
 
     private static Double ratingAverage(ResultSet rs) throws SQLException {

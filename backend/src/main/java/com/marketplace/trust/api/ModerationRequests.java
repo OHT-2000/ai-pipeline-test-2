@@ -27,4 +27,7 @@ public final class ModerationRequests {
 
     public record UnsuspendUserRequest(String notes) {
     }
+
+    public record DeleteCommentRequest(String reasonCode, String notes) {
+    }
 }
