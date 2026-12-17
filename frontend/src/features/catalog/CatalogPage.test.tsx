@@ -69,6 +69,7 @@ describe('catalog page (AC-060, AC-061, AC-062, AC-063, AC-068)', () => {
     expect(await screen.findByText('Vintage camera')).toBeInTheDocument();
     expect(screen.getByText(/25,00/)).toBeInTheDocument();
     expect(screen.getByText('Jane D. · Berlin')).toBeInTheDocument();
+    expect(screen.getByText('0 comments')).toBeInTheDocument();
 
     const browser = userEvent.setup();
     await browser.selectOptions(screen.getByLabelText('Sort by'), 'price_asc');

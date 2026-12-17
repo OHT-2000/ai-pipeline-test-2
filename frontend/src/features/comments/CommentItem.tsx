@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
@@ -35,6 +35,14 @@ export function CommentItem({ comment, onEdit, onDelete, onModerateDelete }: Com
   const [draft, setDraft] = useState(comment.body);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const articleRef = useRef<HTMLElement>(null);
+  const editRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (editing) {
+      editRef.current?.focus();
+    }
+  }, [editing]);
 
   const absolute = formatAbsoluteTime(comment.createdAt);
   const editedAbsolute = comment.editedAt ? formatAbsoluteTime(comment.editedAt) : null;
@@ -48,6 +56,7 @@ export function CommentItem({ comment, onEdit, onDelete, onModerateDelete }: Com
   function cancelEditing() {
     setEditing(false);
     setError(null);
+    articleRef.current?.focus();
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -67,6 +76,7 @@ export function CommentItem({ comment, onEdit, onDelete, onModerateDelete }: Com
     try {
       await onEdit(comment.id, body, comment.version);
       setEditing(false);
+      articleRef.current?.focus();
     } catch (reason: unknown) {
       setError(reason);
     } finally {
@@ -92,9 +102,10 @@ export function CommentItem({ comment, onEdit, onDelete, onModerateDelete }: Com
   return (
     <article
       id={`comment-${comment.id}`}
+      ref={articleRef}
       tabIndex={-1}
       aria-labelledby={`comment-author-${comment.id}`}
-      className="focus-ring rounded-md border border-border bg-surface p-4"
+      className="focus-ring scroll-mt-20 rounded-md border border-border bg-surface p-4"
     >
       <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <h3 id={`comment-author-${comment.id}`} className="text-base font-semibold">
@@ -120,6 +131,7 @@ export function CommentItem({ comment, onEdit, onDelete, onModerateDelete }: Com
           <FormField id={`comment-edit-${comment.id}`} label="Edit comment" required>
             <textarea
               id={`comment-edit-${comment.id}`}
+              ref={editRef}
               className="focus-ring min-h-20 w-full rounded-sm border border-border-control bg-surface px-3 py-2 text-base"
               rows={3}
               maxLength={MAX_LENGTH}

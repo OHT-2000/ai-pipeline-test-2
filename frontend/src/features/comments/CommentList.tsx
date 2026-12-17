@@ -141,7 +141,7 @@ export function CommentList({ listingId }: { listingId: string }) {
 
   return (
     <section aria-labelledby="comments-heading" className="max-w-3xl space-y-4">
-      <h2 id="comments-heading" ref={headingRef} tabIndex={-1} className="focus-ring text-2xl">
+      <h2 id="comments-heading" ref={headingRef} tabIndex={-1} className="focus-ring scroll-mt-20 text-2xl">
         Comments{data ? ` (${total})` : ''}
       </h2>
       <p className="sr-only" aria-live="polite" role="status">
