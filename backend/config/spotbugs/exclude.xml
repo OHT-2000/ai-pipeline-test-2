@@ -28,7 +28,13 @@
       <Class name="com.marketplace.selling.application.MediaCollector"/>
       <Class name="com.marketplace.selling.application.MediaService"/>
       <Class name="com.marketplace.selling.infrastructure.JdbcSellingRepository"/>
+      <Class name="com.marketplace.catalog.application.CatalogService"/>
+      <Class name="com.marketplace.catalog.application.DeleteOwnComment"/>
+      <Class name="com.marketplace.catalog.application.EditOwnComment"/>
+      <Class name="com.marketplace.catalog.application.ListComments"/>
+      <Class name="com.marketplace.catalog.application.PostComment"/>
       <Class name="com.marketplace.catalog.infrastructure.JdbcCatalogRepository"/>
+      <Class name="com.marketplace.catalog.infrastructure.JdbcCommentRepository"/>
       <Class name="com.marketplace.trading.application.TradingService"/>
       <Class name="com.marketplace.trading.infrastructure.JdbcOrderRepository"/>
       <Class name="com.marketplace.communication.application.CloseInquiry"/>
@@ -53,6 +59,7 @@
       <Class name="com.marketplace.trading.infrastructure.JdbcAuctionRepository"/>
       <Class name="com.marketplace.trust.api.ModerationController"/>
       <Class name="com.marketplace.trust.api.ReportController"/>
+      <Class name="com.marketplace.trust.application.DeleteComment"/>
       <Class name="com.marketplace.trust.application.GetReport"/>
       <Class name="com.marketplace.trust.application.HideListing"/>
       <Class name="com.marketplace.trust.application.ListModerationActions"/>

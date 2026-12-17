@@ -1,3 +1,4 @@
+import type { CommentView } from '../comments/commentTypes';
 import type { Category, Money } from '../listings/listingTypes';
 
 export interface SellerContact {
@@ -60,7 +61,7 @@ export interface CatalogDetail extends CatalogCard {
   status: 'ACTIVE' | 'SOLD' | 'EXPIRED' | 'DRAFT' | 'SUSPENDED' | 'ARCHIVED';
   images: CatalogImage[];
   auction: CatalogAuction | null;
-  comments: unknown[];
+  comments: CommentView[];
   canBid: boolean;
   canBuyNow: boolean;
 }

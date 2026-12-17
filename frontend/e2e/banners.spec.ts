@@ -189,6 +189,11 @@ async function routePublic(page: Page, options: { empty?: boolean; capped?: bool
     if (url.pathname === '/api/v1/catalog/listings/listing-1') {
       return route.fulfill(json(detail));
     }
+    if (url.pathname.endsWith('/comments')) {
+      return route.fulfill(
+        json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+      );
+    }
     return route.fulfill(
       json({ content: [card], page: 0, size: 20, totalElements: 1, totalPages: 1 }),
     );

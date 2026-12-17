@@ -203,7 +203,17 @@ async function stubModeration(page: Page, options: StubOptions = {}) {
   });
 
   await page.route('**/api/v1/catalog/listings/**', async (route) => {
+    const url = new URL(route.request().url());
     if (route.request().method() === 'GET') {
+      if (url.pathname.endsWith('/comments')) {
+        return json(route, 200, {
+          content: [],
+          page: 0,
+          size: 20,
+          totalElements: 0,
+          totalPages: 0,
+        });
+      }
       return json(route, 200, listing);
     }
     return route.continue();

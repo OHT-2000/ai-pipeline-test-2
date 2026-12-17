@@ -6,6 +6,10 @@ import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ErrorSummary } from '../../components/feedback/ErrorSummary';
 import { isApiError } from '../../lib/errors';
+import { CommentItem } from '../comments/CommentItem';
+import { CommentModerationDialog } from '../comments/CommentModerationDialog';
+import { commentsApi } from '../comments/commentsApi';
+import type { CommentReasonCode, CommentView } from '../comments/commentTypes';
 import { ModerationActionDialog, type ModerationActionInput, type ModerationActionKind } from './ModerationActionDialog';
 import { ModerationBadge } from './ModerationBadge';
 import { moderationApi } from './moderationApi';
@@ -37,7 +41,14 @@ export function ReportReviewPage() {
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [listingStatus, setListingStatus] = useState<string | null>(null);
   const [sellerStatus, setSellerStatus] = useState<string | null>(null);
+  const [comments, setComments] = useState<CommentView[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState<unknown>(null);
+  const [commentTarget, setCommentTarget] = useState<CommentView | null>(null);
+  const [commentBusy, setCommentBusy] = useState(false);
+  const [commentError, setCommentError] = useState<unknown>(null);
   const successRef = useRef<HTMLDivElement>(null);
+  const listingId = report?.listingId;
 
   useEffect(() => {
     if (!id) {
@@ -77,6 +88,65 @@ export function ReportReviewPage() {
       successRef.current?.focus();
     }
   }, [success]);
+
+  useEffect(() => {
+    if (!listingId) {
+      return;
+    }
+    let cancelled = false;
+    setCommentsLoading(true);
+    setCommentsError(null);
+    commentsApi
+      .list(listingId, 0, 100)
+      .then((page) => {
+        if (!cancelled) {
+          setComments(page.content);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) {
+          setCommentsError(reason);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCommentsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [listingId]);
+
+  async function deleteComment(input: { reasonCode: CommentReasonCode; notes?: string }) {
+    if (!commentTarget) {
+      return;
+    }
+    setCommentBusy(true);
+    setCommentError(null);
+    try {
+      await commentsApi.moderateDelete(commentTarget.id, input);
+      setComments((current) => current.filter((comment) => comment.id !== commentTarget.id));
+      setCommentTarget(null);
+      setSuccess('Comment deleted and recorded in moderation history.');
+    } catch (reason: unknown) {
+      if (isApiError(reason) && reason.code === 'MARKETPLACE_SELF_MODERATION') {
+        try {
+          await commentsApi.remove(commentTarget.id);
+          setComments((current) => current.filter((comment) => comment.id !== commentTarget.id));
+          setCommentTarget(null);
+          setSuccess('Comment deleted.');
+          return;
+        } catch (fallbackReason: unknown) {
+          setCommentError(fallbackReason);
+          return;
+        }
+      }
+      setCommentError(reason);
+    } finally {
+      setCommentBusy(false);
+    }
+  }
 
   function closeDialog() {
     setKind(null);
@@ -318,6 +388,34 @@ export function ReportReviewPage() {
               </p>
             ) : null}
           </section>
+
+          <section aria-labelledby="report-comments-heading" className="space-y-3">
+            <h2 id="report-comments-heading" className="text-xl">
+              Comments
+            </h2>
+            {commentsLoading ? (
+              <p role="status" className="text-sm text-text-muted">
+                Loading comments…
+              </p>
+            ) : null}
+            {commentsError ? (
+              <Alert variant="danger" title="Could not load comments">
+                {isApiError(commentsError) ? commentsError.message : 'Try again in a moment.'}
+              </Alert>
+            ) : null}
+            {!commentsLoading && !commentsError && comments.length === 0 ? (
+              <p className="text-sm text-text-muted">No comments on this listing.</p>
+            ) : null}
+            {comments.length > 0 ? (
+              <ul className="list-none space-y-3 p-0">
+                {comments.map((comment) => (
+                  <li key={comment.id}>
+                    <CommentItem comment={comment} onModerateDelete={setCommentTarget} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
         </>
       ) : null}
 
@@ -332,6 +430,17 @@ export function ReportReviewPage() {
         error={actionError}
         onCancel={closeDialog}
         onConfirm={(input) => void run(input)}
+      />
+
+      <CommentModerationDialog
+        comment={commentTarget}
+        busy={commentBusy}
+        error={commentError}
+        onCancel={() => {
+          setCommentTarget(null);
+          setCommentError(null);
+        }}
+        onConfirm={(input) => void deleteComment(input)}
       />
     </section>
   );

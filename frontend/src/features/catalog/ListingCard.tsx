@@ -83,6 +83,9 @@ export function ListingCard({ card }: { card: CatalogCard }) {
             {card.saleMode === 'AUCTION' && card.endsAt ? (
               <p className="text-xs text-text-muted">Ends {formatDate(card.endsAt)}</p>
             ) : null}
+            <p className="text-xs text-text-muted">
+              {card.commentCount} {card.commentCount === 1 ? 'comment' : 'comments'}
+            </p>
           </div>
           {card.rating ? (
             <p

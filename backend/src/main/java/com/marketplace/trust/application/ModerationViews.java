@@ -50,4 +50,7 @@ public final class ModerationViews {
 
     public record UserStatusView(UUID userId, String status) {
     }
+
+    public record CommentDeletedView(UUID commentId, Instant deletedAt) {
+    }
 }

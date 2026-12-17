@@ -12,6 +12,7 @@ import { formatMoneyMinor, isApiError } from '../../lib/errors';
 import { catalogApi } from '../catalog/catalogApi';
 import type { CatalogDetail } from '../catalog/catalogTypes';
 import { ImageGallery } from '../catalog/ImageGallery';
+import { CommentList } from '../comments/CommentList';
 import { inquiriesApi } from '../inquiries/inquiryApi';
 import { BidHistory } from '../bidding/BidHistory';
 import { BidPanel } from '../bidding/BidPanel';
@@ -329,6 +330,8 @@ export function ListingDetailPage() {
         </h2>
         <p className="whitespace-pre-wrap text-text">{detail.description}</p>
       </section>
+
+      <CommentList listingId={detail.id} />
 
       {detail.saleMode === 'AUCTION' ? (
         <BidHistory listingId={detail.id} refreshKey={historyVersion} />

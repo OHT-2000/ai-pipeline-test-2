@@ -41,7 +41,8 @@ public final class CatalogViews {
             String saleMode, Money price, Money currentHighBid, int bidCount, Instant endsAt,
             Long timeRemainingSeconds, Instant postedAt, RatingView rating, int commentCount,
             boolean reserveMet, SellerView seller, CategoryView category, List<ImageView> images,
-            AuctionView auction, List<Object> comments, boolean canBid, boolean canBuyNow) {
+            AuctionView auction, List<CommentViews.CommentView> comments, boolean canBid,
+            boolean canBuyNow) {
 
         public DetailView {
             images = List.copyOf(images);

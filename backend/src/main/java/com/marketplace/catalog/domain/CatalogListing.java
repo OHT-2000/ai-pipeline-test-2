@@ -13,5 +13,6 @@ public record CatalogListing(UUID id, String title, String description, String c
         Money finalPrice,
         Instant publishedAt, UUID primaryMediaId, UUID sellerId, String sellerDisplayName, String sellerCity,
         String sellerEmail, String sellerPhone, String sellerStatus, boolean contactSharingEnabled,
-        UUID categoryId, String categorySlug, String categoryName, Double ratingAverage, int ratingCount) {
+        UUID categoryId, String categorySlug, String categoryName, Double ratingAverage, int ratingCount,
+        int commentCount) {
 }
