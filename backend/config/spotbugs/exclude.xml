@@ -64,6 +64,10 @@
       <Class name="com.marketplace.trust.application.UnsuspendUser"/>
       <Class name="com.marketplace.trust.infrastructure.JdbcAuditTrail"/>
       <Class name="com.marketplace.trust.infrastructure.JdbcModerationRepository"/>
+      <Class name="com.marketplace.marketing.api.AdminBannerController"/>
+      <Class name="com.marketplace.marketing.api.BannerController"/>
+      <Class name="com.marketplace.marketing.application.BannerService"/>
+      <Class name="com.marketplace.marketing.infrastructure.JdbcBannerRepository"/>
     </Or>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>

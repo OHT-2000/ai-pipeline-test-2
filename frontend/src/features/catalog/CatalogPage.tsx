@@ -159,7 +159,7 @@ export function CatalogPage() {
         </p>
       </header>
 
-      <BannerSlot label="Catalog" />
+      <BannerSlot slot="CATALOG_SIDE" className="max-w-sm" />
 
       <div className="flex items-center justify-between gap-3 tablet:hidden">
         <p className="text-sm text-text-muted">

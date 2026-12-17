@@ -24,6 +24,9 @@ import { ReportListingPage } from '../features/reports/ReportListingPage';
 import { AdminOverviewPage } from '../features/admin-overview/AdminOverviewPage';
 import { UserListPage } from '../features/admin-users/UserListPage';
 import { CategoryListPage } from '../features/admin-categories/CategoryListPage';
+import { BannerListPage } from '../features/banners/BannerListPage';
+import { BannerEditorPage } from '../features/banners/BannerEditorPage';
+import { BannerStatsPage } from '../features/banners/BannerStatsPage';
 import { PrivacyPage } from '../features/privacy/PrivacyPage';
 import { AccessibilityPage, HelpPage, TermsPage } from '../features/static/StaticPages';
 import { RequireAuth, RequireRole } from './guards';
@@ -179,7 +182,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/banners',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Banners', 'Banner administration arrives with the marketing feature.')}
+                  <BannerListPage />
                 </RequireRole>
               ),
             },
@@ -187,7 +190,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/banners/new',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('New banner', 'Banner editing arrives with the marketing feature.')}
+                  <BannerEditorPage />
                 </RequireRole>
               ),
             },
@@ -195,7 +198,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/banners/:id/edit',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Edit banner', 'Banner editing arrives with the marketing feature.')}
+                  <BannerEditorPage />
                 </RequireRole>
               ),
             },
@@ -203,7 +206,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/banners/:id/stats',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Banner statistics', 'Banner statistics arrive with the marketing feature.')}
+                  <BannerStatsPage />
                 </RequireRole>
               ),
             },
