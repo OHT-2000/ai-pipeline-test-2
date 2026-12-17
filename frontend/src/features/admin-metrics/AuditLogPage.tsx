@@ -26,6 +26,8 @@ interface FieldErrors {
 
 const EMPTY_FILTERS: FilterValues = { targetType: '', targetId: '', actorId: '' };
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function targetLabel(entry: AuditEntry): string {
   const value = [entry.targetType, entry.targetId].filter(Boolean).join(' · ');
   return value || '—';
@@ -145,10 +147,10 @@ export function AuditLogPage() {
 
   function applyFilters() {
     const next: FieldErrors = {};
-    if (targetId.trim() && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId.trim())) {
+    if (targetId.trim() && !UUID_PATTERN.test(targetId.trim())) {
       next.targetId = 'Use a valid id.';
     }
-    if (actorId.trim() && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(actorId.trim())) {
+    if (actorId.trim() && !UUID_PATTERN.test(actorId.trim())) {
       next.actorId = 'Use a valid id.';
     }
     setFieldErrors(next);
@@ -203,6 +205,7 @@ export function AuditLogPage() {
             <option value="USER">User</option>
             <option value="COMMENT">Comment</option>
             <option value="REPORT">Report</option>
+            <option value="CATEGORY">Category</option>
           </select>
         </FormField>
         <FormField id="audit-target-id" label="Target id" help="Optional UUID" error={fieldErrors.targetId}>

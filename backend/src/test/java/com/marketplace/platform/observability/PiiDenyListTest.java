@@ -40,4 +40,28 @@ class PiiDenyListTest {
                 .hasMessageNotContaining("jane@example.com")
                 .hasMessageNotContaining("super-secret");
     }
+
+    @Test
+    @DisplayName("IPv4 and IPv6 addresses fail without leaking the value")
+    void ipAddressesFailWithoutEchoingThem() {
+        List<String> lines = List.of(
+                "client 192.168.10.24",
+                "peer 2001:db8::1");
+
+        assertThat(PiiDenyList.violations(lines)).contains("ipv4-address", "ipv6-address");
+        assertThatThrownBy(() -> PiiDenyList.assertClean(lines))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ipv4-address")
+                .hasMessageContaining("ipv6-address")
+                .hasMessageNotContaining("192.168.10.24")
+                .hasMessageNotContaining("2001:db8::1");
+    }
+
+    @Test
+    @DisplayName("times and dotted versions are not mistaken for IP addresses")
+    void nonAddressColonAndDotValuesPass() {
+        assertThat(PiiDenyList.violations(List.of(
+                "started at 12:34:56",
+                "version 4.2.0"))).isEmpty();
+    }
 }

@@ -21,6 +21,13 @@ public final class PiiDenyList {
             new Rule("credential-assignment", Pattern.compile(
                     "(?i)\\b(password|passwd|secret|access[_-]?token|refresh[_-]?token)\\b\\s*[=:]\\s*\\S+")),
             new Rule("phone-number", Pattern.compile("\\+\\d{1,3}[ -]?\\d{6,}")),
+            new Rule("ipv4-address", Pattern.compile(
+                    "\\b(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}"
+                            + "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\b")),
+            new Rule("ipv6-address", Pattern.compile(
+                    "(?i)(?<![0-9a-f:])(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?::"
+                            + "(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?(?![0-9a-f:])"
+                            + "|\\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\\b")),
             new Rule("message-body", Pattern.compile(
                     "(?i)\"(body|description|email|password|token)\"\\s*:")));
 

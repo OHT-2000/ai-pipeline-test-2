@@ -127,6 +127,32 @@ describe('admin audit log (AC-135, AC-136, AC-137)', () => {
     expect(screen.getByLabelText('Target id')).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('offers CATEGORY and accepts any UUID the backend accepts', async () => {
+    let requested = '';
+    server.use(
+      http.get('/api/v1/admin/audit', ({ request }) => {
+        requested = request.url;
+        return HttpResponse.json(auditPage(ENTRIES));
+      }),
+    );
+    const user = userEvent.setup();
+    const allZero = '00000000-0000-0000-0000-000000000000';
+    const futureUuid = '01890b2c-1a2b-7c3d-8e4f-123456789abc';
+
+    renderApp(['/admin/audit'], { session: ADMIN });
+    await screen.findByRole('table', { name: 'Audit entries' });
+    expect(screen.getByRole('option', { name: 'Category' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Target type'), 'CATEGORY');
+    await user.type(screen.getByLabelText('Target id'), allZero);
+    await user.type(screen.getByLabelText('Actor id'), futureUuid);
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => expect(requested).toContain('targetType=CATEGORY'));
+    expect(requested).toContain(`targetId=${allZero}`);
+    expect(requested).toContain(`actorId=${futureUuid}`);
+    expect(screen.queryByText('Use a valid id.')).not.toBeInTheDocument();
+  });
+
   it('maps a server 400 to the field that failed', async () => {
     server.use(
       http.get('/api/v1/admin/audit', () =>

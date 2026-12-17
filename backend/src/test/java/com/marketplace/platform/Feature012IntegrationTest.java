@@ -8,6 +8,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.marketplace.platform.infrastructure.web.CorrelationIdFilter;
 import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import com.marketplace.platform.observability.PiiDenyList;
 import com.marketplace.support.AbstractIntegrationTest;
 import com.marketplace.support.HttpTestClient;
@@ -38,6 +39,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -73,6 +76,12 @@ class Feature012IntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private CloseDueAuctions closeDueAuctions;
+
+    @Autowired
+    private MetricRecorder metricRecorder;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private HttpTestClient http;
     private UUID category;
@@ -244,6 +253,63 @@ class Feature012IntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("AC-132: a valid empty date range returns 200 with empty points")
+    void adminMetricsEmptyRangeReturnsEmptySeries() {
+        Registered admin = admin();
+
+        Response response = get("/api/v1/admin/metrics?from=2020-01-01&to=2020-01-02", admin.token());
+        assertThat(response.status()).as(response.body()).isEqualTo(200);
+        JsonNode series = json(response).get("metrics");
+        assertThat(series.size()).isEqualTo(MetricName.values().length);
+        for (JsonNode item : series) {
+            assertThat(item.get("points").size()).isZero();
+        }
+    }
+
+    @Test
+    @DisplayName("CR-002: a metric insert failure does not roll back the business write")
+    void metricFailureDoesNotRollBackBusinessTransaction() {
+        jdbc.execute("""
+                CREATE OR REPLACE FUNCTION feature012_fail_metric_daily() RETURNS trigger
+                LANGUAGE plpgsql AS $$
+                BEGIN
+                    RAISE EXCEPTION 'metric write blocked';
+                END;
+                $$
+                """);
+        jdbc.execute("""
+                CREATE TRIGGER feature012_fail_metric_daily
+                BEFORE INSERT ON metric_daily
+                FOR EACH ROW EXECUTE FUNCTION feature012_fail_metric_daily()
+                """);
+        try {
+            Registered registered = register("metric-failure-user");
+            Long persisted = jdbc.queryForObject("SELECT count(*) FROM app_user WHERE email = ?",
+                    Long.class, registered.email());
+            assertThat(persisted).isEqualTo(1L);
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS feature012_fail_metric_daily ON metric_daily");
+            jdbc.execute("DROP FUNCTION IF EXISTS feature012_fail_metric_daily()");
+        }
+    }
+
+    @Test
+    @DisplayName("AC-131: a metric increment rolls back with the business transaction")
+    void metricIncrementRollsBackWithBusinessTransaction() {
+        jdbc.execute("TRUNCATE TABLE metric_daily");
+        long before = metricValue(MetricName.COMMENTS_TOTAL);
+
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            metricRecorder.increment(MetricName.COMMENTS_TOTAL);
+            assertThat(metricValue(MetricName.COMMENTS_TOTAL)).isEqualTo(before + 1);
+            throw new IllegalStateException("business rollback");
+        })).isInstanceOf(IllegalStateException.class);
+
+        assertThat(metricValue(MetricName.COMMENTS_TOTAL)).isEqualTo(before);
+    }
+
+    @Test
     @DisplayName("AC-133: request logs carry correlation id, route template, status and duration without PII")
     void requestLogIsStructuredAndPiiFree() {
         Logger logger = (Logger) LoggerFactory.getLogger(CorrelationIdFilter.class);
@@ -282,9 +348,9 @@ class Feature012IntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("AC-134: Prometheus actuator exposes HTTP request metrics")
+    @DisplayName("AC-134, AC-192: Prometheus exposes HTTP metrics without user ids, emails or tokens")
     void actuatorPrometheusExposesHttpMetrics() {
-        register("prometheus-user");
+        Registered user = register("prometheus-user");
         Response categories = http.get("/api/v1/categories");
         assertThat(categories.status()).isEqualTo(200);
 
@@ -292,6 +358,11 @@ class Feature012IntegrationTest extends AbstractIntegrationTest {
         assertThat(prometheus.status()).as(prometheus.body()).isEqualTo(200);
         assertThat(prometheus.body()).contains("http_server_requests_seconds");
         assertThat(prometheus.body()).contains("marketplace_registrations_total");
+        assertThat(prometheus.body())
+                .doesNotContain(user.email())
+                .doesNotContain(user.token())
+                .doesNotContain(user.id().toString())
+                .doesNotContain(PHONE);
     }
 
     @Test

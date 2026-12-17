@@ -50,4 +50,20 @@ class MetricNameTest {
         assertThat(MetricName.COMMENTS_TOTAL.stored()).isTrue();
         assertThat(MetricName.COMMENTS_TOTAL.micrometerName()).isEqualTo("marketplace.comments");
     }
+
+    @Test
+    @DisplayName("micrometerName strips only an actual _total suffix")
+    void micrometerNameStripsOnlyTotalSuffix() {
+        for (MetricName metric : MetricName.values()) {
+            String name = metric.metricName();
+            String expected = name.endsWith("_total")
+                    ? "marketplace." + name.substring(0, name.length() - "_total".length())
+                    : "marketplace." + name;
+            assertThat(metric.micrometerName()).as(name).isEqualTo(expected);
+        }
+        assertThat(MetricName.RATING_AVERAGE_MILLI.micrometerName())
+                .isEqualTo("marketplace.rating_average_milli");
+        assertThat(MetricName.SCHEDULED_JOB_FAILURES_TOTAL.micrometerName())
+                .isEqualTo("marketplace.scheduled_job_failures");
+    }
 }

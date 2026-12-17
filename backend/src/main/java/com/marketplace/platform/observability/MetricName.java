@@ -51,7 +51,11 @@ public enum MetricName {
      * @return base counter name without the Prometheus suffix
      */
     public String micrometerName() {
-        return "marketplace." + metricName.substring(0, metricName.length() - "_total".length());
+        String suffix = "_total";
+        String base = metricName.endsWith(suffix)
+                ? metricName.substring(0, metricName.length() - suffix.length())
+                : metricName;
+        return "marketplace." + base;
     }
 
     public static Optional<MetricName> find(String candidate) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { renderApp } from '../../test/render';
@@ -88,6 +88,37 @@ describe('admin metrics dashboard (AC-136, AC-137)', () => {
 
     expect(screen.getByText('The start date must not be after the end date.')).toBeInTheDocument();
     expect(screen.getByLabelText('To')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('applies a new date range and announces the updated range', async () => {
+    const requested: string[] = [];
+    server.use(
+      http.get('/api/v1/admin/metrics', ({ request }) => {
+        requested.push(request.url);
+        const url = new URL(request.url);
+        return HttpResponse.json({
+          from: url.searchParams.get('from') ?? '',
+          to: url.searchParams.get('to') ?? '',
+          metrics: METRICS.metrics,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderApp(['/admin/metrics'], { session: ADMIN });
+    await screen.findByRole('heading', { level: 1, name: 'Metrics' });
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-03-01' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-03-05' } });
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() =>
+      expect(
+        requested.some((url) => url.includes('from=2026-03-01') && url.includes('to=2026-03-05')),
+      ).toBe(true),
+    );
+    expect(
+      await screen.findByText(/Showing metrics from 2026-03-01 to 2026-03-05/),
+    ).toBeInTheDocument();
   });
 
   it('maps a server 400 to the field that failed', async () => {

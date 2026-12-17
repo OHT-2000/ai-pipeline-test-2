@@ -2,6 +2,8 @@ package com.marketplace.platform.observability;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -9,6 +11,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class MicrometerMetricRecorder {
+
+    private static final Logger LOG = LoggerFactory.getLogger(MicrometerMetricRecorder.class);
 
     private final MeterRegistry registry;
 
@@ -20,9 +24,13 @@ public class MicrometerMetricRecorder {
         if (!metric.recordable() || delta <= 0) {
             return;
         }
-        Counter counter = Counter.builder(metric.micrometerName())
-                .description("Marketplace business counter " + metric.metricName())
-                .register(registry);
-        counter.increment(delta);
+        try {
+            Counter counter = Counter.builder(metric.micrometerName())
+                    .description("Marketplace business counter " + metric.metricName())
+                    .register(registry);
+            counter.increment(delta);
+        } catch (RuntimeException ex) {
+            LOG.warn("Micrometer metric recording failed for {}", metric.metricName());
+        }
     }
 }
