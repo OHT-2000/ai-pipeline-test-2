@@ -12,6 +12,7 @@ export interface BannerImageUploaderProps {
   invalid?: boolean;
   describedBy?: string;
   disabled?: boolean;
+  required?: boolean;
 }
 
 const ACCEPTED = 'image/jpeg,image/png,image/webp';
@@ -33,6 +34,7 @@ export function BannerImageUploader({
   invalid = false,
   describedBy,
   disabled = false,
+  required = false,
 }: BannerImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -74,6 +76,7 @@ export function BannerImageUploader({
         accept={ACCEPTED}
         className="sr-only"
         aria-invalid={invalid || undefined}
+        aria-required={required || undefined}
         aria-describedby={describedBy}
         disabled={disabled || busy}
         onChange={(event) => void choose(event.target.files?.[0])}

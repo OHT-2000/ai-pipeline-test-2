@@ -9,16 +9,18 @@ export interface BannerSlotProps {
 }
 
 /**
- * Public marketing banner region (FEAT-011). An empty, loading or failed slot renders nothing so
- * pages keep their own layout. Once a banner renders, one aggregate impression is recorded for it.
+ * Public marketing banner region (FEAT-011). The loading state reserves the slot's aspect ratio;
+ * an empty or failed slot renders nothing. Once a banner renders, one aggregate impression is recorded.
  */
 export function BannerSlot({ slot, className }: BannerSlotProps) {
   const [banners, setBanners] = useState<PublicBanner[]>([]);
+  const [loading, setLoading] = useState(true);
   const recorded = useRef(new Set<string>());
 
   useEffect(() => {
     let cancelled = false;
     setBanners([]);
+    setLoading(true);
     bannersApi
       .list(slot)
       .then((items) => {
@@ -29,6 +31,11 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
       .catch(() => {
         if (!cancelled) {
           setBanners([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
         }
       });
     return () => {
@@ -44,6 +51,20 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
       }
     }
   }, [banners]);
+
+  if (loading) {
+    return (
+      <div
+        data-banner-slot={slot}
+        aria-hidden="true"
+        className={cn(
+          'w-full animate-pulse rounded-md bg-surface-muted',
+          slot === 'HOME_HERO' ? 'aspect-[16/9]' : 'aspect-[3/2]',
+          className,
+        )}
+      />
+    );
+  }
 
   if (banners.length === 0) {
     return null;
@@ -61,7 +82,9 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
           <img
             src={banner.imageUrl}
             alt={banner.altText}
-            loading="lazy"
+            width={slot === 'HOME_HERO' ? 1280 : 1200}
+            height={slot === 'HOME_HERO' ? 720 : 800}
+            loading={slot === 'HOME_HERO' ? 'eager' : 'lazy'}
             className={cn(
               'w-full object-cover',
               slot === 'HOME_HERO' ? 'aspect-[16/9]' : 'aspect-[3/2]',

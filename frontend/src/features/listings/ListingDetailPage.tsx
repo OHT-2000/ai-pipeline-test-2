@@ -321,7 +321,7 @@ export function ListingDetailPage() {
         </div>
       </div>
 
-      <BannerSlot slot="LISTING_DETAIL" />
+      <BannerSlot slot="LISTING_DETAIL" className="max-w-xl" />
 
       <section aria-labelledby="description-heading" className="max-w-prose space-y-2">
         <h2 id="description-heading" className="text-2xl">

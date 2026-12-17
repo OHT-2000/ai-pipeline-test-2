@@ -11,6 +11,7 @@ import { bannersApi } from './bannersApi';
 import type { BannerAdminView, BannerStatistic } from './bannerTypes';
 import { daysAgoIsoDate, todayIsoDate } from './bannerSchema';
 import { formatIsoDate } from './bannerFormat';
+import { slotLabel } from './BannerPreview';
 
 function sum(rows: BannerStatistic[], key: 'impressions' | 'clicks'): number {
   return rows.reduce((total, row) => total + row[key], 0);
@@ -88,7 +89,7 @@ export function BannerStatsPage() {
         <h1>Banner statistics</h1>
         {banner ? (
           <p className="mt-1 text-sm text-text-muted">
-            {banner.title} · {banner.slot.replaceAll('_', ' ').toLowerCase()}
+            {banner.title} · {slotLabel(banner.slot)}
           </p>
         ) : null}
       </div>

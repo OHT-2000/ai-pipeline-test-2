@@ -455,7 +455,7 @@ test.describe('marketing banners (AC-126, AC-127)', () => {
     await expect(page.getByRole('img', { name: 'Spring sale up to 30%' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Create banner' }).click();
-    await expect(page.getByText('Check the highlighted fields')).toBeVisible();
+    await expect(page.getByText('1 error needs your attention')).toBeVisible();
     await expect(page.getByText('Use an absolute https URL of at most 2048 characters.').first()).toBeVisible();
     await expect(page.getByLabel(/Title/)).toHaveValue('Spring sale');
 
@@ -491,6 +491,21 @@ test.describe('marketing banners (AC-126, AC-127)', () => {
     await expectNoSeriousA11y(page);
   });
 
+  test('unsaved changes are confirmed before leaving the editor', async ({ page }) => {
+    await routeAdmin(page);
+    await page.goto('/admin/banners/new');
+    await page.getByLabel(/Title/).fill('Draft banner');
+
+    await page.getByRole('link', { name: 'Back to banners' }).click();
+    await expect(page.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByLabel(/Title/)).toHaveValue('Draft banner');
+
+    await page.getByRole('link', { name: 'Back to banners' }).click();
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page).toHaveURL(/\/admin\/banners$/);
+  });
+
   test('version conflict preserves values and offers reload', async ({ page }) => {
     await routeAdmin(page, { conflict: true });
     await page.goto('/admin/banners/b1/edit');
@@ -500,6 +515,10 @@ test.describe('marketing banners (AC-126, AC-127)', () => {
     await page.getByRole('button', { name: 'Save banner' }).click();
     await expect(page.getByText('This banner changed in another session')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reload banner' })).toBeVisible();
+    await expect(page.getByLabel(/Title/)).toHaveValue('My preserved title');
+
+    await page.getByRole('button', { name: 'Reload banner' }).click();
+    await expect(page.getByText('This banner changed in another session')).toHaveCount(0);
     await expect(page.getByLabel(/Title/)).toHaveValue('My preserved title');
   });
 

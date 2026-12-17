@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBeforeUnload, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { AppLink } from '../../components/ui/AppLink';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { FormField, fieldDescriptionIds } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -37,10 +38,15 @@ export function BannerEditorPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const summaryRef = useRef<HTMLDivElement>(null);
+  const conflictRef = useRef<HTMLDivElement>(null);
+  const saveErrorRef = useRef<HTMLDivElement>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const preserveValuesRef = useRef(false);
+  const savedRef = useRef(false);
 
   const [banner, setBanner] = useState<BannerAdminView | null>(null);
   const [values, setValues] = useState<BannerFormValues>(() => emptyBannerForm());
+  const [initialValues, setInitialValues] = useState<BannerFormValues>(() => emptyBannerForm());
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(editing);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -50,6 +56,9 @@ export function BannerEditorPage() {
   const [forbidden, setForbidden] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [summaryFocusToken, setSummaryFocusToken] = useState(0);
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
@@ -66,7 +75,13 @@ export function BannerEditorPage() {
           return;
         }
         setBanner(loaded);
-        setValues(formFromBanner(loaded));
+        const nextValues = formFromBanner(loaded);
+        if (!preserveValuesRef.current) {
+          setValues(nextValues);
+          setInitialValues(nextValues);
+        }
+        preserveValuesRef.current = false;
+        savedRef.current = false;
         setPreviewUrl(loaded.imageUrl);
       })
       .catch((reason: unknown) => {
@@ -107,12 +122,43 @@ export function BannerEditorPage() {
   }
 
   const summary = errorSummary(errors);
+  const dirty = useMemo(
+    () => JSON.stringify(values) !== JSON.stringify(initialValues),
+    [values, initialValues],
+  );
 
   useEffect(() => {
-    if (summary.length > 0) {
+    if (summaryFocusToken > 0) {
       summaryRef.current?.focus();
     }
-  }, [errors, summary.length]);
+  }, [summaryFocusToken]);
+
+  useEffect(() => {
+    const target = conflict ? conflictRef.current : saveError ? saveErrorRef.current : null;
+    if (target) {
+      target.focus();
+      target.scrollIntoView({ block: 'center' });
+    }
+  }, [conflict, saveError]);
+
+  useEffect(() => {
+    if (retryAfterSeconds <= 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => setRetryAfterSeconds((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [retryAfterSeconds]);
+
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && !savedRef.current && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useBeforeUnload((event) => {
+    if (dirty && !savedRef.current) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
 
   async function submit() {
     if (saving) {
@@ -123,6 +169,7 @@ export function BannerEditorPage() {
     const clientErrors = validateBannerForm(values);
     setErrors(clientErrors);
     if (Object.keys(clientErrors).length > 0) {
+      setSummaryFocusToken((value) => value + 1);
       return;
     }
     setSaving(true);
@@ -131,6 +178,8 @@ export function BannerEditorPage() {
       const saved = editing && banner
         ? await bannersApi.update(banner.id, banner.version, input)
         : await bannersApi.create(input);
+      savedRef.current = true;
+      setRetryAfterSeconds(0);
       showToast({ title: editing ? 'Banner saved' : 'Banner created', description: saved.title });
       navigate('/admin/banners');
     } catch (reason: unknown) {
@@ -151,6 +200,11 @@ export function BannerEditorPage() {
         if (reason.code === 'MARKETPLACE_VALIDATION_FAILED' && reason.violations.length > 0) {
           const mapped = serverViolationsToErrors(reason.violations);
           setErrors(mapped);
+          setSummaryFocusToken((value) => value + 1);
+          return;
+        }
+        if (reason.status === 429) {
+          setRetryAfterSeconds(reason.retryAfterSeconds ?? 0);
         }
       }
       setSaveError(reason);
@@ -159,8 +213,26 @@ export function BannerEditorPage() {
     }
   }
 
-  if (forbidden) {
+  if (forbidden || (isApiError(loadError) && loadError.status === 403)) {
     return <NoAccessPage />;
+  }
+
+  async function reloadLatest() {
+    if (!banner || reloading) {
+      return;
+    }
+    setReloading(true);
+    try {
+      const latest = await bannersApi.get(banner.id);
+      setBanner(latest);
+      setPreviewUrl(latest.imageUrl);
+      setConflict(false);
+      setSaveError(null);
+    } catch (reason: unknown) {
+      setSaveError(reason);
+    } finally {
+      setReloading(false);
+    }
   }
 
   return (
@@ -171,7 +243,7 @@ export function BannerEditorPage() {
         </AppLink>
       </div>
       <div>
-        <h1>{editing ? 'Edit banner' : 'New banner'}</h1>
+        <h1 className="text-2xl">{editing ? 'Edit banner' : 'New banner'}</h1>
         <p className="mt-1 text-sm text-text-muted">
           Banners serve only inside their window. Lower priority values appear first.
         </p>
@@ -236,55 +308,60 @@ export function BannerEditorPage() {
               void submit();
             }}
           >
-            {summary.length > 0 ? (
-              <div ref={summaryRef} tabIndex={-1} className="focus-ring rounded-md">
-                <Alert variant="danger" title="Check the highlighted fields">
-                  <ul className="list-disc space-y-1 pl-5">
-                    {summary.map((item) => (
-                      <li key={item.field}>
-                        <a
-                          href={`#${BANNER_FIELD_IDS[item.field]}`}
-                          className="underline underline-offset-2"
-                        >
-                          {item.message}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+              {summary.length > 0 ? (
+                <div ref={summaryRef} tabIndex={-1} className="focus-ring rounded-md">
+                  <Alert
+                    variant="danger"
+                    title={`${summary.length} ${summary.length === 1 ? 'error needs' : 'errors need'} your attention`}
+                  >
+                    <ul className="list-disc space-y-1 pl-5">
+                      {summary.map((item) => (
+                        <li key={item.field}>
+                          <a
+                            href={`#${BANNER_FIELD_IDS[item.field]}`}
+                            className="text-text underline underline-offset-2"
+                          >
+                            {item.message}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                </div>
+              ) : null}
+
+            {conflict ? (
+              <div ref={conflictRef} tabIndex={-1} className="focus-ring rounded-md">
+                <Alert
+                  variant="warning"
+                  title="This banner changed in another session"
+                  action={
+                    <Button variant="secondary" busy={reloading} onClick={() => void reloadLatest()}>
+                      Reload banner
+                    </Button>
+                  }
+                >
+                  Your entries are preserved. Reload the latest version before saving again.
                 </Alert>
               </div>
             ) : null}
 
-            {conflict ? (
-              <Alert
-                variant="warning"
-                title="This banner changed in another session"
-                action={
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setConflict(false);
-                      setReloadToken((value) => value + 1);
-                    }}
-                  >
-                    Reload banner
-                  </Button>
-                }
-              >
-                Your entries are preserved. Reload to see the latest version, then apply your changes
-                again.
-              </Alert>
-            ) : null}
-
             {saveError && !conflict ? (
-              <Alert variant="danger" title="Banner could not be saved">
-                {isApiError(saveError) ? saveError.message : 'Try again.'}
-                {isApiError(saveError) && saveError.correlationId ? (
-                  <span className="mt-1 block font-mono text-xs">
-                    Correlation id: {saveError.correlationId}
-                  </span>
-                ) : null}
-              </Alert>
+              <div ref={saveErrorRef} tabIndex={-1} className="focus-ring rounded-md">
+                <Alert variant="danger" title="Banner could not be saved">
+                  {isApiError(saveError) ? saveError.message : 'Try again.'}
+                  {isApiError(saveError) && saveError.correlationId ? (
+                    <span className="mt-1 block font-mono text-xs">
+                      Correlation id: {saveError.correlationId}
+                    </span>
+                  ) : null}
+                  {retryAfterSeconds > 0 ? (
+                    <span className="mt-1 block text-sm">
+                      Try again in {retryAfterSeconds} seconds.
+                    </span>
+                  ) : null}
+                </Alert>
+              </div>
             ) : null}
 
             <FormField
@@ -317,6 +394,7 @@ export function BannerEditorPage() {
               <BannerImageUploader
                 mediaId={values.mediaId}
                 onUploaded={handleUploaded}
+                required
                 invalid={Boolean(errors.mediaId)}
                 describedBy={fieldDescriptionIds('banner-image', {
                   help: 'JPEG, PNG or WebP between 400×400 and 6000×6000 pixels.',
@@ -449,7 +527,7 @@ export function BannerEditorPage() {
               <Button variant="secondary" type="button" onClick={() => navigate('/admin/banners')}>
                 Cancel
               </Button>
-              <Button type="submit" busy={saving}>
+              <Button type="submit" busy={saving} disabled={retryAfterSeconds > 0}>
                 {editing ? 'Save banner' : 'Create banner'}
               </Button>
             </div>
@@ -458,6 +536,23 @@ export function BannerEditorPage() {
           <BannerPreview values={values} previewUrl={previewUrl} />
         </div>
       )}
+
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open && blocker.state === 'blocked') {
+            blocker.reset();
+          }
+        }}
+        title="Discard unsaved changes?"
+        description="Your banner changes have not been saved."
+        confirmLabel="Discard changes"
+        destructive
+        onConfirm={() => {
+          savedRef.current = true;
+          blocker.proceed?.();
+        }}
+      />
     </section>
   );
 }

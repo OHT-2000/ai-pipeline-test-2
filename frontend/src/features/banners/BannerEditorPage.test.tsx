@@ -62,16 +62,22 @@ describe('admin banner editor (AC-127)', () => {
     await user.type(screen.getByLabelText(/Target URL/), 'http://insecure.test/sale');
     await user.click(screen.getByRole('button', { name: 'Create banner' }));
 
-    expect(await screen.findByText('Check the highlighted fields')).toBeInTheDocument();
+    expect(await screen.findByText('3 errors need your attention')).toBeInTheDocument();
     expect(screen.getAllByText('Alt text must be between 5 and 200 characters.').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText('Use an absolute https URL of at most 2048 characters.').length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText('Upload a banner image.').length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/Title/)).toHaveValue('My banner');
-    const summary = screen.getByText('Check the highlighted fields').closest('[tabindex="-1"]');
+    const summary = screen.getByText('3 errors need your attention').closest('[tabindex="-1"]');
     await waitFor(() => expect(document.activeElement).toBe(summary));
     expect(posted).toBe(false);
+
+    const titleField = screen.getByLabelText(/Title/);
+    await user.clear(titleField);
+    await user.type(titleField, 'Spring');
+    expect(titleField).toHaveValue('Spring');
+    expect(document.activeElement).toBe(titleField);
   });
 
   it('saves an edited banner with the loaded version and returns to the list', async () => {
@@ -115,6 +121,12 @@ describe('admin banner editor (AC-127)', () => {
     expect(await screen.findByText('This banner changed in another session')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reload banner' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('My preserved title')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reload banner' }));
+    await waitFor(() =>
+      expect(screen.queryByText('This banner changed in another session')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByDisplayValue('My preserved title')).toBeInTheDocument();
   });
 
   it('maps a server validation problem back onto the form fields', async () => {
@@ -132,7 +144,7 @@ describe('admin banner editor (AC-127)', () => {
     await screen.findByDisplayValue('Winter sale');
     await user.click(screen.getByRole('button', { name: 'Save banner' }));
 
-    expect(await screen.findByText('Check the highlighted fields')).toBeInTheDocument();
+    expect(await screen.findByText('1 error needs your attention')).toBeInTheDocument();
     expect(screen.getAllByText('The target host is not allowed.').length).toBeGreaterThan(0);
   });
 
@@ -168,6 +180,18 @@ describe('admin banner editor (AC-127)', () => {
     renderApp(['/admin/banners/b1/edit'], { session: ADMIN });
     expect(await screen.findByText('Banner not available')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Edit banner' })).toBeInTheDocument();
+  });
+
+  it('guards navigation away from a dirty editor', async () => {
+    const user = userEvent.setup();
+    renderApp(['/admin/banners/new'], { session: ADMIN });
+
+    await user.type(screen.getByLabelText(/Title/), 'Unsaved banner');
+    await user.click(screen.getByRole('link', { name: 'Back to banners' }));
+
+    expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByLabelText(/Title/)).toHaveValue('Unsaved banner');
   });
 
   it('shows the no-access page for a forbidden request', async () => {

@@ -102,7 +102,7 @@ export function BannerListPage() {
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1>Banners</h1>
+          <h1 className="text-2xl">Banners</h1>
           <p className="mt-1 text-sm text-text-muted">
             Create and schedule marketing banners for the home, catalog and listing detail slots.
           </p>
@@ -228,21 +228,21 @@ export function BannerListPage() {
                         {banner.deleted ? null : (
                           <AppLink
                             to={`/admin/banners/${banner.id}/edit`}
-                            className="font-medium text-primary underline underline-offset-2"
+                            className="inline-flex min-h-control items-center font-medium text-primary underline underline-offset-2"
                           >
                             Edit
                           </AppLink>
                         )}
                         <AppLink
                           to={`/admin/banners/${banner.id}/stats`}
-                          className="font-medium text-primary underline underline-offset-2"
+                          className="inline-flex min-h-control items-center font-medium text-primary underline underline-offset-2"
                         >
                           Statistics
                         </AppLink>
                         {banner.deleted ? null : (
                           <button
                             type="button"
-                            className="focus-ring rounded-sm font-medium text-danger underline underline-offset-2"
+                            className="focus-ring inline-flex min-h-control items-center rounded-sm font-medium text-danger underline underline-offset-2"
                             onClick={() => setPendingDelete(banner)}
                           >
                             Delete
@@ -298,21 +298,21 @@ export function BannerListPage() {
                   {banner.deleted ? null : (
                     <AppLink
                       to={`/admin/banners/${banner.id}/edit`}
-                      className="font-medium text-primary underline underline-offset-2"
+                      className="inline-flex min-h-control items-center font-medium text-primary underline underline-offset-2"
                     >
                       Edit
                     </AppLink>
                   )}
                   <AppLink
                     to={`/admin/banners/${banner.id}/stats`}
-                    className="font-medium text-primary underline underline-offset-2"
+                    className="inline-flex min-h-control items-center font-medium text-primary underline underline-offset-2"
                   >
                     Statistics
                   </AppLink>
                   {banner.deleted ? null : (
                     <button
                       type="button"
-                      className="focus-ring rounded-sm font-medium text-danger underline underline-offset-2"
+                      className="focus-ring inline-flex min-h-control items-center rounded-sm font-medium text-danger underline underline-offset-2"
                       onClick={() => setPendingDelete(banner)}
                     >
                       Delete
