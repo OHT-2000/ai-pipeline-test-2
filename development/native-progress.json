@@ -3,9 +3,9 @@
   "mode": "native",
   "baseline_id": "marketplace-v2-baseline-4",
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
-  "branch": "feat/FEAT-010-moderation",
+  "branch": "feat/FEAT-011-banners",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-16T17:22:43.991511+00:00",
+  "updated_at": "2026-12-17T08:13:56.561370+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -1308,6 +1308,25 @@
         "A per-reporter 24h report rate limit returns 429 MARKETPLACE_RATE_LIMITED although no RULE or AC defines it.",
         "The approved backend-deps check completed offline with no vulnerability feed data.",
         "The full backend suite still has one pre-existing ArchitectureTest failure; approved grouped checks pass."
+      ]
+    },
+    "FEAT-011": {
+      "status": "running",
+      "attempts": 1,
+      "attempt_dir": "development/reports/FEAT-011/native-attempt-0001",
+      "branch": "feat/FEAT-011-banners",
+      "base_commit": "147283d",
+      "started_at": "2026-12-17T08:13:56.561370+00:00",
+      "checks": {},
+      "reviews": {},
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-17T08:13:56.561370+00:00",
+          "attempt": 1,
+          "branch": "feat/FEAT-011-banners",
+          "base_commit": "147283d"
+        }
       ]
     }
   },
