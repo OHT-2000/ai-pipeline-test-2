@@ -385,6 +385,17 @@ public class IdentityService {
             repository.insertAudit(userId, sharing ? "CONTACT_SHARING_ENABLED" : "CONTACT_SHARING_DISABLED",
                     "USER", userId, "{\"enabled\":" + sharing + "}", now);
         }
+        if (patch.marketingOptIn() != null) {
+            boolean active = repository.findConsents(userId).stream()
+                    .anyMatch(consent -> consent.type() == ConsentType.MARKETING && consent.revokedAt() == null);
+            if (patch.marketingOptIn() && !active) {
+                repository.insertConsent(userId, ConsentType.MARKETING, "1.0", now, null, "WEB");
+                repository.insertAudit(userId, "MARKETING_CONSENT_GRANTED", "USER", userId, "{}", now);
+            } else if (!patch.marketingOptIn() && active) {
+                repository.revokeLatestConsent(userId, ConsentType.MARKETING, now);
+                repository.insertAudit(userId, "MARKETING_CONSENT_WITHDRAWN", "USER", userId, "{}", now);
+            }
+        }
         Account updated = repository.findAccountById(userId).orElseThrow();
         return Result.ok(toProfile(updated));
     }
@@ -430,15 +441,26 @@ public class IdentityService {
         if (found.isEmpty()) {
             return Result.err(DomainError.of(ErrorCode.MARKETPLACE_NOT_FOUND, "Account was not found"));
         }
-        if (found.get().status() != AccountStatus.PENDING_DELETION) {
+        if (found.get().status() == AccountStatus.DELETED) {
             return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
-                    "Account is not pending deletion"));
+                    "A deleted account cannot be restored"));
+        }
+        if (found.get().status() != AccountStatus.PENDING_DELETION) {
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_NOT_FOUND,
+                    "No erasure request is pending for this account"));
         }
         Instant now = clock.now();
-        if (!repository.cancelDeletion(userId, now)) {
+        if (repository.hasOpenErasure(userId) && !repository.isErasureGraceOpen(userId, now)) {
             return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
-                    "Account is not pending deletion"));
+                    "The erasure grace period has ended"));
         }
+        if (!repository.cancelDeletion(userId, now)) {
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_NOT_FOUND,
+                    "No erasure request is pending for this account"));
+        }
+        repository.cancelOpenPrivacyRequest(userId, now);
+        repository.revokeAllRefreshTokens(userId, now);
+        repository.invalidateSessionsBefore(userId, now);
         repository.insertAudit(userId, "ERASURE_CANCELLED", "USER", userId, "{}", now);
         return Result.ok(AccountStatus.ACTIVE.name());
     }

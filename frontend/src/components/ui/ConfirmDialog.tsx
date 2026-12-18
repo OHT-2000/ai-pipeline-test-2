@@ -11,6 +11,7 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   busy?: boolean;
   destructive?: boolean;
+  confirmDisabled?: boolean;
   preventOutsideClose?: boolean;
   children?: ReactNode;
 }
@@ -24,6 +25,7 @@ export function ConfirmDialog({
   onConfirm,
   busy = false,
   destructive = false,
+  confirmDisabled = false,
   preventOutsideClose = false,
   children,
 }: ConfirmDialogProps) {
@@ -40,7 +42,12 @@ export function ConfirmDialog({
           <Button ref={cancelRef} variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant={destructive ? 'danger' : 'primary'} onClick={onConfirm} busy={busy}>
+          <Button
+            variant={destructive ? 'danger' : 'primary'}
+            onClick={onConfirm}
+            busy={busy}
+            disabled={confirmDisabled}
+          >
             {confirmLabel}
           </Button>
         </>

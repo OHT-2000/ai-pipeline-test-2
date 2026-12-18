@@ -5,7 +5,7 @@
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
   "branch": "feat/FEAT-011-banners",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-17T18:56:53.233102+00:00",
+  "updated_at": "2026-12-18T10:03:12.252354+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -1791,6 +1791,93 @@
       "completed_at": "2026-12-17T18:56:53.233102+00:00",
       "repairs": 1,
       "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-012 development/reports/FEAT-012/native-attempt-0002 76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa -> exit 0"
+    },
+    "FEAT-013": {
+      "status": "running",
+      "attempts": 1,
+      "attempt_dir": "development/reports/FEAT-013/native-attempt-0001",
+      "branch": "feat/FEAT-013-privacy",
+      "base_commit": "f59ddf183782635e0b6e16966b8d6eb2fbf18c23",
+      "started_at": "2026-12-18T07:22:12.907449+00:00",
+      "baseline_id": "marketplace-v2-baseline-4",
+      "baseline_manifest_sha256": "1fb31b898a9711f4aa98f5ab1d5f6d47b0c865f49b89c69b9d59e05511fc6b62",
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-18T07:22:12.907449+00:00",
+          "attempt": 1,
+          "branch": "feat/FEAT-013-privacy",
+          "base_commit": "f59ddf183782635e0b6e16966b8d6eb2fbf18c23"
+        },
+        {
+          "event": "checks_passed",
+          "at": "2026-12-18T10:03:12.252354+00:00",
+          "attempt": 1,
+          "working_tree_sha256": "aca9c3bffb36338cbd60776f0b376410b51686e632ab990a920b6a9ede36772e",
+          "exit_codes": {
+            "frontend-lint": 0,
+            "backend-tests": 0,
+            "frontend-tests": 0,
+            "backend-regression": 0,
+            "frontend-typecheck": 0,
+            "backend-deps": 0,
+            "backend-static": 0,
+            "frontend-deps": 0,
+            "frontend-build": 0,
+            "frontend-browser": 0
+          },
+          "notes": "Approved checks executed from repository root. Full frontend suite has one unrelated pre-existing CatalogPage.test.tsx failure; the approved privacy suite passes. Independent code/QA/UX reviews pending because the candidate is not committed/pushed (no push authorization in this session)."
+        }
+      ],
+      "checks": {
+        "frontend-lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-lint.log"
+        },
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-tests.log"
+        },
+        "frontend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-privacy-tests.log"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-regression.log"
+        },
+        "frontend-typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-typecheck.log"
+        },
+        "backend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-deps.log"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-static.log"
+        },
+        "frontend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-deps.log"
+        },
+        "frontend-build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-build.log"
+        },
+        "frontend-browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-browser.log"
+        }
+      },
+      "working_tree_sha256": "aca9c3bffb36338cbd60776f0b376410b51686e632ab990a920b6a9ede36772e",
+      "candidate_sha": null,
+      "notes": [
+        "Approved checks pass. Browser verification at 1280x800 and 360x800 shows no horizontal overflow and axe serious/critical=0 on /privacy and /admin/privacy; erasure dialog initial focus is Cancel and focus returns to the trigger on Escape.",
+        "Coordinator repaired a frontend defect: a CANCELLED erasure previously hid the danger-zone action, preventing a new deletion request. The page now shows the cancelled status and a working Request account deletion action; covered by PrivacyPage.test.tsx and browser evidence.",
+        "Independent code-reviewer, qa-reviewer and ux-ui-expert evidence is still required. Candidate is uncommitted; reviewers need an authorized candidate SHA and repository access."
+      ]
     }
   },
   "baseline_revision": "r7",

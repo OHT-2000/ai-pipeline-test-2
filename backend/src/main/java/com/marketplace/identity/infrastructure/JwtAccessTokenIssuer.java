@@ -53,7 +53,7 @@ public class JwtAccessTokenIssuer implements AccessTokenIssuer {
         Map<String, Object> claims = Map.of(
                 "sub", userId.toString(),
                 "jti", UUID.randomUUID().toString(),
-                "iat", now.getEpochSecond(),
+                "iat", now.toEpochMilli() / 1000.0,
                 "exp", now.plusSeconds(ttlSeconds).getEpochSecond(),
                 "roles", roles,
                 "ver", version);
@@ -89,11 +89,13 @@ public class JwtAccessTokenIssuer implements AccessTokenIssuer {
             if (expiresAt <= now.getEpochSecond()) {
                 return Optional.empty();
             }
+            double issuedSeconds = ((Number) claims.get("iat")).doubleValue();
+            Instant issuedAt = Instant.ofEpochMilli(Math.round(issuedSeconds * 1000));
             UUID subject = UUID.fromString(String.valueOf(claims.get("sub")));
             @SuppressWarnings("unchecked")
             List<String> roles = ((List<Object>) claims.get("roles")).stream().map(String::valueOf).toList();
             int version = ((Number) claims.getOrDefault("ver", 0)).intValue();
-            return Optional.of(new Claims(subject, roles, version));
+            return Optional.of(new Claims(subject, roles, version, issuedAt));
         } catch (RuntimeException ex) {
             return Optional.empty();
         }
@@ -132,8 +134,9 @@ public class JwtAccessTokenIssuer implements AccessTokenIssuer {
      * @param userId subject
      * @param roles roles at issue time
      * @param version account version at issue time
+     * @param issuedAt token issue time from {@code iat}
      */
-    public record Claims(UUID userId, List<String> roles, int version) {
+    public record Claims(UUID userId, List<String> roles, int version, Instant issuedAt) {
 
         public Claims {
             roles = List.copyOf(roles);

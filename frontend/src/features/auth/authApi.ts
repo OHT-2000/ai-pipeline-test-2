@@ -53,6 +53,7 @@ export interface ProfilePatch {
   phone?: string;
   city?: string;
   contactSharingEnabled?: boolean;
+  marketingOptIn?: boolean;
 }
 
 const PUBLIC_REQUEST = { skipAuth: true, retryOnUnauthorized: false } as const;

@@ -14,6 +14,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -74,6 +75,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         Account user = account.get();
+        Instant cutoff = user.sessionInvalidBefore();
+        if (cutoff != null && !claims.get().issuedAt().isAfter(cutoff)) {
+            problems.write(request, response, DomainError.of(ErrorCode.MARKETPLACE_UNAUTHENTICATED,
+                    "Access token is missing or invalid"));
+            return;
+        }
         if (user.status() == AccountStatus.SUSPENDED) {
             problems.write(request, response, DomainError.of(ErrorCode.MARKETPLACE_ACCOUNT_SUSPENDED,
                     "Account is suspended"));

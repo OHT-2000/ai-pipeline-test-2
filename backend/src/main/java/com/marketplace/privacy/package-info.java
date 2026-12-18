@@ -1,5 +1,4 @@
 /**
- * privacy module boundary. Business behaviour is delivered by a later feature; FEAT-001 only declares
- * the module so Spring Modulith verification covers the empty baseline.
+ * GDPR privacy lifecycle: consent evidence, data export, erasure and retention (FEAT-013).
  */
 package com.marketplace.privacy;

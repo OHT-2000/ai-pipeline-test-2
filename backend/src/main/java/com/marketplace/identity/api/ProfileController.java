@@ -56,7 +56,8 @@ public class ProfileController {
                     "Access token is missing or invalid"), request);
         }
         Result<ProfileView> result = identity.updateProfile(user.id(), new ProfilePatch(
-                body.displayName(), body.phone(), body.city(), body.contactSharingEnabled()));
+                body.displayName(), body.phone(), body.city(), body.contactSharingEnabled(),
+                body.marketingOptIn()));
         if (!result.isOk()) {
             return problems.response(result.failure().orElseThrow(), request);
         }

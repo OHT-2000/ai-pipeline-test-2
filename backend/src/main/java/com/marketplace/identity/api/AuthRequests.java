@@ -77,7 +77,9 @@ public final class AuthRequests {
      * @param phone new phone
      * @param city new city
      * @param contactSharingEnabled new sharing setting
+     * @param marketingOptIn new marketing consent, or null to leave it unchanged
      */
-    public record ProfilePatch(String displayName, String phone, String city, Boolean contactSharingEnabled) {
+    public record ProfilePatch(String displayName, String phone, String city, Boolean contactSharingEnabled,
+            Boolean marketingOptIn) {
     }
 }

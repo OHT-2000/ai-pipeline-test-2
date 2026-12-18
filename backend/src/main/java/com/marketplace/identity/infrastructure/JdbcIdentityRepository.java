@@ -25,7 +25,8 @@ public class JdbcIdentityRepository implements IdentityRepository {
 
     private static final String ACCOUNT_COLUMNS = """
             id, email::text AS email, password_hash, display_name, phone_e164, city,
-            contact_sharing_enabled, contact_sharing_updated_at, status, created_at, updated_at, version
+            contact_sharing_enabled, contact_sharing_updated_at, session_invalid_before, status, created_at,
+            updated_at, version
             """;
 
     private final JdbcTemplate jdbc;
@@ -89,6 +90,42 @@ public class JdbcIdentityRepository implements IdentityRepository {
                 UPDATE app_user SET status = 'ACTIVE', updated_at = ?, version = version + 1
                 WHERE id = ? AND status = 'PENDING_DELETION'
                 """, ts(now), userId) == 1;
+    }
+
+    @Override
+    public boolean hasOpenErasure(UUID userId) {
+        Boolean exists = jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM privacy_request
+                                WHERE user_id = ? AND type = 'ERASURE'
+                                  AND status IN ('REQUESTED', 'DEFERRED'))
+                """, Boolean.class, userId);
+        return Boolean.TRUE.equals(exists);
+    }
+
+    @Override
+    public boolean isErasureGraceOpen(UUID userId, Instant now) {
+        Boolean exists = jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM privacy_request
+                                WHERE user_id = ? AND type = 'ERASURE'
+                                  AND status IN ('REQUESTED', 'DEFERRED')
+                                  AND grace_ends_at > ?)
+                """, Boolean.class, userId, ts(now));
+        return Boolean.TRUE.equals(exists);
+    }
+
+    @Override
+    public boolean cancelOpenPrivacyRequest(UUID userId, Instant now) {
+        return jdbc.update("""
+                UPDATE privacy_request
+                   SET status = 'CANCELLED', cancelled_at = ?, status_updated_at = ?, updated_at = ?,
+                       version = version + 1
+                 WHERE user_id = ? AND type = 'ERASURE' AND status IN ('REQUESTED','DEFERRED')
+                """, ts(now), ts(now), ts(now), userId) > 0;
+    }
+
+    @Override
+    public void invalidateSessionsBefore(UUID userId, Instant cutoff) {
+        jdbc.update("UPDATE app_user SET session_invalid_before = ? WHERE id = ?", ts(cutoff), userId);
     }
 
     @Override
@@ -259,6 +296,7 @@ public class JdbcIdentityRepository implements IdentityRepository {
                 rs.getString("city"),
                 rs.getBoolean("contact_sharing_enabled"),
                 instant(rs, "contact_sharing_updated_at"),
+                instant(rs, "session_invalid_before"),
                 AccountStatus.valueOf(rs.getString("status")),
                 instant(rs, "created_at"),
                 instant(rs, "updated_at"),

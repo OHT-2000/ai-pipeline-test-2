@@ -32,6 +32,30 @@ public final class HttpTestClient {
         return exchange("GET", path, headers, null);
     }
 
+    /**
+     * Downloads a binary body without decoding it as text.
+     *
+     * @param path request path
+     * @param headers extra headers, usually authorization
+     * @return captured binary response
+     */
+    public BinaryResponse getBytes(String path, Map<String, String> headers) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .timeout(Duration.ofSeconds(30));
+        headers.forEach(builder::header);
+        builder.GET();
+        try {
+            HttpResponse<byte[]> response = client.send(builder.build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            return new BinaryResponse(response.statusCode(), response.headers(), response.body());
+        } catch (IOException ex) {
+            throw new IllegalStateException("HTTP call failed: GET " + path, ex);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("HTTP call interrupted: GET " + path, ex);
+        }
+    }
+
     public Response post(String path, String body, Map<String, String> headers) {
         return exchange("POST", path, headers, body);
     }
@@ -120,6 +144,20 @@ public final class HttpTestClient {
 
         public String contentType() {
             return header("Content-Type");
+        }
+    }
+
+    /**
+     * Captured binary HTTP response.
+     *
+     * @param status status code
+     * @param headers response headers
+     * @param body raw response bytes
+     */
+    public record BinaryResponse(int status, java.net.http.HttpHeaders headers, byte[] body) {
+
+        public String header(String name) {
+            return headers.firstValue(name).orElse(null);
         }
     }
 }

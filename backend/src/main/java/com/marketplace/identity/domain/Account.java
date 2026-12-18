@@ -15,6 +15,7 @@ import org.springframework.modulith.NamedInterface;
  * @param city optional city
  * @param contactSharingEnabled opt-in seller contact sharing (RULE-906)
  * @param contactSharingUpdatedAt last sharing change
+ * @param sessionInvalidBefore access tokens issued before this instant are rejected
  * @param status account lifecycle state
  * @param createdAt creation timestamp
  * @param updatedAt last profile update
@@ -30,6 +31,7 @@ public record Account(
         String city,
         boolean contactSharingEnabled,
         Instant contactSharingUpdatedAt,
+        Instant sessionInvalidBefore,
         AccountStatus status,
         Instant createdAt,
         Instant updatedAt,

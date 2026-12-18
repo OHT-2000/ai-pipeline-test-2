@@ -39,7 +39,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<SessionUser>;
   register: (input: RegisterInput) => Promise<void>;
   updateUser: (user: AuthUser) => void;
-  signOut: (redirectTo?: string) => void;
+  signOut: (redirectTo?: string, notice?: { title: string; description?: string }) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -118,8 +118,8 @@ export function AuthProvider({
     setSession((current) => (current ? { ...current, user: toSessionUser(user) } : current));
   }, []);
 
-  const signOut = useCallback((redirectTo = '/') => {
-    showToast({ title: 'Signed out', variant: 'success' });
+  const signOut = useCallback((redirectTo = '/', notice?: { title: string; description?: string }) => {
+    showToast(notice ? { ...notice, variant: 'success' } : { title: 'Signed out', variant: 'success' });
     apiClient.reset();
     void authApi.logout().catch(() => undefined);
     setPendingSignOut(true);
