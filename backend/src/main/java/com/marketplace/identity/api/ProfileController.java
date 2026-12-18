@@ -9,12 +9,10 @@ import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.Result;
 import com.marketplace.platform.infrastructure.web.ProblemDetailsFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,25 +54,12 @@ public class ProfileController {
                     "Access token is missing or invalid"), request);
         }
         Result<ProfileView> result = identity.updateProfile(user.id(), new ProfilePatch(
-                body.displayName(), body.phone(), body.city(), body.contactSharingEnabled()));
+                body.displayName(), body.phone(), body.city(), body.contactSharingEnabled(),
+                body.marketingOptIn()));
         if (!result.isOk()) {
             return problems.response(result.failure().orElseThrow(), request);
         }
         return ResponseEntity.ok(AuthViews.Profile.from(result.successValue().orElseThrow()));
-    }
-
-    @PostMapping("/privacy/erasure/cancel")
-    public ResponseEntity<?> cancelDeletion(@AuthenticationPrincipal CurrentUser user,
-            HttpServletRequest request) {
-        if (user == null) {
-            return problems.response(DomainError.of(ErrorCode.MARKETPLACE_UNAUTHENTICATED,
-                    "Access token is missing or invalid"), request);
-        }
-        Result<String> result = identity.cancelDeletion(user.id());
-        if (!result.isOk()) {
-            return problems.response(result.failure().orElseThrow(), request);
-        }
-        return ResponseEntity.ok(Map.of("status", result.successValue().orElseThrow()));
     }
 
     @PutMapping("/password")

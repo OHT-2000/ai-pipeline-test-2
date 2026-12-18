@@ -4,12 +4,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.modulith.NamedInterface;
 
 /**
  * Persistence port for identity aggregates and append-only evidence.
  */
-@NamedInterface("identity")
 public interface IdentityRepository {
 
     Optional<Account> findAccountByEmail(String email);
@@ -26,15 +24,6 @@ public interface IdentityRepository {
     void updateLastLogin(UUID userId, Instant now);
 
     void updatePasswordHash(UUID userId, String passwordHash, Instant now);
-
-    /**
-     * Cancels a pending erasure request by returning the account to ACTIVE.
-     *
-     * @param userId account id
-     * @param now transition time
-     * @return true when the account was pending deletion
-     */
-    boolean cancelDeletion(UUID userId, Instant now);
 
     void updateProfile(UUID userId, String displayName, String phone, String city,
             boolean contactSharingEnabled, Instant contactSharingUpdatedAt, Instant now);

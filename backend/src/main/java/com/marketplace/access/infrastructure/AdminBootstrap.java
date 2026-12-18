@@ -1,7 +1,7 @@
 package com.marketplace.access.infrastructure;
 
 import com.marketplace.access.domain.AccessRepository;
-import com.marketplace.identity.domain.IdentityRepository;
+import com.marketplace.identity.application.IdentityAccess;
 import com.marketplace.platform.domain.ClockPort;
 import java.time.Instant;
 import java.util.Optional;
@@ -21,12 +21,12 @@ public class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminBootstrap.class);
 
-    private final IdentityRepository identity;
+    private final IdentityAccess identity;
     private final AccessRepository access;
     private final ClockPort clock;
     private final String email;
 
-    public AdminBootstrap(IdentityRepository identity, AccessRepository access, ClockPort clock,
+    public AdminBootstrap(IdentityAccess identity, AccessRepository access, ClockPort clock,
             @Value("${marketplace.bootstrap-admin-email:}") String email) {
         this.identity = identity;
         this.access = access;
@@ -39,7 +39,7 @@ public class AdminBootstrap implements ApplicationRunner {
         if (email == null || email.isBlank()) {
             return;
         }
-        Optional<UUID> account = identity.findAccountByEmail(email.trim()).map(accountView -> accountView.id());
+        Optional<UUID> account = identity.findAccountIdByEmail(email.trim());
         if (account.isEmpty()) {
             LOG.warn("Bootstrap admin email has no registered account; register it first");
             return;

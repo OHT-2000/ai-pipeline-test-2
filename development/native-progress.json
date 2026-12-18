@@ -5,7 +5,7 @@
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
   "branch": "feat/FEAT-011-banners",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-17T18:56:53.233102+00:00",
+  "updated_at": "2026-12-18T12:26:29.432833+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -1791,6 +1791,184 @@
       "completed_at": "2026-12-17T18:56:53.233102+00:00",
       "repairs": 1,
       "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-012 development/reports/FEAT-012/native-attempt-0002 76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa -> exit 0"
+    },
+    "FEAT-013": {
+      "status": "blocked",
+      "attempts": 1,
+      "attempt_dir": "development/reports/FEAT-013/native-attempt-0001",
+      "branch": "feat/FEAT-013-privacy",
+      "base_commit": "f59ddf183782635e0b6e16966b8d6eb2fbf18c23",
+      "started_at": "2026-12-18T07:22:12.907449+00:00",
+      "baseline_id": "marketplace-v2-baseline-4",
+      "baseline_manifest_sha256": "1fb31b898a9711f4aa98f5ab1d5f6d47b0c865f49b89c69b9d59e05511fc6b62",
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-18T07:22:12.907449+00:00",
+          "attempt": 1,
+          "branch": "feat/FEAT-013-privacy",
+          "base_commit": "f59ddf183782635e0b6e16966b8d6eb2fbf18c23"
+        },
+        {
+          "event": "checks_passed",
+          "at": "2026-12-18T10:03:12.252354+00:00",
+          "attempt": 1,
+          "working_tree_sha256": "aca9c3bffb36338cbd60776f0b376410b51686e632ab990a920b6a9ede36772e",
+          "exit_codes": {
+            "frontend-lint": 0,
+            "backend-tests": 0,
+            "frontend-tests": 0,
+            "backend-regression": 0,
+            "frontend-typecheck": 0,
+            "backend-deps": 0,
+            "backend-static": 0,
+            "frontend-deps": 0,
+            "frontend-build": 0,
+            "frontend-browser": 0
+          },
+          "notes": "Approved checks executed from repository root. Full frontend suite has one unrelated pre-existing CatalogPage.test.tsx failure; the approved privacy suite passes. Independent code/QA/UX reviews pending because the candidate is not committed/pushed (no push authorization in this session)."
+        },
+        {
+          "event": "candidate_committed",
+          "at": "2026-12-18T10:07:21.140637+00:00",
+          "attempt": 1,
+          "candidate_sha": "384270792e3ecd70f27f425a78679e4829a7953c",
+          "candidate_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
+          "branch": "feat/FEAT-013-privacy"
+        },
+        {
+          "event": "pushed",
+          "at": "2026-12-18T10:07:21.140637+00:00",
+          "attempt": 1,
+          "branch": "feat/FEAT-013-privacy",
+          "remote": "origin"
+        },
+        {
+          "event": "reviews_failed",
+          "at": "2026-12-18T10:36:04.145420+00:00",
+          "attempt": 1,
+          "candidate_sha": "384270792e3ecd70f27f425a78679e4829a7953c",
+          "candidate_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
+          "verdicts": {
+            "code-reviewer": "fail",
+            "qa-reviewer": "fail",
+            "ux-ui-expert": "fail"
+          },
+          "blocking_findings": [
+            "CR-001",
+            "CR-002",
+            "CR-003",
+            "CR-004",
+            "CR-005",
+            "CR-006",
+            "CR-007",
+            "F-001",
+            "UX-013-001"
+          ],
+          "notes": "Independent Cloud conversations reviewed the pushed candidate. Code review failed 6 major findings; QA failed AC-148/AC-149 because DEFERRED erasure state is unreachable in the UI; UX failed error focus/scroll management. CR-007 needs a Product Owner decision on admin completion of ERASURE requests."
+        }
+      ],
+      "checks": {
+        "frontend-lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-lint.log"
+        },
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-tests.log"
+        },
+        "frontend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-privacy-tests.log"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-regression.log"
+        },
+        "frontend-typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-typecheck.log"
+        },
+        "backend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-deps.log"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/backend-static.log"
+        },
+        "frontend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-deps.log"
+        },
+        "frontend-build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-build.log"
+        },
+        "frontend-browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-013/native-attempt-0001/logs/frontend-browser.log"
+        }
+      },
+      "working_tree_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
+      "candidate_sha": "384270792e3ecd70f27f425a78679e4829a7953c",
+      "notes": [
+        "Approved checks pass, but the independent review gate fails. Do not merge.",
+        "Code review: 6 major findings (retention window, unreachable DEFERRED erasure UI, stale cancel flows, privacy/identity ownership, export archive cleanup, missing marketing withdrawal UI) plus admin-completion and test/UX minors.",
+        "QA: AC-148 and AC-149 fail because the PENDING_DELETION branch hides the DEFERRED request state and deferral reason. The remaining 19 ACs pass.",
+        "UX: AC-148 and AC-149 pass, but the overall verdict fails on UX-013-001: 409/410/429 alerts render above the viewport with no focus or scroll management.",
+        "CR-007 requires Product Owner confirmation before repair: either reject COMPLETED for ERASURE requests or route completion through anonymization.",
+        "Product Owner decision 2026-12-18 (CR-007, option 1): an admin cannot move an ERASURE request to COMPLETED (409 MARKETPLACE_INVALID_STATE_TRANSITION); erasure completes only through anonymization. Admin CANCELLED remains allowed and restores a PENDING_DELETION account to ACTIVE."
+      ],
+      "candidate_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
+      "reviews": {
+        "code-reviewer": {
+          "verdict": "fail",
+          "report": "development/reports/FEAT-013/native-attempt-0001/code-reviewer.json",
+          "conversation_id": "aeefe7fc338945eca22fec90a48e1ab9",
+          "findings": [
+            "CR-001",
+            "CR-002",
+            "CR-003",
+            "CR-004",
+            "CR-005",
+            "CR-006",
+            "CR-007",
+            "CR-008",
+            "CR-009",
+            "CR-010",
+            "CR-011",
+            "CR-012",
+            "CR-013",
+            "CR-014",
+            "CR-015",
+            "CR-016"
+          ]
+        },
+        "qa-reviewer": {
+          "verdict": "fail",
+          "report": "development/reports/FEAT-013/native-attempt-0001/reviewer.json",
+          "conversation_id": "51bc0a5f0eaf4e43b6f2058170ecb618",
+          "findings": [
+            "F-001",
+            "F-002",
+            "F-003",
+            "F-004",
+            "F-005",
+            "F-006"
+          ]
+        },
+        "ux-ui-expert": {
+          "verdict": "fail",
+          "report": "development/reports/FEAT-013/native-attempt-0001/ux-reviewer.json",
+          "conversation_id": "df6c2436c4dc456ca83cc87938f816c0",
+          "findings": [
+            "UX-013-001",
+            "UX-013-002",
+            "UX-013-003"
+          ]
+        }
+      }
     }
   },
   "baseline_revision": "r7",

@@ -31,6 +31,8 @@ export function AccountPage() {
   const [profileCorrelationId, setProfileCorrelationId] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [sharingBusy, setSharingBusy] = useState(false);
+  const [marketingBusy, setMarketingBusy] = useState(false);
+  const [marketingError, setMarketingError] = useState<string | null>(null);
   const [phoneDirty, setPhoneDirty] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -168,6 +170,28 @@ export function AccountPage() {
     }
   }
 
+  async function updateMarketing(next: boolean) {
+    setMarketingError(null);
+    setMarketingBusy(true);
+    try {
+      const updated = await authApi.updateProfile({ marketingOptIn: next });
+      setProfile(updated);
+      showToast({
+        title: next ? 'Marketing emails enabled' : 'Marketing emails disabled',
+        description: next
+          ? 'You will receive occasional marketplace emails. You can opt out at any time.'
+          : 'You will no longer receive marketing emails.',
+        variant: 'success',
+      });
+    } catch (error) {
+      setMarketingError(
+        isApiError(error) ? error.message : 'Your marketing preference could not be saved. Try again.',
+      );
+    } finally {
+      setMarketingBusy(false);
+    }
+  }
+
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPasswordError(null);
@@ -201,10 +225,10 @@ export function AccountPage() {
     setCancelBusy(true);
     try {
       await authApi.cancelErasure();
-      const view = await authApi.profile();
-      applyProfile(view);
-      setLoadError(null);
-      setLoadErrorCode(null);
+      signOut('/login', {
+        title: 'Deletion cancelled',
+        description: 'Your account is active again. Sign in to continue.',
+      });
     } catch (error) {
       setCancelError(
         isApiError(error) ? error.message : 'The deletion request could not be cancelled. Try again.',
@@ -257,6 +281,9 @@ export function AccountPage() {
   }
 
   const sharingConsent = profile.consents.find((consent) => consent.type === 'CONTACT_SHARING');
+  const marketingEnabled = profile.consents.some(
+    (consent) => consent.type === 'MARKETING' && consent.revokedAt === null,
+  );
   const sharingExplanation =
     'When this is on, your email and phone appear on your active listings. You can turn it off at any time.';
   const sharingState = sharingBusy
@@ -361,6 +388,28 @@ export function AccountPage() {
                   ? `Sharing has been on since ${new Date(sharingConsent.grantedAt).toLocaleDateString()}.`
                   : 'Sharing has never been enabled.'}
             </p>
+          </div>
+          <div className="flex flex-col gap-2 rounded-md border border-border p-4">
+            <label htmlFor="marketing-opt-in" className="flex items-start gap-3 text-sm text-text">
+              <input
+                id="marketing-opt-in"
+                name="marketingOptIn"
+                type="checkbox"
+                checked={marketingEnabled}
+                disabled={marketingBusy}
+                onChange={(event) => void updateMarketing(event.target.checked)}
+                className="mt-1 h-4 w-4"
+              />
+              <span>
+                <span className="block font-medium">Receive marketing emails</span>
+                <span className="block text-text-muted">
+                  Occasional offers, new features and marketplace news. You can opt out at any time.
+                </span>
+              </span>
+            </label>
+            {marketingError ? (
+              <p role="alert" className="text-sm text-danger">{marketingError}</p>
+            ) : null}
           </div>
           <Button type="submit" busy={profileBusy}>
             Save profile

@@ -25,7 +25,8 @@ public class JdbcIdentityRepository implements IdentityRepository {
 
     private static final String ACCOUNT_COLUMNS = """
             id, email::text AS email, password_hash, display_name, phone_e164, city,
-            contact_sharing_enabled, contact_sharing_updated_at, status, created_at, updated_at, version
+            contact_sharing_enabled, contact_sharing_updated_at, session_invalid_before, status, created_at,
+            updated_at, version
             """;
 
     private final JdbcTemplate jdbc;
@@ -81,14 +82,6 @@ public class JdbcIdentityRepository implements IdentityRepository {
                 UPDATE app_user SET password_hash = ?, updated_at = ?, version = version + 1
                 WHERE id = ?
                 """, passwordHash, ts(now), userId);
-    }
-
-    @Override
-    public boolean cancelDeletion(UUID userId, Instant now) {
-        return jdbc.update("""
-                UPDATE app_user SET status = 'ACTIVE', updated_at = ?, version = version + 1
-                WHERE id = ? AND status = 'PENDING_DELETION'
-                """, ts(now), userId) == 1;
     }
 
     @Override
@@ -259,6 +252,7 @@ public class JdbcIdentityRepository implements IdentityRepository {
                 rs.getString("city"),
                 rs.getBoolean("contact_sharing_enabled"),
                 instant(rs, "contact_sharing_updated_at"),
+                instant(rs, "session_invalid_before"),
                 AccountStatus.valueOf(rs.getString("status")),
                 instant(rs, "created_at"),
                 instant(rs, "updated_at"),

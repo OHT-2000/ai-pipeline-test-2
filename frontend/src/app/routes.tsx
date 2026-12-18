@@ -1,7 +1,6 @@
 import type { RouteObject } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { NotFoundPage } from '../components/pages/NotFoundPage';
-import { PlaceholderPage } from '../components/pages/PlaceholderPage';
 import { RouteErrorPage } from '../components/feedback/RouteErrorPage';
 import { HomePage } from '../features/home/HomePage';
 import { CatalogPage } from '../features/catalog/CatalogPage';
@@ -30,6 +29,7 @@ import { BannerStatsPage } from '../features/banners/BannerStatsPage';
 import { MetricsDashboardPage } from '../features/admin-metrics/MetricsDashboardPage';
 import { AuditLogPage } from '../features/admin-metrics/AuditLogPage';
 import { PrivacyPage } from '../features/privacy/PrivacyPage';
+import { AdminPrivacyPage } from '../features/privacy/AdminPrivacyPage';
 import { AccessibilityPage, HelpPage, TermsPage } from '../features/static/StaticPages';
 import { RequireAuth, RequireRole } from './guards';
 import { RootProviders } from './providers';
@@ -38,10 +38,6 @@ import type { Session } from '../lib/auth';
 export interface AppRouteOptions {
   initialSession?: Session | null;
 }
-
-const placeholder = (title: string, description: string) => (
-  <PlaceholderPage title={title} description={description} />
-);
 
 export function createAppRoutes({ initialSession }: AppRouteOptions = {}): RouteObject[] {
   return [
@@ -232,7 +228,7 @@ export function createAppRoutes({ initialSession }: AppRouteOptions = {}): Route
               path: 'admin/privacy',
               element: (
                 <RequireRole role="ADMIN">
-                  {placeholder('Privacy requests', 'Privacy requests arrive with the privacy feature.')}
+                  <AdminPrivacyPage />
                 </RequireRole>
               ),
             },

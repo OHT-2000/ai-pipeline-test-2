@@ -61,6 +61,7 @@ export function Dialog({
           }}
           className={cn(
             'fixed left-1/2 top-1/2 z-dialog max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface-raised p-6 shadow-raised',
+            'max-md:inset-0 max-md:h-full max-md:max-h-none max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0',
             SIZE_CLASSES[size],
           )}
         >

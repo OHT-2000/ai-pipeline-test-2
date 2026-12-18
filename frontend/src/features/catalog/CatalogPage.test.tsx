@@ -160,7 +160,7 @@ describe('listing detail (AC-064, AC-066, AC-067, AC-068, AC-069)', () => {
     renderApp(['/listings/listing-1']);
 
     expect(await screen.findByText('This seller has not shared contact details.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ask the seller' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in to ask the seller' })).toBeInTheDocument();
     expect(screen.getByText('Sign in to bid or buy')).toBeInTheDocument();
   });
 

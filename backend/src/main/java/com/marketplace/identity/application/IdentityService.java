@@ -385,6 +385,23 @@ public class IdentityService {
             repository.insertAudit(userId, sharing ? "CONTACT_SHARING_ENABLED" : "CONTACT_SHARING_DISABLED",
                     "USER", userId, "{\"enabled\":" + sharing + "}", now);
         }
+        if (patch.marketingOptIn() != null) {
+            List<Consent> consents = repository.findConsents(userId);
+            boolean active = consents.stream()
+                    .anyMatch(consent -> consent.type() == ConsentType.MARKETING && consent.revokedAt() == null);
+            String privacyVersion = consents.stream()
+                    .filter(consent -> consent.type() == ConsentType.PRIVACY)
+                    .reduce((left, right) -> left.grantedAt().isAfter(right.grantedAt()) ? left : right)
+                    .map(Consent::documentVersion)
+                    .orElse("1.0");
+            if (patch.marketingOptIn() && !active) {
+                repository.insertConsent(userId, ConsentType.MARKETING, privacyVersion, now, null, "WEB");
+                repository.insertAudit(userId, "MARKETING_CONSENT_GRANTED", "USER", userId, "{}", now);
+            } else if (!patch.marketingOptIn() && active) {
+                repository.revokeLatestConsent(userId, ConsentType.MARKETING, now);
+                repository.insertAudit(userId, "MARKETING_CONSENT_WITHDRAWN", "USER", userId, "{}", now);
+            }
+        }
         Account updated = repository.findAccountById(userId).orElseThrow();
         return Result.ok(toProfile(updated));
     }
@@ -416,31 +433,6 @@ public class IdentityService {
         repository.consumeResetTokens(userId, now);
         repository.revokeAllRefreshTokens(userId, now);
         return Result.ok(Boolean.TRUE);
-    }
-
-    /**
-     * Cancels a pending erasure request (AC-205, RULE-309).
-     *
-     * @param userId authenticated account id
-     * @return the resulting account status or a business error
-     */
-    @Transactional
-    public Result<String> cancelDeletion(UUID userId) {
-        Optional<Account> found = repository.findAccountById(userId);
-        if (found.isEmpty()) {
-            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_NOT_FOUND, "Account was not found"));
-        }
-        if (found.get().status() != AccountStatus.PENDING_DELETION) {
-            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
-                    "Account is not pending deletion"));
-        }
-        Instant now = clock.now();
-        if (!repository.cancelDeletion(userId, now)) {
-            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
-                    "Account is not pending deletion"));
-        }
-        repository.insertAudit(userId, "ERASURE_CANCELLED", "USER", userId, "{}", now);
-        return Result.ok(AccountStatus.ACTIVE.name());
     }
 
     private AuthSession issueSession(Account account, Instant now) {

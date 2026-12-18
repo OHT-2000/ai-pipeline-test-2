@@ -122,6 +122,7 @@ describe('login (AC-024, AC-036)', () => {
         cancelled = true;
         return HttpResponse.json({ status: 'ACTIVE' });
       }),
+      http.post('/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })),
       http.get('/api/v1/me', () =>
         HttpResponse.json({
           id: 'user-1',
@@ -150,7 +151,9 @@ describe('login (AC-024, AC-036)', () => {
     await browser.click(screen.getByRole('button', { name: 'Cancel deletion' }));
 
     await waitFor(() => expect(cancelled).toBe(true));
-    await waitFor(() => expect(app.getLocation().pathname).toBe('/account'));
+    await waitFor(() => expect(app.getLocation().pathname).toBe('/login'));
+    expect(await screen.findByText('Deletion cancelled')).toBeInTheDocument();
+    expect(screen.getByText('Your account is active again. Sign in to continue.')).toBeInTheDocument();
   });
 
   it('disables submit and shows the delay for a rate-limited login', async () => {

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { apiClient } from './apiClient';
-import { authApi, type AuthResponse, type AuthUser, type RegisterInput } from '../features/auth/authApi';
+import { authApi, type AuthResponse, type AuthUser, type ErasureStatusView, type RegisterInput } from '../features/auth/authApi';
 import { authStore } from './authStore';
 import { hasRole as roleSatisfies, normalizeRoles, type Role } from './roles';
 import { useToast } from '../components/feedback/Toast';
@@ -17,11 +17,13 @@ export interface SessionUser {
 export interface Session {
   user: SessionUser;
   accessToken: string;
+  privacy?: ErasureStatusView | null;
 }
 
 interface StubSession {
-  user?: { id?: unknown; displayName?: unknown; roles?: unknown };
+  user?: { id?: unknown; displayName?: unknown; roles?: unknown; status?: unknown };
   accessToken?: unknown;
+  privacy?: ErasureStatusView | null;
 }
 
 declare global {
@@ -39,7 +41,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<SessionUser>;
   register: (input: RegisterInput) => Promise<void>;
   updateUser: (user: AuthUser) => void;
-  signOut: (redirectTo?: string) => void;
+  signOut: (redirectTo?: string, notice?: { title: string; description?: string }) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -61,8 +63,10 @@ function readStubSession(): Session | null {
       id: typeof stub.user.id === 'string' ? stub.user.id : 'stub-user',
       displayName: typeof stub.user.displayName === 'string' ? stub.user.displayName : 'Signed-in user',
       roles,
+      status: typeof stub.user.status === 'string' ? stub.user.status : undefined,
     },
     accessToken: typeof stub.accessToken === 'string' ? stub.accessToken : 'stub-access-token',
+    privacy: stub.privacy ?? null,
   };
 }
 
@@ -98,7 +102,7 @@ export function AuthProvider({
   const applyAuth = useCallback((auth: AuthResponse) => {
     authStore.setAccessToken(auth.accessToken);
     const user = toSessionUser(auth.user);
-    setSession({ user, accessToken: auth.accessToken });
+    setSession({ user, accessToken: auth.accessToken, privacy: auth.privacy ?? null });
     return user;
   }, []);
 
@@ -118,8 +122,8 @@ export function AuthProvider({
     setSession((current) => (current ? { ...current, user: toSessionUser(user) } : current));
   }, []);
 
-  const signOut = useCallback((redirectTo = '/') => {
-    showToast({ title: 'Signed out', variant: 'success' });
+  const signOut = useCallback((redirectTo = '/', notice?: { title: string; description?: string }) => {
+    showToast(notice ? { ...notice, variant: 'success' } : { title: 'Signed out', variant: 'success' });
     apiClient.reset();
     void authApi.logout().catch(() => undefined);
     setPendingSignOut(true);

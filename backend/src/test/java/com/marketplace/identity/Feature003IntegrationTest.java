@@ -388,7 +388,12 @@ class Feature003IntegrationTest extends AbstractIntegrationTest {
                 String.class, pending.id())).isEqualTo("ACTIVE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'ERASURE_CANCELLED' "
                 + "AND actor_id = ?::uuid", Integer.class, pending.id())).isEqualTo(1);
-        assertThat(http.get("/api/v1/me", bearer(pendingToken)).status()).isEqualTo(200);
+        assertThat(http.get("/api/v1/me", bearer(pendingToken)).status()).isEqualTo(401);
+        assertThat(postWithCookie("/api/v1/auth/refresh", pendingCookie).status()).isEqualTo(401);
+        Response afterCancelLogin = post("/api/v1/auth/login", loginBody(pending.email(), PASSWORD));
+        assertThat(afterCancelLogin.status()).isEqualTo(200);
+        String afterCancelToken = objectMapper.readTree(afterCancelLogin.body()).get("accessToken").asText();
+        assertThat(http.get("/api/v1/me", bearer(afterCancelToken)).status()).isEqualTo(200);
         assertThat(postWithCookie("/api/v1/auth/logout", pendingCookie).status()).isEqualTo(204);
 
         Registered deleted = register(uniqueEmail());

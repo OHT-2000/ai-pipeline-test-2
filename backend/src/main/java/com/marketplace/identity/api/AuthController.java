@@ -4,6 +4,7 @@ import com.marketplace.identity.application.AuthSession;
 import com.marketplace.identity.application.ClientContext;
 import com.marketplace.identity.application.IdentityService;
 import com.marketplace.identity.application.LoginCommand;
+import com.marketplace.identity.application.PrivacyStatusPort;
 import com.marketplace.identity.application.RegistrationCommand;
 import com.marketplace.platform.domain.Result;
 import com.marketplace.platform.infrastructure.web.ProblemDetailsFactory;
@@ -27,11 +28,14 @@ public class AuthController {
     private final IdentityService identity;
     private final AuthCookies cookies;
     private final ProblemDetailsFactory problems;
+    private final PrivacyStatusPort privacyStatus;
 
-    public AuthController(IdentityService identity, AuthCookies cookies, ProblemDetailsFactory problems) {
+    public AuthController(IdentityService identity, AuthCookies cookies, ProblemDetailsFactory problems,
+            PrivacyStatusPort privacyStatus) {
         this.identity = identity;
         this.cookies = cookies;
         this.problems = problems;
+        this.privacyStatus = privacyStatus;
     }
 
     @PostMapping("/register")
@@ -61,7 +65,8 @@ public class AuthController {
         AuthSession session = result.successValue().orElseThrow();
         response.addHeader(HttpHeaders.SET_COOKIE, cookies.refresh(session.refreshToken()).toString());
         return ResponseEntity.ok(new AuthViews.LoggedIn(AuthViews.User.from(session.user()),
-                session.accessToken(), session.expiresInSeconds()));
+                session.accessToken(), session.expiresInSeconds(),
+                privacyStatus.latestErasure(session.user().id()).orElse(null)));
     }
 
     @PostMapping("/refresh")
