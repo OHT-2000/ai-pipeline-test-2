@@ -37,11 +37,16 @@ export function BannerPreview({ values, previewUrl }: BannerPreviewProps) {
           alt={values.altText.trim() || 'Banner image preview'}
           className={cn(
             'w-full rounded-sm border border-border object-cover',
-            values.slot === 'HOME_HERO' ? 'aspect-[16/9]' : 'aspect-[3/2]',
+            values.slot === 'HOME_HERO' ? 'aspect-[3/1] max-h-[400px]' : 'aspect-[3/2]',
           )}
         />
       ) : (
-        <div className="flex aspect-[16/9] flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-border-control bg-surface-muted text-text-muted">
+        <div
+          className={cn(
+            'flex flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-border-control bg-surface-muted text-text-muted',
+            values.slot === 'HOME_HERO' ? 'aspect-[3/1] max-h-[400px]' : 'aspect-[3/2]',
+          )}
+        >
           <ImageIcon aria-hidden="true" className="h-8 w-8" />
           <p className="text-sm">Image preview</p>
         </div>
