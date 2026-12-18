@@ -19,6 +19,7 @@ export interface PrivacyRequestView {
   cancelledAt: string | null;
   graceEndsAt: string | null;
   deferralReason: string | null;
+  deferredUntil: string | null;
   downloadExpiresAt: string | null;
   downloadAvailable: boolean;
   downloadExpired: boolean;
@@ -76,7 +77,13 @@ export const privacyApi = {
   requestExport(): Promise<{ requestId: string; status: string }> {
     return apiClient.post('/me/privacy/exports', {});
   },
-  requestErasure(): Promise<{ requestId: string; status: string; graceEndsAt: string }> {
+  requestErasure(): Promise<{
+    requestId: string;
+    status: string;
+    graceEndsAt: string;
+    deferralReason: string | null;
+    deferredUntil: string | null;
+  }> {
     return apiClient.post('/me/privacy/erasure', {});
   },
   cancelErasure(): Promise<{ status: string }> {

@@ -14,7 +14,7 @@ import { authApi } from './authApi';
 import { AuthErrorSummary } from './AuthErrorSummary';
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = safeReturnTo(new URLSearchParams(location.search).get('returnTo'));
@@ -101,7 +101,10 @@ export function LoginPage() {
     try {
       await authApi.cancelErasure();
       setBlockedAccount(null);
-      navigate('/account', { replace: true });
+      signOut('/login', {
+        title: 'Deletion cancelled',
+        description: 'Your account is active again. Sign in to continue.',
+      });
     } catch (error) {
       setCancelError(
         isApiError(error) ? error.message : 'The deletion request could not be cancelled. Try again.',

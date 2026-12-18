@@ -25,6 +25,13 @@ const exportRow = {
   updatedAt: '2026-02-01T09:00:01Z',
 };
 
+const requestedExportRow = {
+  ...exportRow,
+  status: 'REQUESTED',
+  completedAt: null,
+  updatedAt: '2026-02-01T09:00:00Z',
+};
+
 const erasureRow = {
   id: 'request-erasure',
   userId: 'user-3',
@@ -51,7 +58,7 @@ function problem(status: number, code: string, detail: string) {
 
 describe('admin privacy requests (AC-195, AC-230)', () => {
   it('lists request metadata only and stays axe clean', async () => {
-    server.use(http.get('/api/v1/admin/privacy/requests', () => HttpResponse.json(page([exportRow, erasureRow]))));
+    server.use(http.get('/api/v1/admin/privacy/requests', () => HttpResponse.json(page([requestedExportRow, erasureRow]))));
     const { container } = renderApp(['/admin/privacy'], { session });
 
     expect(await screen.findByRole('heading', { name: 'Privacy requests', level: 1 })).toBeInTheDocument();
@@ -59,19 +66,19 @@ describe('admin privacy requests (AC-195, AC-230)', () => {
     expect(within(table).getByText('user-2')).toBeInTheDocument();
     expect(within(table).getByText('user-3')).toBeInTheDocument();
     expect(within(table).getByText('EXPORT')).toBeInTheDocument();
-    expect(within(table).getByText('REQUESTED')).toBeInTheDocument();
-    expect(within(table).getByRole('button', { name: 'Complete' })).toBeInTheDocument();
+    expect(within(table).getAllByText('REQUESTED').length).toBeGreaterThan(0);
+    expect(within(table).getAllByRole('button', { name: 'Complete' })).toHaveLength(1);
     expect(screen.getByLabelText('Privacy request cards')).toBeInTheDocument();
     expect(screen.queryByText(/data\.json/i)).not.toBeInTheDocument();
 
     await expectNoSeriousViolations(container);
   });
 
-  it('completes a request and announces the new status', async () => {
-    let current = erasureRow;
+  it('completes an export request and announces the new status', async () => {
+    let current = requestedExportRow;
     server.use(
       http.get('/api/v1/admin/privacy/requests', () => HttpResponse.json(page([current]))),
-      http.patch('/api/v1/admin/privacy/requests/request-erasure', async ({ request }) => {
+      http.patch('/api/v1/admin/privacy/requests/request-export', async ({ request }) => {
         const body = (await request.json()) as { status: string };
         current = { ...current, status: body.status, updatedAt: '2026-02-03T09:00:00Z' };
         return HttpResponse.json(current);
@@ -83,7 +90,7 @@ describe('admin privacy requests (AC-195, AC-230)', () => {
     const table = await screen.findByRole('table', { name: 'Privacy requests' });
     await browser.click(within(table).getByRole('button', { name: 'Complete' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Export contents are not shown or changed/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/does not remove or change any data/i)).toBeInTheDocument();
     await browser.click(within(dialog).getByRole('button', { name: 'Complete request' }));
 
     expect((await screen.findAllByText(/Privacy request completed\./)).length).toBeGreaterThan(0);

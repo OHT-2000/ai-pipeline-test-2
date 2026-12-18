@@ -232,6 +232,8 @@ class Feature013IntegrationTest extends AbstractIntegrationTest {
 
         Response relogin = login(user.email());
         assertThat(relogin.status()).as(relogin.body()).isEqualTo(200);
+        assertThat(json(relogin).get("privacy").get("status").asText()).isEqualTo("REQUESTED");
+        assertThat(json(relogin).get("privacy").get("graceEndsAt").isNull()).isFalse();
         String restrictedToken = json(relogin).get("accessToken").asText();
         Response restrictedMe = get("/api/v1/me", restrictedToken);
         assertThat(restrictedMe.status()).isEqualTo(403);
@@ -348,7 +350,8 @@ class Feature013IntegrationTest extends AbstractIntegrationTest {
         Map<String, Object> account = jdbc.queryForMap("SELECT * FROM app_user WHERE id = ?::uuid",
                 seller.id().toString());
         assertThat(account.get("status")).isEqualTo("DELETED");
-        assertThat(String.valueOf(account.get("email"))).isEqualTo("deleted+" + seller.id() + "@invalid");
+        assertThat(String.valueOf(account.get("email")))
+                .isEqualTo(com.marketplace.privacy.domain.AnonymizationPlan.emailFor(seller.id()));
         assertThat(account.get("display_name")).isEqualTo("Deleted user");
         assertThat(account.get("phone_e164")).isNull();
         assertThat(account.get("city")).isNull();
@@ -425,6 +428,13 @@ class Feature013IntegrationTest extends AbstractIntegrationTest {
         Response paidRequest = post("/api/v1/me/privacy/erasure", Map.of(), paidBuyer.token());
         assertThat(paidRequest.status()).isEqualTo(202);
         assertThat(json(paidRequest).get("status").asText()).isEqualTo("DEFERRED");
+        assertThat(json(paidRequest).get("deferralReason").asText()).isEqualTo("PAID_ORDER");
+        assertThat(json(paidRequest).get("deferredUntil").isNull()).isFalse();
+        Response paidLogin = login(paidBuyer.email());
+        assertThat(paidLogin.status()).as(paidLogin.body()).isEqualTo(200);
+        assertThat(json(paidLogin).get("privacy").get("status").asText()).isEqualTo("DEFERRED");
+        assertThat(json(paidLogin).get("privacy").get("deferralReason").asText()).isEqualTo("PAID_ORDER");
+        assertThat(json(paidLogin).get("privacy").get("deferredUntil").isNull()).isFalse();
         assertThat(jdbc.queryForObject("SELECT deferral_reason FROM privacy_request WHERE user_id = ?::uuid "
                 + "AND type = 'ERASURE'", String.class, paidBuyer.id().toString())).isEqualTo("PAID_ORDER");
         backdateGrace(paidBuyer.id());
@@ -556,8 +566,10 @@ class Feature013IntegrationTest extends AbstractIntegrationTest {
         Registered admin = register("admin", false);
         grantRole(admin.id(), "ADMIN");
         Registered user = register("subject", false);
-        Response erasure = post("/api/v1/me/privacy/erasure", Map.of(), user.token());
-        UUID requestId = UUID.fromString(json(erasure).get("requestId").asText());
+        Response export = post("/api/v1/me/privacy/exports", Map.of(), user.token());
+        UUID requestId = UUID.fromString(json(export).get("requestId").asText());
+        jdbc.update("UPDATE privacy_request SET status = 'REQUESTED', completed_at = NULL "
+                + "WHERE id = ?::uuid", requestId.toString());
 
         Response invalid = patch("/api/v1/admin/privacy/requests/" + requestId,
                 Map.of("status", "DEFERRED"), admin.token());
@@ -576,20 +588,43 @@ class Feature013IntegrationTest extends AbstractIntegrationTest {
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'PRIVACY_REQUEST_STATUS_UPDATED' "
                 + "AND target_id = ?::uuid", user.id().toString())).isEqualTo(1);
 
-        Response again = patch("/api/v1/admin/privacy/requests/" + requestId,
+        Response repeated = patch("/api/v1/admin/privacy/requests/" + requestId,
                 Map.of("status", "CANCELLED"), admin.token());
-        assertThat(again.status()).isEqualTo(409);
-        assertThat(code(again)).isEqualTo("MARKETPLACE_INVALID_STATE_TRANSITION");
+        assertThat(repeated.status()).as(repeated.body()).isEqualTo(409);
+        assertThat(code(repeated)).isEqualTo("MARKETPLACE_INVALID_STATE_TRANSITION");
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'PRIVACY_REQUEST_STATUS_UPDATED' "
                 + "AND target_id = ?::uuid", user.id().toString())).isEqualTo(1);
 
-        Registered second = register("subject2", false);
-        Response secondErasure = post("/api/v1/me/privacy/erasure", Map.of(), second.token());
-        UUID secondId = UUID.fromString(json(secondErasure).get("requestId").asText());
-        Response cancelled = patch("/api/v1/admin/privacy/requests/" + secondId,
+        Response erasure = post("/api/v1/me/privacy/erasure", Map.of(), user.token());
+        UUID erasureId = UUID.fromString(json(erasure).get("requestId").asText());
+        Response erasureComplete = patch("/api/v1/admin/privacy/requests/" + erasureId,
+                Map.of("status", "COMPLETED"), admin.token());
+        assertThat(erasureComplete.status()).as(erasureComplete.body()).isEqualTo(409);
+        assertThat(code(erasureComplete)).isEqualTo("MARKETPLACE_INVALID_STATE_TRANSITION");
+        assertThat(jdbc.queryForObject("SELECT status FROM privacy_request WHERE id = ?::uuid",
+                String.class, erasureId.toString())).isEqualTo("REQUESTED");
+        assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'PRIVACY_REQUEST_STATUS_UPDATED' "
+                + "AND target_id = ?::uuid", user.id().toString())).isEqualTo(1);
+
+        Response erasureCancel = patch("/api/v1/admin/privacy/requests/" + erasureId,
                 Map.of("status", "CANCELLED"), admin.token());
-        assertThat(cancelled.status()).as(cancelled.body()).isEqualTo(200);
-        assertThat(json(cancelled).get("status").asText()).isEqualTo("CANCELLED");
+        assertThat(erasureCancel.status()).as(erasureCancel.body()).isEqualTo(200);
+        assertThat(json(erasureCancel).get("status").asText()).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT status FROM app_user WHERE id = ?::uuid",
+                String.class, user.id().toString())).isEqualTo("ACTIVE");
+        assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'PRIVACY_REQUEST_STATUS_UPDATED' "
+                + "AND target_id = ?::uuid", user.id().toString())).isEqualTo(2);
+
+        Registered second = register("subject2", false);
+        Response secondExport = post("/api/v1/me/privacy/exports", Map.of(), second.token());
+        UUID secondId = UUID.fromString(json(secondExport).get("requestId").asText());
+        jdbc.update("UPDATE privacy_request SET status = 'REQUESTED', completed_at = NULL "
+                + "WHERE id = ?::uuid", secondId.toString());
+        Response cancelledExport = patch("/api/v1/admin/privacy/requests/" + secondId,
+                Map.of("status", "CANCELLED"), admin.token());
+        assertThat(cancelledExport.status()).as(cancelledExport.body()).isEqualTo(200);
+        assertThat(json(cancelledExport).get("status").asText()).isEqualTo("CANCELLED");
+        assertThat(json(cancelledExport).propertyNames()).doesNotContain("archivePath");
     }
 
     @Test
@@ -611,28 +646,58 @@ class Feature013IntegrationTest extends AbstractIntegrationTest {
         jdbc.update("INSERT INTO idempotency_key (user_id, key, endpoint, request_hash, created_at) "
                 + "VALUES (?::uuid, 'new-key', '/test', 'hash', now())", user);
         jdbc.update("INSERT INTO metric_daily (metric_name, stat_date, value) "
-                + "VALUES ('old.metric', current_date - 400, 1)");
+                + "VALUES ('old.metric', current_date - 800, 1)");
+        jdbc.update("INSERT INTO metric_daily (metric_name, stat_date, value) "
+                + "VALUES ('retained.metric', current_date - 400, 1)");
         jdbc.update("INSERT INTO metric_daily (metric_name, stat_date, value) "
                 + "VALUES ('new.metric', current_date, 1)");
         jdbc.update("INSERT INTO audit_log (action, created_at) "
                 + "VALUES ('OLD_AUDIT', now() - interval '400 days')");
 
+        UUID bannerMedia = UUID.randomUUID();
+        jdbc.update("INSERT INTO media_upload (id, owner_id, storage_path, purpose, content_type, byte_size, "
+                + "status) VALUES (?::uuid, ?::uuid, ?, 'BANNER', 'image/png', 1, 'READY')",
+                bannerMedia.toString(), user, "retention/" + bannerMedia);
+        UUID banner = UUID.randomUUID();
+        jdbc.update("INSERT INTO banner (id, title, media_id, alt_text, target_url, slot, starts_at, ends_at, "
+                + "created_by) VALUES (?::uuid, 'Retention banner', ?::uuid, 'Retention banner', "
+                + "'https://example.test/banner', 'HOME_HERO', now() - interval '1 day', now() + interval '1 day', "
+                + "?::uuid)", banner.toString(), bannerMedia.toString(), user);
+        jdbc.update("INSERT INTO banner_daily_stat (banner_id, stat_date, impressions, clicks) "
+                + "VALUES (?::uuid, current_date - 800, 1, 0)", banner.toString());
+        jdbc.update("INSERT INTO banner_daily_stat (banner_id, stat_date, impressions, clicks) "
+                + "VALUES (?::uuid, current_date, 1, 0)", banner.toString());
+
+        Registered exporter = register("retention-exporter", false);
+        Response export = post("/api/v1/me/privacy/exports", Map.of(), exporter.token());
+        UUID exportId = UUID.fromString(json(export).get("requestId").asText());
+        jdbc.update("UPDATE privacy_request SET archive_expires_at = now() - interval '1 day' "
+                + "WHERE id = ?::uuid", exportId.toString());
+
         privacyScheduler.retain();
-        assertThat(count("SELECT count(*) FROM refresh_token")).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM login_attempt")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM refresh_token")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM login_attempt")).isEqualTo(2);
         assertThat(count("SELECT count(*) FROM idempotency_key")).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM metric_daily")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM metric_daily WHERE metric_name IN ('retained.metric', 'new.metric')"))
+                .isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM metric_daily WHERE metric_name = 'old.metric'")).isZero();
+        assertThat(count("SELECT count(*) FROM metric_daily WHERE metric_name = 'retained.metric'")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM banner_daily_stat")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT archive_path FROM privacy_request WHERE id = ?::uuid",
+                String.class, exportId.toString())).isNull();
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'OLD_AUDIT'")).isEqualTo(1);
         Map<String, Object> firstRun = jdbc.queryForMap("SELECT claimed_count, failed_count, status "
                 + "FROM scheduled_job_run WHERE job_name = 'privacy-retention' ORDER BY id DESC LIMIT 1");
         assertThat(firstRun.get("status")).isEqualTo("SUCCESS");
-        assertThat(((Number) firstRun.get("claimed_count")).intValue()).isEqualTo(4);
+        assertThat(((Number) firstRun.get("claimed_count")).intValue()).isEqualTo(6);
 
         privacyScheduler.retain();
-        assertThat(count("SELECT count(*) FROM refresh_token")).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM login_attempt")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM refresh_token")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM login_attempt")).isEqualTo(2);
         assertThat(count("SELECT count(*) FROM idempotency_key")).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM metric_daily")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM metric_daily WHERE metric_name IN ('retained.metric', 'new.metric')"))
+                .isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM banner_daily_stat")).isEqualTo(1);
         Map<String, Object> secondRun = jdbc.queryForMap("SELECT claimed_count, status "
                 + "FROM scheduled_job_run WHERE job_name = 'privacy-retention' ORDER BY id DESC LIMIT 1");
         assertThat(((Number) secondRun.get("claimed_count")).intValue()).isZero();

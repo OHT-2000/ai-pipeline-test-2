@@ -85,50 +85,6 @@ public class JdbcIdentityRepository implements IdentityRepository {
     }
 
     @Override
-    public boolean cancelDeletion(UUID userId, Instant now) {
-        return jdbc.update("""
-                UPDATE app_user SET status = 'ACTIVE', updated_at = ?, version = version + 1
-                WHERE id = ? AND status = 'PENDING_DELETION'
-                """, ts(now), userId) == 1;
-    }
-
-    @Override
-    public boolean hasOpenErasure(UUID userId) {
-        Boolean exists = jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM privacy_request
-                                WHERE user_id = ? AND type = 'ERASURE'
-                                  AND status IN ('REQUESTED', 'DEFERRED'))
-                """, Boolean.class, userId);
-        return Boolean.TRUE.equals(exists);
-    }
-
-    @Override
-    public boolean isErasureGraceOpen(UUID userId, Instant now) {
-        Boolean exists = jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM privacy_request
-                                WHERE user_id = ? AND type = 'ERASURE'
-                                  AND status IN ('REQUESTED', 'DEFERRED')
-                                  AND grace_ends_at > ?)
-                """, Boolean.class, userId, ts(now));
-        return Boolean.TRUE.equals(exists);
-    }
-
-    @Override
-    public boolean cancelOpenPrivacyRequest(UUID userId, Instant now) {
-        return jdbc.update("""
-                UPDATE privacy_request
-                   SET status = 'CANCELLED', cancelled_at = ?, status_updated_at = ?, updated_at = ?,
-                       version = version + 1
-                 WHERE user_id = ? AND type = 'ERASURE' AND status IN ('REQUESTED','DEFERRED')
-                """, ts(now), ts(now), ts(now), userId) > 0;
-    }
-
-    @Override
-    public void invalidateSessionsBefore(UUID userId, Instant cutoff) {
-        jdbc.update("UPDATE app_user SET session_invalid_before = ? WHERE id = ?", ts(cutoff), userId);
-    }
-
-    @Override
     public void updateProfile(UUID userId, String displayName, String phone, String city,
             boolean contactSharingEnabled, Instant contactSharingUpdatedAt, Instant now) {
         jdbc.update("""

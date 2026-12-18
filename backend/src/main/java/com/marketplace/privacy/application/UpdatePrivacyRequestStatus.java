@@ -9,6 +9,7 @@ import com.marketplace.privacy.api.PrivacyViews;
 import com.marketplace.privacy.domain.PrivacyRepository;
 import com.marketplace.privacy.domain.PrivacyRequest;
 import com.marketplace.privacy.domain.PrivacyRequestStatus;
+import com.marketplace.privacy.domain.PrivacyRequestType;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
@@ -61,7 +62,26 @@ public class UpdatePrivacyRequestStatus {
             return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
                     "Only a requested privacy request can be updated"));
         }
+        if (target == PrivacyRequestStatus.COMPLETED && request.type() == PrivacyRequestType.ERASURE) {
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
+                    "Erasure requests are completed by anonymization; cancel the request instead"));
+        }
         Instant now = clock.now();
+        if (target == PrivacyRequestStatus.CANCELLED && request.type() == PrivacyRequestType.ERASURE) {
+            Optional<PrivacyRepository.AccountState> account = repository.lockAccount(request.userId());
+            if (account.isEmpty() || "DELETED".equals(account.get().status())) {
+                return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
+                        "A deleted account cannot be restored"));
+            }
+            if ("PENDING_DELETION".equals(account.get().status())) {
+                if (!repository.restoreActive(request.userId(), now)) {
+                    return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
+                            "The account could not be restored"));
+                }
+                repository.revokeAllRefreshTokens(request.userId(), now);
+                repository.invalidateSessionsBefore(request.userId(), now);
+            }
+        }
         if (!repository.updateStatus(requestId, PrivacyRequestStatus.REQUESTED, target, now)) {
             return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
                     "The privacy request changed before the update"));

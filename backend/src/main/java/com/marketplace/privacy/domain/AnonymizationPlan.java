@@ -1,6 +1,10 @@
 package com.marketplace.privacy.domain;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -37,10 +41,16 @@ public record AnonymizationPlan(UUID userId, String email, String displayName, I
      * Builds the non-routable placeholder for an account id.
      *
      * @param userId account id
-     * @return {@code deleted+<uuid>@invalid}
+     * @return {@code deleted+<sha256>@invalid}
      */
     public static String emailFor(UUID userId) {
-        return PLACEHOLDER_PREFIX + userId + PLACEHOLDER_DOMAIN;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(userId.toString().getBytes(StandardCharsets.UTF_8));
+            return PLACEHOLDER_PREFIX + HexFormat.of().formatHex(digest) + PLACEHOLDER_DOMAIN;
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is required by the JVM", ex);
+        }
     }
 
     /**

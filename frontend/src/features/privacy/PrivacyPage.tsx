@@ -38,15 +38,20 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function PrivacyPage() {
-  const { user, updateUser, signOut } = useAuth();
+  const { user, session, updateUser, signOut } = useAuth();
   const { showToast } = useToast();
   const initialFocusDone = useRef(false);
+  const actionErrorRef = useRef<HTMLDivElement>(null);
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [requests, setRequests] = useState<PrivacyRequestView[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingDeletion, setPendingDeletion] = useState(user?.status === 'PENDING_DELETION');
-  const [graceEndsAt, setGraceEndsAt] = useState<string | null>(null);
+  const [graceEndsAt, setGraceEndsAt] = useState<string | null>(session?.privacy?.graceEndsAt ?? null);
+  const [deferral, setDeferral] = useState<{ reason: string | null; until: string | null }>({
+    reason: session?.privacy?.deferralReason ?? null,
+    until: session?.privacy?.deferredUntil ?? null,
+  });
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [exportBusy, setExportBusy] = useState(false);
@@ -100,14 +105,22 @@ export function PrivacyPage() {
     }
   }, [loading]);
 
+  useEffect(() => {
+    if (actionError) {
+      actionErrorRef.current?.scrollIntoView({ block: 'center' });
+      actionErrorRef.current?.focus();
+    }
+  }, [actionError]);
+
   const latestExport = latestOf(requests, 'EXPORT');
   const latestErasure = latestOf(requests, 'ERASURE');
   const exportPending = latestExport?.status === 'REQUESTED';
 
   const markPending = useCallback(
-    (grace: string | null) => {
+    (grace: string | null, reason: string | null, until: string | null) => {
       setPendingDeletion(true);
       setGraceEndsAt(grace);
+      setDeferral({ reason, until });
       if (user) {
         updateUser({
           id: user.id,
@@ -157,8 +170,10 @@ export function PrivacyPage() {
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = `privacy-export-${requestId}.zip`;
+      document.body.append(anchor);
       anchor.click();
-      URL.revokeObjectURL(url);
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
       setAnnouncement('Your data export download has started.');
     } catch (error) {
       if (isApiError(error) && error.status === 410) {
@@ -186,13 +201,18 @@ export function PrivacyPage() {
     try {
       const result = await privacyApi.requestErasure();
       setDialogOpen(false);
-      markPending(result.graceEndsAt);
+      markPending(result.graceEndsAt, result.deferralReason, result.deferredUntil);
+      const deferred = result.status === 'DEFERRED';
       setAnnouncement(
-        'Account deletion requested. Your account is in a 30-day grace period and can be restored.',
+        deferred
+          ? 'Account deletion requested. Anonymization is deferred until your open order or auction is resolved.'
+          : 'Account deletion requested. Your account is in a 30-day grace period and can be restored.',
       );
       showToast({
         title: 'Deletion requested',
-        description: 'Your account enters a 30-day grace period.',
+        description: deferred
+          ? 'Anonymization waits for your open order or auction.'
+          : 'Your account enters a 30-day grace period.',
         variant: 'success',
       });
     } catch (error) {
@@ -256,15 +276,11 @@ export function PrivacyPage() {
       </p>
 
       {actionError ? (
-        <Alert variant="danger" title={actionError.title}>
-          {actionError.message}
-        </Alert>
-      ) : null}
-
-      {announcement ? (
-        <Alert variant="success" title="Privacy request updated">
-          {announcement}
-        </Alert>
+        <div ref={actionErrorRef} tabIndex={-1} className="focus-ring rounded-md">
+          <Alert variant="danger" title={actionError.title}>
+            {actionError.message}
+          </Alert>
+        </div>
       ) : null}
 
       {loading ? (
@@ -283,8 +299,9 @@ export function PrivacyPage() {
 
       {!loading && !loadError ? (
         <>
-          <section
-            aria-labelledby="consent-heading"
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section
+              aria-labelledby="consent-heading"
             className="space-y-3 rounded-md border border-border bg-surface p-4"
           >
             <h2 id="consent-heading">Consent history</h2>
@@ -385,7 +402,8 @@ export function PrivacyPage() {
                 )}
               </>
             )}
-          </section>
+            </section>
+          </div>
 
           <section
             aria-labelledby="erasure-heading"
@@ -398,23 +416,26 @@ export function PrivacyPage() {
             </p>
             {pendingDeletion ? (
               <div className="space-y-3">
-                <Alert variant="warning" title="Account deletion pending">
-                  {graceEndsAt
-                    ? `Your account is scheduled for anonymization after ${formatDate(graceEndsAt)}. You can cancel during the grace period.`
-                    : 'Your account is in the deletion grace period. You can cancel the deletion to keep your account.'}
+                <Alert
+                  variant="warning"
+                  title={deferral.reason ? 'Account deletion deferred' : 'Account deletion pending'}
+                >
+                  {deferral.reason ? (
+                    <>
+                      Anonymization is deferred because {deferralReasonText(deferral.reason)}.
+                      {deferral.until ? ` The latest deferral ends ${formatDateTime(deferral.until)}.` : ''}
+                      {graceEndsAt ? ` Your grace period ends ${formatDate(graceEndsAt)}.` : ''} You can cancel the
+                      deletion to keep your account.
+                    </>
+                  ) : graceEndsAt ? (
+                    `Your account is scheduled for anonymization after ${formatDate(graceEndsAt)}. You can cancel during the grace period.`
+                  ) : (
+                    'Your account is in the deletion grace period. You can cancel the deletion to keep your account.'
+                  )}
                 </Alert>
                 <Button variant="secondary" busy={cancelBusy} onClick={() => void cancelDeletion()}>
                   Cancel deletion
                 </Button>
-              </div>
-            ) : latestErasure && latestErasure.status === 'DEFERRED' ? (
-              <div className="space-y-2 text-sm">
-                <p className="font-semibold">Deletion deferred</p>
-                <p>
-                  You have an open order or auction. Anonymization waits until it is resolved or the 90-day limit is
-                  reached.
-                </p>
-                <p>Grace period ends {formatDate(latestErasure.graceEndsAt)}.</p>
               </div>
             ) : latestErasure && latestErasure.status === 'CANCELLED' ? (
               <div className="space-y-3">
@@ -442,4 +463,17 @@ export function PrivacyPage() {
       />
     </section>
   );
+}
+
+function deferralReasonText(reason: string): string {
+  switch (reason) {
+    case 'PAID_ORDER':
+      return 'you have a paid order in progress';
+    case 'OPEN_AUCTION':
+      return 'you have an open auction';
+    case 'PAID_ORDER_AND_OPEN_AUCTION':
+      return 'you have a paid order in progress and an open auction';
+    default:
+      return 'an open order or auction exists';
+  }
 }

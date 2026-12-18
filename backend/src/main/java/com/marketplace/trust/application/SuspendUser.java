@@ -1,7 +1,7 @@
 package com.marketplace.trust.application;
 
 import com.marketplace.identity.application.CurrentUser;
-import com.marketplace.identity.domain.IdentityRepository;
+import com.marketplace.identity.application.IdentityAccess;
 import com.marketplace.platform.domain.ClockPort;
 import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
@@ -33,11 +33,11 @@ public class SuspendUser {
     private static final String SUSPENDED = "SUSPENDED";
 
     private final ModerationRepository repository;
-    private final IdentityRepository identities;
+    private final IdentityAccess identities;
     private final AuditTrail audit;
     private final ClockPort clock;
 
-    public SuspendUser(ModerationRepository repository, IdentityRepository identities, AuditTrail audit,
+    public SuspendUser(ModerationRepository repository, IdentityAccess identities, AuditTrail audit,
             ClockPort clock) {
         this.repository = repository;
         this.identities = identities;

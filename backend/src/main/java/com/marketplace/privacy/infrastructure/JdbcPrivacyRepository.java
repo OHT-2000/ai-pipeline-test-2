@@ -130,15 +130,34 @@ public class JdbcPrivacyRepository implements PrivacyRepository {
     }
 
     @Override
-    public void attachArchive(UUID id, String archivePath, Instant expiresAt, Instant completedAt,
+    public boolean attachArchive(UUID id, String archivePath, Instant expiresAt, Instant completedAt,
             Instant updatedAt) {
-        jdbc.update("""
+        return jdbc.update("""
                 UPDATE privacy_request
                    SET archive_path = ?, archive_expires_at = ?, status = 'COMPLETED', completed_at = ?,
                        status_updated_at = ?, updated_at = ?, version = version + 1
                  WHERE id = ?::uuid AND status = 'REQUESTED'
                 """, archivePath, timestamp(expiresAt), timestamp(completedAt), timestamp(updatedAt),
-                timestamp(updatedAt), text(id));
+                timestamp(updatedAt), text(id)) == 1;
+    }
+
+    @Override
+    public List<PrivacyRequest> findExpiredExportArchives(Instant now, int limit) {
+        return jdbc.query("SELECT " + REQUEST_COLUMNS + """
+                 FROM privacy_request
+                WHERE type = 'EXPORT' AND archive_path IS NOT NULL AND archive_expires_at <= ?
+                ORDER BY archive_expires_at, id
+                LIMIT ?
+                """, REQUEST_MAPPER, timestamp(now), limit);
+    }
+
+    @Override
+    public boolean clearArchive(UUID id, Instant at) {
+        return jdbc.update("""
+                UPDATE privacy_request
+                   SET archive_path = NULL, archive_expires_at = NULL, updated_at = ?, version = version + 1
+                 WHERE id = ?::uuid AND archive_path IS NOT NULL
+                """, timestamp(at), text(id)) == 1;
     }
 
     @Override
@@ -204,6 +223,15 @@ public class JdbcPrivacyRepository implements PrivacyRepository {
                 UPDATE app_user
                    SET status = 'PENDING_DELETION', updated_at = ?, version = version + 1
                  WHERE id = ?::uuid AND status = 'ACTIVE'
+                """, timestamp(at), text(userId)) == 1;
+    }
+
+    @Override
+    public boolean restoreActive(UUID userId, Instant at) {
+        return jdbc.update("""
+                UPDATE app_user
+                   SET status = 'ACTIVE', updated_at = ?, version = version + 1
+                 WHERE id = ?::uuid AND status = 'PENDING_DELETION'
                 """, timestamp(at), text(userId)) == 1;
     }
 
@@ -484,6 +512,11 @@ public class JdbcPrivacyRepository implements PrivacyRepository {
     @Override
     public int deleteOldMetrics(LocalDate cutoff) {
         return jdbc.update("DELETE FROM metric_daily WHERE stat_date < ?", java.sql.Date.valueOf(cutoff));
+    }
+
+    @Override
+    public int deleteOldBannerStats(LocalDate cutoff) {
+        return jdbc.update("DELETE FROM banner_daily_stat WHERE stat_date < ?", java.sql.Date.valueOf(cutoff));
     }
 
     private static String filters(PrivacyRequestType type, PrivacyRequestStatus status, List<Object> args) {

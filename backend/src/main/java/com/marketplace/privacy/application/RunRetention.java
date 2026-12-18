@@ -1,11 +1,14 @@
 package com.marketplace.privacy.application;
 
 import com.marketplace.platform.domain.ClockPort;
+import com.marketplace.privacy.domain.ExportArchive;
 import com.marketplace.privacy.domain.PrivacyRepository;
+import com.marketplace.privacy.domain.PrivacyRequest;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,23 +24,28 @@ public class RunRetention {
     public static final String JOB_NAME = "privacy-retention";
 
     private final PrivacyRepository repository;
+    private final ExportArchive archive;
     private final ClockPort clock;
     private final int refreshTokenDays;
     private final int loginAttemptDays;
     private final int idempotencyKeyHours;
     private final int metricDays;
+    private final int archiveBatchSize;
 
-    public RunRetention(PrivacyRepository repository, ClockPort clock,
+    public RunRetention(PrivacyRepository repository, ExportArchive archive, ClockPort clock,
             @Value("${marketplace.privacy.refresh-token-retention-days:30}") int refreshTokenDays,
             @Value("${marketplace.privacy.login-attempt-retention-days:90}") int loginAttemptDays,
             @Value("${marketplace.privacy.idempotency-key-retention-hours:24}") int idempotencyKeyHours,
-            @Value("${marketplace.privacy.metric-retention-days:365}") int metricDays) {
+            @Value("${marketplace.privacy.metric-retention-days:730}") int metricDays,
+            @Value("${marketplace.privacy.archive-purge-batch:100}") int archiveBatchSize) {
         this.repository = repository;
+        this.archive = archive;
         this.clock = clock;
         this.refreshTokenDays = Math.max(1, refreshTokenDays);
         this.loginAttemptDays = Math.max(1, loginAttemptDays);
         this.idempotencyKeyHours = Math.max(1, idempotencyKeyHours);
         this.metricDays = Math.max(1, metricDays);
+        this.archiveBatchSize = Math.max(1, archiveBatchSize);
     }
 
     /**
@@ -53,7 +61,22 @@ public class RunRetention {
         int idempotencyKeys = repository.deleteOldIdempotencyKeys(now.minus(Duration.ofHours(idempotencyKeyHours)));
         LocalDate metricCutoff = LocalDate.ofInstant(now, ZoneOffset.UTC).minusDays(metricDays);
         int metrics = repository.deleteOldMetrics(metricCutoff);
-        return new RetentionOutcome(refreshTokens, loginAttempts, idempotencyKeys, metrics);
+        int bannerStats = repository.deleteOldBannerStats(metricCutoff);
+        int archives = purgeExpiredArchives(now);
+        return new RetentionOutcome(refreshTokens, loginAttempts, idempotencyKeys, metrics, bannerStats,
+                archives);
+    }
+
+    private int purgeExpiredArchives(Instant now) {
+        List<PrivacyRequest> expired = repository.findExpiredExportArchives(now, archiveBatchSize);
+        int deleted = 0;
+        for (PrivacyRequest request : expired) {
+            if (request.archivePath() != null && archive.delete(request.archivePath())
+                    && repository.clearArchive(request.id(), now)) {
+                deleted++;
+            }
+        }
+        return deleted;
     }
 
     /**
@@ -63,16 +86,19 @@ public class RunRetention {
      * @param loginAttempts old login attempts
      * @param idempotencyKeys old idempotency keys
      * @param metrics old metric days
+     * @param bannerStats old banner statistic days
+     * @param archives expired export archives
      */
-    public record RetentionOutcome(int refreshTokens, int loginAttempts, int idempotencyKeys, int metrics) {
+    public record RetentionOutcome(int refreshTokens, int loginAttempts, int idempotencyKeys, int metrics,
+            int bannerStats, int archives) {
 
         /**
-         * Total rows deleted by the run.
+         * Total items deleted by the run.
          *
          * @return sum of all targets
          */
         public int total() {
-            return refreshTokens + loginAttempts + idempotencyKeys + metrics;
+            return refreshTokens + loginAttempts + idempotencyKeys + metrics + bannerStats + archives;
         }
     }
 }

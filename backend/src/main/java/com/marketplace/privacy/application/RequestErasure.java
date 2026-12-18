@@ -94,7 +94,7 @@ public class RequestErasure {
                 metadata, now);
         return Result.ok(new PrivacyViews.ErasureRequest(requestId,
                 reason == null ? PrivacyRequestStatus.REQUESTED.name() : PrivacyRequestStatus.DEFERRED.name(),
-                graceEndsAt));
+                graceEndsAt, reason, deferredUntil));
     }
 
     private static String deferralReason(boolean paidOrders, boolean openAuctions) {

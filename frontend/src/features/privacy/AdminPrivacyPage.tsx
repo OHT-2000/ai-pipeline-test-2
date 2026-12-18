@@ -270,8 +270,10 @@ export function AdminPrivacyPage() {
         title={transition?.status === 'COMPLETED' ? 'Complete privacy request?' : 'Cancel privacy request?'}
         description={
           transition?.status === 'COMPLETED'
-            ? 'Completing records the request as fulfilled. Export contents are not shown or changed.'
-            : 'Cancelling records the request as cancelled. This cannot be undone.'
+            ? 'Completing records the request as fulfilled. It does not remove or change any data.'
+            : transition?.request.type === 'ERASURE'
+              ? 'Cancelling stops the erasure and restores the account to active.'
+              : 'Cancelling records the export request as cancelled. This cannot be undone.'
         }
         confirmLabel={transition?.status === 'COMPLETED' ? 'Complete request' : 'Cancel request'}
         busy={transitionBusy}
@@ -308,9 +310,11 @@ function RequestActions({
   }
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="secondary" onClick={() => onSelect('COMPLETED')}>
-        Complete
-      </Button>
+      {request.type !== 'ERASURE' ? (
+        <Button variant="secondary" onClick={() => onSelect('COMPLETED')}>
+          Complete
+        </Button>
+      ) : null}
       <Button variant="ghost" onClick={() => onSelect('CANCELLED')}>
         Cancel
       </Button>

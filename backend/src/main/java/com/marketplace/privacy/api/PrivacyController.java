@@ -7,11 +7,13 @@ import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.Result;
 import com.marketplace.platform.infrastructure.web.CorrelationIdFilter;
 import com.marketplace.platform.infrastructure.web.ProblemDetailsFactory;
+import com.marketplace.privacy.application.CancelErasure;
 import com.marketplace.privacy.application.DownloadExport;
 import com.marketplace.privacy.application.ListOwnPrivacyRequests;
 import com.marketplace.privacy.application.RequestErasure;
 import com.marketplace.privacy.application.RequestExport;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ContentDisposition;
@@ -39,15 +41,17 @@ public class PrivacyController {
 
     private final RequestExport requestExport;
     private final RequestErasure requestErasure;
+    private final CancelErasure cancelErasure;
     private final ListOwnPrivacyRequests listRequests;
     private final DownloadExport downloadExport;
     private final ProblemDetailsFactory problems;
 
     public PrivacyController(RequestExport requestExport, RequestErasure requestErasure,
-            ListOwnPrivacyRequests listRequests, DownloadExport downloadExport,
+            CancelErasure cancelErasure, ListOwnPrivacyRequests listRequests, DownloadExport downloadExport,
             ProblemDetailsFactory problems) {
         this.requestExport = requestExport;
         this.requestErasure = requestErasure;
+        this.cancelErasure = cancelErasure;
         this.listRequests = listRequests;
         this.downloadExport = downloadExport;
         this.problems = problems;
@@ -95,6 +99,26 @@ public class PrivacyController {
             return ResultHttpMapper.toResponse(result, request, problems);
         }
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(result.successValue().orElseThrow());
+    }
+
+    /**
+     * Cancels the owner's erasure request during grace (AC-143, AC-193).
+     *
+     * @param actor authenticated owner
+     * @param request current request
+     * @return the restored account status
+     */
+    @PostMapping("/erasure/cancel")
+    public ResponseEntity<?> cancelErasure(@AuthenticationPrincipal CurrentUser actor,
+            HttpServletRequest request) {
+        if (actor == null) {
+            return unauthenticated(request);
+        }
+        Result<String> result = cancelErasure.execute(actor.id());
+        if (!result.isOk()) {
+            return ResultHttpMapper.toResponse(result, request, problems);
+        }
+        return ResponseEntity.ok(Map.of("status", result.successValue().orElseThrow()));
     }
 
     /**

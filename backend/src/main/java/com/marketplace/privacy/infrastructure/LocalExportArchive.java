@@ -34,6 +34,19 @@ public class LocalExportArchive implements ExportArchive {
         return storage.resolve(relativePath).map(LocalExportArchive::read);
     }
 
+    @Override
+    public boolean delete(String relativePath) {
+        Optional<Path> path = storage.resolve(relativePath);
+        if (path.isEmpty()) {
+            return false;
+        }
+        try {
+            return Files.deleteIfExists(path.get());
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Could not delete the export archive", ex);
+        }
+    }
+
     private static byte[] read(Path path) {
         try {
             return Files.readAllBytes(path);

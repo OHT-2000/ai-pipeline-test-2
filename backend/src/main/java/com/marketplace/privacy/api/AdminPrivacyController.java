@@ -70,16 +70,16 @@ public class AdminPrivacyController {
      * @param request current request
      * @return updated metadata
      */
-    @PatchMapping("/requests/{requestId}")
+    @PatchMapping("/requests/{id}")
     public ResponseEntity<?> update(@AuthenticationPrincipal CurrentUser actor,
-            @PathVariable UUID requestId,
+            @PathVariable UUID id,
             @RequestBody(required = false) PrivacyRequests.StatusUpdate body,
             HttpServletRequest request) {
         if (actor == null) {
             return unauthenticated(request);
         }
         return ResultHttpMapper.toResponse(
-                updateStatus.execute(actor, requestId, body == null ? null : body.status()), request, problems);
+                updateStatus.execute(actor, id, body == null ? null : body.status()), request, problems);
     }
 
     private ResponseEntity<?> unauthenticated(HttpServletRequest request) {

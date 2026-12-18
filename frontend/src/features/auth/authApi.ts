@@ -9,10 +9,19 @@ export interface AuthUser {
   status?: string;
 }
 
+export interface ErasureStatusView {
+  requestId: string;
+  status: string;
+  graceEndsAt: string | null;
+  deferralReason: string | null;
+  deferredUntil: string | null;
+}
+
 export interface AuthResponse {
   user: AuthUser;
   accessToken: string;
   expiresInSeconds?: number;
+  privacy?: ErasureStatusView | null;
 }
 
 export interface RegisterInput {

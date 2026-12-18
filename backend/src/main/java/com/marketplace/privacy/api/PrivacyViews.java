@@ -28,8 +28,11 @@ public final class PrivacyViews {
      * @param requestId request id
      * @param status resulting request status
      * @param graceEndsAt end of the 30-day grace period
+     * @param deferralReason why anonymization is deferred, or null
+     * @param deferredUntil latest deferral instant, or null
      */
-    public record ErasureRequest(UUID requestId, String status, Instant graceEndsAt) {
+    public record ErasureRequest(UUID requestId, String status, Instant graceEndsAt,
+            String deferralReason, Instant deferredUntil) {
     }
 
     /**
@@ -43,13 +46,15 @@ public final class PrivacyViews {
      * @param cancelledAt cancellation timestamp, or null
      * @param graceEndsAt erasure grace expiry, or null
      * @param deferralReason deferral reason, or null
+     * @param deferredUntil latest deferral instant, or null
      * @param downloadExpiresAt download expiry, or null
      * @param downloadAvailable whether the archive can be downloaded now
      * @param downloadExpired whether the archive link has expired
      */
     public record Request(UUID requestId, String type, String status, Instant requestedAt,
             Instant completedAt, Instant cancelledAt, Instant graceEndsAt, String deferralReason,
-            Instant downloadExpiresAt, boolean downloadAvailable, boolean downloadExpired) {
+            Instant deferredUntil, Instant downloadExpiresAt, boolean downloadAvailable,
+            boolean downloadExpired) {
 
         /**
          * Projects a stored request for its owner.
@@ -61,7 +66,7 @@ public final class PrivacyViews {
         public static Request from(PrivacyRequest request, Instant now) {
             return new Request(request.id(), request.type().name(), request.status().name(),
                     request.requestedAt(), request.completedAt(), request.cancelledAt(), request.graceEndsAt(),
-                    request.deferralReason(), request.archiveExpiresAt(),
+                    request.deferralReason(), request.deferredUntil(), request.archiveExpiresAt(),
                     request.isArchiveDownloadable(now), request.isArchiveExpired(now));
         }
     }

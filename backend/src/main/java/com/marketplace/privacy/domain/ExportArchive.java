@@ -25,4 +25,12 @@ public interface ExportArchive {
      * @return archive bytes when present
      */
     Optional<byte[]> load(String relativePath);
+
+    /**
+     * Removes a stored archive when it exists.
+     *
+     * @param relativePath server-generated key
+     * @return true when a file was removed
+     */
+    boolean delete(String relativePath);
 }

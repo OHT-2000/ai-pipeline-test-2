@@ -50,6 +50,7 @@ function exportRequest(overrides: Record<string, unknown> = {}) {
     cancelledAt: null,
     graceEndsAt: null,
     deferralReason: null,
+    deferredUntil: null,
     downloadExpiresAt: '2026-02-02T09:00:00Z',
     downloadAvailable: true,
     downloadExpired: false,
@@ -67,6 +68,7 @@ function erasureRequest(overrides: Record<string, unknown> = {}) {
     cancelledAt: '2026-02-02T09:00:00Z',
     graceEndsAt: '2026-03-03T09:00:00Z',
     deferralReason: null,
+    deferredUntil: null,
     downloadExpiresAt: null,
     downloadAvailable: false,
     downloadExpired: false,
@@ -147,6 +149,29 @@ describe('privacy overview (AC-148, AC-149)', () => {
     expect(
       screen.getAllByText(/Account deletion requested\. Your account is in a 30-day grace period/).length,
     ).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Cancel deletion' })).toBeInTheDocument();
+    await expectNoSeriousViolations(container);
+  });
+
+  it('loads and renders a deferred erasure with its reason and cap for a pending account', async () => {
+    const pending = {
+      ...session,
+      user: { ...session.user, status: 'PENDING_DELETION' },
+      privacy: {
+        requestId: 'erasure-1',
+        status: 'DEFERRED',
+        graceEndsAt: '2026-03-03T09:00:00Z',
+        deferralReason: 'PAID_ORDER',
+        deferredUntil: '2026-05-02T09:00:00Z',
+      },
+    };
+    const { container } = renderApp(['/privacy'], { session: pending });
+
+    expect(await screen.findByText('Account deletion deferred')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Anonymization is deferred because you have a paid order in progress/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/The latest deferral ends/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel deletion' })).toBeInTheDocument();
     await expectNoSeriousViolations(container);
   });

@@ -1,6 +1,7 @@
 package com.marketplace.identity.api;
 
 import com.marketplace.identity.application.ConsentSummary;
+import com.marketplace.identity.application.ErasureStatus;
 import com.marketplace.identity.application.ProfileView;
 import com.marketplace.identity.application.UserSummary;
 import java.time.Instant;
@@ -51,8 +52,9 @@ public final class AuthViews {
      * @param user user view
      * @param accessToken access token
      * @param expiresInSeconds access-token lifetime
+     * @param privacy latest erasure state for a pending-deletion account, or null
      */
-    public record LoggedIn(User user, String accessToken, int expiresInSeconds) {
+    public record LoggedIn(User user, String accessToken, int expiresInSeconds, ErasureStatus privacy) {
     }
 
     /**

@@ -57,7 +57,35 @@ public interface PrivacyRepository {
 
     boolean markDeferred(UUID id, String reason, Instant deferredUntil, Instant at);
 
-    void attachArchive(UUID id, String archivePath, Instant expiresAt, Instant completedAt, Instant updatedAt);
+    /**
+     * Attaches an archive to an open export request.
+     *
+     * @param id request id
+     * @param archivePath relative storage key
+     * @param expiresAt download expiry
+     * @param completedAt completion time
+     * @param updatedAt update time
+     * @return true when the request was still open and one row changed
+     */
+    boolean attachArchive(UUID id, String archivePath, Instant expiresAt, Instant completedAt, Instant updatedAt);
+
+    /**
+     * Finds completed exports whose download link has expired.
+     *
+     * @param now current instant
+     * @param limit batch size
+     * @return requests with an archive path, oldest first
+     */
+    List<PrivacyRequest> findExpiredExportArchives(Instant now, int limit);
+
+    /**
+     * Clears an expired archive reference after its file has been removed.
+     *
+     * @param id request id
+     * @param at update time
+     * @return true when one row changed
+     */
+    boolean clearArchive(UUID id, Instant at);
 
     List<PrivacyRequest> findRequestsPage(PrivacyRequestType type, PrivacyRequestStatus status, int page, int size);
 
@@ -80,6 +108,15 @@ public interface PrivacyRepository {
     Optional<AccountState> lockAccount(UUID userId);
 
     boolean markPendingDeletion(UUID userId, Instant at);
+
+    /**
+     * Restores a pending-deletion account to ACTIVE.
+     *
+     * @param userId account id
+     * @param at update time
+     * @return true when the account was pending deletion
+     */
+    boolean restoreActive(UUID userId, Instant at);
 
     /**
      * Invalidates access tokens issued before the cutoff without touching the profile version.
@@ -163,6 +200,8 @@ public interface PrivacyRepository {
     int deleteOldIdempotencyKeys(Instant cutoff);
 
     int deleteOldMetrics(LocalDate cutoff);
+
+    int deleteOldBannerStats(LocalDate cutoff);
 
     /**
      * Minimal account state needed by erasure decisions.

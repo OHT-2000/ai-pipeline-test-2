@@ -10,12 +10,14 @@
       <Class name="com.marketplace.platform.infrastructure.web.PayloadSizeLimitFilter"/>
       <Class name="com.marketplace.identity.api.AuthController"/>
       <Class name="com.marketplace.identity.application.IdentityService"/>
+      <Class name="com.marketplace.identity.application.IdentityAccess"/>
       <Class name="com.marketplace.identity.infrastructure.JdbcIdentityRepository"/>
       <Class name="com.marketplace.identity.infrastructure.JwtAccessTokenIssuer"/>
       <Class name="com.marketplace.identity.infrastructure.JwtAuthenticationFilter"/>
       <Class name="com.marketplace.identity.infrastructure.OriginCheckFilter"/>
       <Class name="com.marketplace.identity.infrastructure.ProblemWriter"/>
       <Class name="com.marketplace.privacy.application.AnonymizationExecutor"/>
+      <Class name="com.marketplace.privacy.application.CancelErasure"/>
       <Class name="com.marketplace.privacy.application.AnonymizeExpiredAccounts"/>
       <Class name="com.marketplace.privacy.application.DownloadExport"/>
       <Class name="com.marketplace.privacy.application.DownloadExport$ExportDownload"/>
@@ -27,6 +29,7 @@
       <Class name="com.marketplace.privacy.application.RunRetention"/>
       <Class name="com.marketplace.privacy.application.UpdatePrivacyRequestStatus"/>
       <Class name="com.marketplace.privacy.infrastructure.JdbcPrivacyRepository"/>
+      <Class name="com.marketplace.privacy.infrastructure.PrivacyStatusAdapter"/>
       <Class name="com.marketplace.access.api.AdminCategoryController"/>
       <Class name="com.marketplace.access.application.AdminCategoryService"/>
       <Class name="com.marketplace.access.application.AdminUserService"/>

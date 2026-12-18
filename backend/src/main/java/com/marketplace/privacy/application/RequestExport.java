@@ -62,6 +62,9 @@ public class RequestExport {
                     "An export can only be requested for the authenticated account"));
         }
         Instant now = clock.now();
+        if (repository.lockAccount(actor.id()).isEmpty()) {
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_NOT_FOUND, "Account was not found"));
+        }
         Optional<PrivacyRequest> latest = repository.findLatestExportRequest(actor.id());
         if (latest.isPresent()) {
             Instant retryAt = latest.get().requestedAt().plus(Duration.ofHours(throttleHours));
@@ -78,7 +81,18 @@ public class RequestExport {
         byte[] data = assembler.assemble(actor.id(), now);
         String archivePath = archive.store(actor.id(), requestId, ZipArchiveWriter.zip("data.json", data));
         Instant expiresAt = now.plus(Duration.ofHours(linkTtlHours));
-        repository.attachArchive(requestId, archivePath, expiresAt, now, now);
+        boolean attached;
+        try {
+            attached = repository.attachArchive(requestId, archivePath, expiresAt, now, now);
+        } catch (RuntimeException ex) {
+            archive.delete(archivePath);
+            throw ex;
+        }
+        if (!attached) {
+            archive.delete(archivePath);
+            return Result.err(DomainError.of(ErrorCode.MARKETPLACE_INVALID_STATE_TRANSITION,
+                    "The export request changed before the archive was attached"));
+        }
         audit(actor.id(), "PRIVACY_EXPORT_COMPLETED", requestId, now);
         return Result.ok(new PrivacyViews.ExportRequest(requestId, PrivacyRequestStatus.REQUESTED.name()));
     }

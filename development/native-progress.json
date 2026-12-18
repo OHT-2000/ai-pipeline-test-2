@@ -5,7 +5,7 @@
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
   "branch": "feat/FEAT-011-banners",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-18T10:36:04.145420+00:00",
+  "updated_at": "2026-12-18T12:26:29.432833+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -1917,7 +1917,8 @@
         "Code review: 6 major findings (retention window, unreachable DEFERRED erasure UI, stale cancel flows, privacy/identity ownership, export archive cleanup, missing marketing withdrawal UI) plus admin-completion and test/UX minors.",
         "QA: AC-148 and AC-149 fail because the PENDING_DELETION branch hides the DEFERRED request state and deferral reason. The remaining 19 ACs pass.",
         "UX: AC-148 and AC-149 pass, but the overall verdict fails on UX-013-001: 409/410/429 alerts render above the viewport with no focus or scroll management.",
-        "CR-007 requires Product Owner confirmation before repair: either reject COMPLETED for ERASURE requests or route completion through anonymization."
+        "CR-007 requires Product Owner confirmation before repair: either reject COMPLETED for ERASURE requests or route completion through anonymization.",
+        "Product Owner decision 2026-12-18 (CR-007, option 1): an admin cannot move an ERASURE request to COMPLETED (409 MARKETPLACE_INVALID_STATE_TRANSITION); erasure completes only through anonymization. Admin CANCELLED remains allowed and restores a PENDING_DELETION account to ACTIVE."
       ],
       "candidate_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
       "reviews": {
