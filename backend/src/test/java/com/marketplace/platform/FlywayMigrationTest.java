@@ -54,14 +54,38 @@ class FlywayMigrationTest {
     }
 
     @Test
+    @DisplayName("Demo seed loads only when its Flyway location is configured")
+    void demoSeed_loadsWhenConfigured() throws Exception {
+        Flyway flyway = Flyway.configure()
+                .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .locations("classpath:db/migration", "classpath:db/demo")
+                .cleanDisabled(false)
+                .load();
+        flyway.clean();
+        flyway.migrate();
+
+        assertThat(count("select count(*) from app_user where email like '%@demo.marketplace'"))
+                .isEqualTo(6);
+        assertThat(count("select count(*) from listing")).isEqualTo(11);
+        assertThat(count("select count(*) from marketplace_order")).isEqualTo(4);
+        assertThat(count("select count(*) from audit_log where metadata->>'source' = 'demo-seed'"))
+                .isEqualTo(3);
+
+        flyway.migrate();
+        assertThat(count("select count(*) from app_user where email like '%@demo.marketplace'"))
+                .isEqualTo(6);
+    }
+
+    @Test
     @DisplayName("AC-005: the baseline tables and append-only trigger exist")
     void baselineTablesAndTrigger_exist() throws Exception {
-        Flyway.configure()
+        Flyway flyway = Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration")
                 .cleanDisabled(false)
-                .load()
-                .migrate();
+                .load();
+        flyway.clean();
+        flyway.migrate();
 
         assertThat(tableNames()).contains("audit_log", "idempotency_key", "scheduled_job_run",
                 "metric_daily");
@@ -85,6 +109,15 @@ class FlywayMigrationTest {
             }
         }
         return versions;
+    }
+
+    private static long count(String sql) throws SQLException {
+        try (Connection connection = connection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery(sql)) {
+            resultSet.next();
+            return resultSet.getLong(1);
+        }
     }
 
     private static List<String> tableNames() throws SQLException {
