@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
@@ -55,6 +56,38 @@ describe('home listings', () => {
     expect(await screen.findByText('Desk lamp')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'All listings' })).toBeInTheDocument();
     expect(screen.getByText('2 listings')).toBeInTheDocument();
+  });
+
+  it('searches listings from the left sidebar', async () => {
+    const user = userEvent.setup();
+    const queries: string[] = [];
+    server.use(
+      http.get('/api/v1/catalog/listings', ({ request }) => {
+        const query = new URL(request.url).searchParams.get('query') ?? '';
+        queries.push(query);
+        const content = query
+          ? [card('listing-2', 'Desk lamp')]
+          : [card('listing-1', 'Vintage camera'), card('listing-2', 'Desk lamp')];
+        return HttpResponse.json({
+          content,
+          page: 0,
+          size: 100,
+          totalElements: content.length,
+          totalPages: 1,
+        });
+      }),
+    );
+
+    renderApp(['/']);
+
+    expect(await screen.findByText('Vintage camera')).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox', { name: 'Search listings' }), 'lamp');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    await waitFor(() => expect(screen.queryByText('Vintage camera')).not.toBeInTheDocument());
+    expect(screen.getByText('Desk lamp')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Search results' })).toBeInTheDocument();
+    expect(queries).toContain('lamp');
   });
 
   it('shows a retry action when listings cannot be loaded', async () => {

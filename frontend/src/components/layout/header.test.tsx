@@ -13,24 +13,24 @@ const session = (roles: Role[]): Session => ({
 function primaryLinkLabels(): string[] {
   const nav = screen.getByRole('navigation', { name: 'Primary' });
   return within(nav)
-    .getAllByRole('link')
+    .queryAllByRole('link')
     .map((link) => link.textContent?.trim() ?? '');
 }
 
 describe('header actions by role (AC-013, AC-016)', () => {
-  it('shows Browse, Log in and Register for anonymous users', () => {
+  it('shows Log in and Register without a Browse tab for anonymous users', () => {
     renderApp(['/']);
-    expect(primaryLinkLabels()).toEqual(['Browse']);
+    expect(primaryLinkLabels()).toEqual([]);
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Account menu' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /switch to (dark|light) theme/i })).toBeInTheDocument();
   });
 
-  it('shows Browse, Orders and Inquiries plus the account menu for a USER', async () => {
+  it('shows Orders and Inquiries plus the account menu for a USER', async () => {
     const user = userEvent.setup();
     renderApp(['/'], { session: session(['USER']) });
-    expect(primaryLinkLabels()).toEqual(['Browse', 'Orders', 'Inquiries']);
+    expect(primaryLinkLabels()).toEqual(['Orders', 'Inquiries']);
     expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Register' })).not.toBeInTheDocument();
 
@@ -44,21 +44,20 @@ describe('header actions by role (AC-013, AC-016)', () => {
 
   it('adds Sell for a SELLER and nothing else', () => {
     renderApp(['/'], { session: session(['SELLER']) });
-    expect(primaryLinkLabels()).toEqual(['Browse', 'Orders', 'Inquiries', 'Sell']);
+    expect(primaryLinkLabels()).toEqual(['Orders', 'Inquiries', 'Sell']);
     expect(screen.queryByRole('link', { name: 'Moderation' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
 
   it('shows Moderation but not Admin for a MODERATOR', () => {
     renderApp(['/'], { session: session(['MODERATOR']) });
-    expect(primaryLinkLabels()).toEqual(['Browse', 'Orders', 'Inquiries', 'Sell', 'Moderation']);
+    expect(primaryLinkLabels()).toEqual(['Orders', 'Inquiries', 'Sell', 'Moderation']);
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
 
   it('shows Moderation and Admin for an ADMIN', () => {
     renderApp(['/'], { session: session(['ADMIN']) });
     expect(primaryLinkLabels()).toEqual([
-      'Browse',
       'Orders',
       'Inquiries',
       'Sell',
@@ -81,7 +80,6 @@ describe('mobile navigation drawer (AC-016, AC-166)', () => {
     expect(drawer).toHaveAttribute('id', 'mobile-menu');
     expect(drawer).toHaveAttribute('aria-modal', 'true');
     expect(within(drawer).getByRole('navigation', { name: 'Primary mobile' })).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: 'Browse' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Register' })).toBeInTheDocument();
 
