@@ -5,7 +5,7 @@
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
   "branch": "feat/FEAT-011-banners",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-18T10:07:21.140637+00:00",
+  "updated_at": "2026-12-18T10:36:04.145420+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -1793,7 +1793,7 @@
       "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-012 development/reports/FEAT-012/native-attempt-0002 76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa -> exit 0"
     },
     "FEAT-013": {
-      "status": "running",
+      "status": "blocked",
       "attempts": 1,
       "attempt_dir": "development/reports/FEAT-013/native-attempt-0001",
       "branch": "feat/FEAT-013-privacy",
@@ -1842,6 +1842,30 @@
           "attempt": 1,
           "branch": "feat/FEAT-013-privacy",
           "remote": "origin"
+        },
+        {
+          "event": "reviews_failed",
+          "at": "2026-12-18T10:36:04.145420+00:00",
+          "attempt": 1,
+          "candidate_sha": "384270792e3ecd70f27f425a78679e4829a7953c",
+          "candidate_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
+          "verdicts": {
+            "code-reviewer": "fail",
+            "qa-reviewer": "fail",
+            "ux-ui-expert": "fail"
+          },
+          "blocking_findings": [
+            "CR-001",
+            "CR-002",
+            "CR-003",
+            "CR-004",
+            "CR-005",
+            "CR-006",
+            "CR-007",
+            "F-001",
+            "UX-013-001"
+          ],
+          "notes": "Independent Cloud conversations reviewed the pushed candidate. Code review failed 6 major findings; QA failed AC-148/AC-149 because DEFERRED erasure state is unreachable in the UI; UX failed error focus/scroll management. CR-007 needs a Product Owner decision on admin completion of ERASURE requests."
         }
       ],
       "checks": {
@@ -1889,11 +1913,61 @@
       "working_tree_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
       "candidate_sha": "384270792e3ecd70f27f425a78679e4829a7953c",
       "notes": [
-        "Approved checks pass. Browser verification at 1280x800 and 360x800 shows no horizontal overflow and axe serious/critical=0 on /privacy and /admin/privacy; erasure dialog initial focus is Cancel and focus returns to the trigger on Escape.",
-        "Coordinator repaired a frontend defect: a CANCELLED erasure previously hid the danger-zone action, preventing a new deletion request. The page now shows the cancelled status and a working Request account deletion action; covered by PrivacyPage.test.tsx and browser evidence.",
-        "Independent code-reviewer, qa-reviewer and ux-ui-expert evidence is still required. Candidate is uncommitted; reviewers need an authorized candidate SHA and repository access."
+        "Approved checks pass, but the independent review gate fails. Do not merge.",
+        "Code review: 6 major findings (retention window, unreachable DEFERRED erasure UI, stale cancel flows, privacy/identity ownership, export archive cleanup, missing marketing withdrawal UI) plus admin-completion and test/UX minors.",
+        "QA: AC-148 and AC-149 fail because the PENDING_DELETION branch hides the DEFERRED request state and deferral reason. The remaining 19 ACs pass.",
+        "UX: AC-148 and AC-149 pass, but the overall verdict fails on UX-013-001: 409/410/429 alerts render above the viewport with no focus or scroll management.",
+        "CR-007 requires Product Owner confirmation before repair: either reject COMPLETED for ERASURE requests or route completion through anonymization."
       ],
-      "candidate_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9"
+      "candidate_sha256": "b14eb557bcb253b3aaaa0a7a64350b519c5b55a006fda79dd1b567c345ce88c9",
+      "reviews": {
+        "code-reviewer": {
+          "verdict": "fail",
+          "report": "development/reports/FEAT-013/native-attempt-0001/code-reviewer.json",
+          "conversation_id": "aeefe7fc338945eca22fec90a48e1ab9",
+          "findings": [
+            "CR-001",
+            "CR-002",
+            "CR-003",
+            "CR-004",
+            "CR-005",
+            "CR-006",
+            "CR-007",
+            "CR-008",
+            "CR-009",
+            "CR-010",
+            "CR-011",
+            "CR-012",
+            "CR-013",
+            "CR-014",
+            "CR-015",
+            "CR-016"
+          ]
+        },
+        "qa-reviewer": {
+          "verdict": "fail",
+          "report": "development/reports/FEAT-013/native-attempt-0001/reviewer.json",
+          "conversation_id": "51bc0a5f0eaf4e43b6f2058170ecb618",
+          "findings": [
+            "F-001",
+            "F-002",
+            "F-003",
+            "F-004",
+            "F-005",
+            "F-006"
+          ]
+        },
+        "ux-ui-expert": {
+          "verdict": "fail",
+          "report": "development/reports/FEAT-013/native-attempt-0001/ux-reviewer.json",
+          "conversation_id": "df6c2436c4dc456ca83cc87938f816c0",
+          "findings": [
+            "UX-013-001",
+            "UX-013-002",
+            "UX-013-003"
+          ]
+        }
+      }
     }
   },
   "baseline_revision": "r7",
