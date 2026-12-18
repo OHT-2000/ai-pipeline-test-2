@@ -7,56 +7,259 @@
     {
       "type": "timeseries",
       "title": "HTTP request rate",
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
-      "targets": [{"expr": "sum(rate(http_server_requests_seconds_count[5m]))"}]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count[5m]))"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "HTTP error rate",
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
-      "targets": [{"expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))"}]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "HTTP latency p95",
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
-      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le))"}]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le))"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "Login failures and lockouts",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
-      "targets": [{"expr": "sum(rate(marketplace_login_failures_total[5m]))"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(marketplace_login_failures_total[5m]))"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "Auction close job runs and failures",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
-      "targets": [{"expr": "sum(rate(marketplace_job_runs_total[5m]))"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(marketplace_job_runs_total[5m]))"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "Active SSE connections",
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 16},
-      "targets": [{"expr": "marketplace_sse_connections_active"}]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "marketplace_sse_connections_active"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "Database connection pool usage",
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 16},
-      "targets": [{"expr": "hikaricp_connections_active"}]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "hikaricp_connections_active"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "Media volume usage",
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 16},
-      "targets": [{"expr": "disk_usage_bytes{path=\"/data/media\"}"}]
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "disk_usage_bytes{path=\"/data/media\"}"
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "Order and payment failures",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
-      "targets": [{"expr": "sum(rate(marketplace_order_failures_total[5m]))"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(marketplace_order_failures_total[5m]))"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Banner impressions and clicks",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(marketplace_banner_impressions_total[5m]))",
+          "legendFormat": "impressions"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(marketplace_banner_clicks_total[5m]))",
+          "legendFormat": "clicks"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Comment count",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(marketplace_comments_total[$__range]))",
+          "legendFormat": "comments"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Rating count and average",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(marketplace_ratings_total[$__range]))",
+          "legendFormat": "ratings"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(marketplace_rating_score_total[$__range])) / clamp_min(sum(increase(marketplace_ratings_total[$__range])), 1)",
+          "legendFormat": "average stars"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Scheduled job failures",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(marketplace_scheduled_job_failures_total[$__range]))",
+          "legendFormat": "failures"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Registrations, listings and paid orders",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 48
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(marketplace_registrations_total[$__range]))",
+          "legendFormat": "registrations"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(marketplace_listings_published_total[$__range]))",
+          "legendFormat": "listings published"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(increase(marketplace_orders_paid_total[$__range]))",
+          "legendFormat": "paid orders"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Accepted bids",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 48
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(marketplace_bids_accepted_total[$__range]))",
+          "legendFormat": "accepted bids"
+        }
+      ]
     }
   ]
 }

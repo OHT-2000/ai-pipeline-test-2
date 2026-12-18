@@ -5,7 +5,7 @@
   "baseline_sha256": "329185f1c15c30d4833278fc4bc03cfaae8a97c4b8329af0cd82f3f1a2984a53",
   "branch": "feat/FEAT-011-banners",
   "created_at": "2026-12-13T17:09:11.573857+00:00",
-  "updated_at": "2026-12-17T14:29:09.806117+00:00",
+  "updated_at": "2026-12-17T18:56:53.233102+00:00",
   "features": {
     "FEAT-001": {
       "status": "done",
@@ -1582,6 +1582,215 @@
       "repairs": 1,
       "completed_at": "2026-12-17T14:29:09.806117+00:00",
       "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-014 development/reports/FEAT-014/native-attempt-0001 2c5e8fcc692f143554239deff42cff81ba46f420125b86894befa5f536952eb8 -> exit 0"
+    },
+    "FEAT-012": {
+      "status": "done",
+      "attempts": 2,
+      "attempt_dir": "development/reports/FEAT-012/native-attempt-0002",
+      "branch": "feat/FEAT-012-observability",
+      "base_commit": "dbdab04e9a4b2c5951e773d2507d7f02db38bd22",
+      "started_at": "2026-12-17T15:37:28.153353+00:00",
+      "baseline_id": "marketplace-v2-baseline-4",
+      "baseline_manifest_sha256": "1fb31b898a9711f4aa98f5ab1d5f6d47b0c865f49b89c69b9d59e05511fc6b62",
+      "checks": {
+        "frontend-lint": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/frontend-lint.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "observability-config": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/observability-config.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "backend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/backend-tests.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "frontend-tests": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/frontend-tests.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "frontend-typecheck": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/frontend-typecheck.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "backend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/backend-deps.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "backend-static": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/backend-static.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "backend-regression": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/backend-regression.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "frontend-deps": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/frontend-deps.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "frontend-build": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/frontend-build.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        },
+        "frontend-browser": {
+          "exit_code": 0,
+          "log": "development/reports/FEAT-012/native-attempt-0002/logs/frontend-browser.log",
+          "recorded_at": "2026-12-17T18:45:22.505491+00:00"
+        }
+      },
+      "reviews": {
+        "code-reviewer": {
+          "verdict": "pass",
+          "report": "development/reports/FEAT-012/native-attempt-0002/code-reviewer.json",
+          "conversation_id": "caa4cde2-b1a9-4779-9e5e-3a3b85b53e98"
+        },
+        "qa-reviewer": {
+          "verdict": "pass",
+          "report": "development/reports/FEAT-012/native-attempt-0002/reviewer.json",
+          "conversation_id": "448eee36-3540-40fc-9452-28568fe37f09"
+        },
+        "ux-ui-expert": {
+          "verdict": "pass",
+          "report": "development/reports/FEAT-012/native-attempt-0002/ux-reviewer.json",
+          "conversation_id": "e9f014cf-6a82-42d3-bbb4-ae98041b9490"
+        }
+      },
+      "history": [
+        {
+          "event": "started",
+          "at": "2026-12-17T15:37:28.153353+00:00",
+          "attempt": 1,
+          "branch": "feat/FEAT-012-observability",
+          "base_commit": "dbdab04e9a4b2c5951e773d2507d7f02db38bd22",
+          "baseline_manifest_sha256": "1fb31b898a9711f4aa98f5ab1d5f6d47b0c865f49b89c69b9d59e05511fc6b62"
+        },
+        {
+          "event": "checks_passed",
+          "at": "2026-12-17T17:41:59.946429+00:00",
+          "attempt": 1,
+          "candidate_sha": "b8f2c8a",
+          "candidate_sha256": "5cd652aee23d47300be03f8d868f3cd7eccfdc889e2cac3c23421f97d0597429",
+          "exit_codes": {
+            "frontend-lint": 0,
+            "observability-config": 0,
+            "backend-tests": 0,
+            "frontend-tests": 0,
+            "frontend-typecheck": 0,
+            "backend-deps": 0,
+            "backend-static": 0,
+            "backend-regression": 0,
+            "frontend-deps": 0,
+            "frontend-build": 0,
+            "frontend-browser": 0
+          },
+          "notes": "frontend-browser run with PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium; dependency-check cache provisioned once via update-only"
+        },
+        {
+          "event": "review_failed",
+          "at": "2026-12-17T17:57:28.317092+00:00",
+          "attempt": 1,
+          "candidate_sha": "b8f2c8a",
+          "candidate_sha256": "5cd652aee23d47300be03f8d868f3cd7eccfdc889e2cac3c23421f97d0597429",
+          "reviewer": "code-reviewer",
+          "verdict": "fail",
+          "findings": [
+            "CR-001",
+            "CR-002"
+          ],
+          "notes": "QA and UX passed; code review failed on unobserved scheduled jobs and telemetry isolation."
+        },
+        {
+          "event": "repair_requested",
+          "at": "2026-12-17T17:57:28.317092+00:00",
+          "attempt": 2,
+          "requested_findings": [
+            "CR-001",
+            "CR-002",
+            "CR-003",
+            "CR-004",
+            "CR-006",
+            "CR-007",
+            "CR-008"
+          ],
+          "notes": "Attempt 2 supersedes attempt 1 candidate; all checks and independent reviews must rerun."
+        },
+        {
+          "event": "checks_passed",
+          "at": "2026-12-17T18:45:22.505491+00:00",
+          "attempt": 2,
+          "candidate_sha": "6d109d5",
+          "candidate_sha256": "76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa",
+          "exit_codes": {
+            "frontend-lint": 0,
+            "observability-config": 0,
+            "backend-tests": 0,
+            "frontend-tests": 0,
+            "frontend-typecheck": 0,
+            "backend-deps": 0,
+            "backend-static": 0,
+            "backend-regression": 0,
+            "frontend-deps": 0,
+            "frontend-build": 0,
+            "frontend-browser": 0
+          },
+          "notes": "attempt 2 after CR-001/CR-002 repair; frontend-browser with PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium"
+        },
+        {
+          "event": "reviews_passed",
+          "at": "2026-12-17T18:56:53.233102+00:00",
+          "attempt": 2,
+          "repair": 1,
+          "candidate_sha": "6d109d5ff40710a744a414a6e77ec4e8f573da61",
+          "candidate_sha256": "76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa",
+          "verdicts": {
+            "code-reviewer": "pass",
+            "qa-reviewer": "pass",
+            "ux-ui-expert": "pass"
+          },
+          "minor_findings": [
+            "CR-011",
+            "CR-012",
+            "CR-013",
+            "CR-014",
+            "CR-015",
+            "QA-001",
+            "QA-002",
+            "QA-003",
+            "QA-004",
+            "QA-005",
+            "QA-006",
+            "QA-007",
+            "QA-008",
+            "QA-009",
+            "UX duplicate 503 banner",
+            "UX raw validation fragment",
+            "UX ErrorSummary suggestion"
+          ]
+        },
+        {
+          "event": "done",
+          "at": "2026-12-17T18:56:53.233102+00:00",
+          "attempt": 2,
+          "candidate_sha": "6d109d5ff40710a744a414a6e77ec4e8f573da61",
+          "candidate_sha256": "76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa"
+        }
+      ],
+      "candidate_sha": "6d109d5ff40710a744a414a6e77ec4e8f573da61",
+      "candidate_sha256": "76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa",
+      "completed_at": "2026-12-17T18:56:53.233102+00:00",
+      "repairs": 1,
+      "review_verification": "python pipeline/runner/pipeline.py verify-reviews FEAT-012 development/reports/FEAT-012/native-attempt-0002 76bc3c23bb790a83237ea136c11f3ae4a83d732d1312be023804ef05575bfaaa -> exit 0"
     }
   },
   "baseline_revision": "r7",

@@ -26,6 +26,7 @@
       <Class name="com.marketplace.selling.api.MediaController"/>
       <Class name="com.marketplace.selling.application.ListingService"/>
       <Class name="com.marketplace.selling.application.MediaCollector"/>
+      <Class name="com.marketplace.selling.application.MediaGcRunner"/>
       <Class name="com.marketplace.selling.application.MediaService"/>
       <Class name="com.marketplace.selling.infrastructure.JdbcSellingRepository"/>
       <Class name="com.marketplace.catalog.application.CatalogService"/>
@@ -75,6 +76,15 @@
       <Class name="com.marketplace.marketing.api.BannerController"/>
       <Class name="com.marketplace.marketing.application.BannerService"/>
       <Class name="com.marketplace.marketing.infrastructure.JdbcBannerRepository"/>
+      <Class name="com.marketplace.insight.api.AdminAuditController"/>
+      <Class name="com.marketplace.insight.api.AdminMetricsController"/>
+      <Class name="com.marketplace.insight.application.QueryAudit"/>
+      <Class name="com.marketplace.insight.application.QueryMetrics"/>
+      <Class name="com.marketplace.insight.infrastructure.JdbcInsightRepository"/>
+      <Class name="com.marketplace.platform.observability.CompositeMetricRecorder"/>
+      <Class name="com.marketplace.platform.observability.JdbcMetricRecorder"/>
+      <Class name="com.marketplace.platform.observability.MicrometerMetricRecorder"/>
+      <Class name="com.marketplace.platform.observability.ScheduledJobRecorder"/>
     </Or>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>

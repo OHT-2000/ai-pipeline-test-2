@@ -7,6 +7,8 @@ import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.Money;
 import com.marketplace.platform.domain.Result;
+import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import com.marketplace.trading.domain.Auction;
 import com.marketplace.trading.domain.AuctionRepository;
 import com.marketplace.trading.domain.Bid;
@@ -36,13 +38,15 @@ public class PlaceBid {
     private final BidRateLimitPort rateLimit;
     private final PublishListingEvent publisher;
     private final ClockPort clock;
+    private final MetricRecorder metrics;
 
     public PlaceBid(AuctionRepository repository, BidRateLimitPort rateLimit, PublishListingEvent publisher,
-            ClockPort clock) {
+            ClockPort clock, MetricRecorder metrics) {
         this.repository = repository;
         this.rateLimit = rateLimit;
         this.publisher = publisher;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /**
@@ -103,6 +107,7 @@ public class PlaceBid {
         Money minimumNext = Money.eur(amountMinor + auction.minimumIncrement().amountMinor());
         publisher.afterCommit(listingId, "bid", new BidViews.BidEventPayload(listingId, currentHigh, bidCount,
                 minimumNext, BidPolicy.maskDisplayName(actor.displayName()), now));
+        metrics.increment(MetricName.BIDS_ACCEPTED_TOTAL);
         return Result.ok(new BidViews.PlaceBidResponse(
                 new BidViews.BidView(bidId, currentHigh, "ACTIVE", now), currentHigh, bidCount, minimumNext));
     }

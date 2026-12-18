@@ -7,6 +7,8 @@ import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.FieldViolation;
 import com.marketplace.platform.domain.Money;
 import com.marketplace.platform.domain.Result;
+import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import com.marketplace.trading.domain.ListingOrderInfo;
 import com.marketplace.trading.domain.OrderRepository;
 import com.marketplace.trading.domain.OrderRow;
@@ -34,10 +36,12 @@ public class TradingService {
 
     private final OrderRepository repository;
     private final ClockPort clock;
+    private final MetricRecorder metrics;
 
-    public TradingService(OrderRepository repository, ClockPort clock) {
+    public TradingService(OrderRepository repository, ClockPort clock, MetricRecorder metrics) {
         this.repository = repository;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /**
@@ -234,6 +238,7 @@ public class TradingService {
         repository.insertPayment(order.id(), UUID.randomUUID().toString(), order.total().amountMinor(), now);
         repository.insertLedger(order.id(), "BUYER", "DEBIT", order.total().amountMinor());
         repository.insertLedger(order.id(), "SELLER", "CREDIT", order.total().amountMinor());
+        metrics.increment(MetricName.ORDERS_PAID_TOTAL);
         return view(actor, order.id());
     }
 
@@ -331,6 +336,8 @@ public class TradingService {
         } catch (DataIntegrityViolationException ex) {
             return Result.err(ErrorCode.MARKETPLACE_DUPLICATE_RATING, "This order has already been rated");
         }
+        metrics.increment(MetricName.RATINGS_TOTAL);
+        metrics.add(MetricName.RATING_SCORE_TOTAL, stars);
         return Result.ok(new TradingViews.RatingResponse(orderId, order.listingId(), stars, now));
     }
 

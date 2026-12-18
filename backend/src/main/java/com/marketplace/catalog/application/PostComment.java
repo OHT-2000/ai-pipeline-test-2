@@ -8,6 +8,8 @@ import com.marketplace.platform.domain.ClockPort;
 import com.marketplace.platform.domain.DomainError;
 import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.Result;
+import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,11 +25,14 @@ public class PostComment {
     private final CommentRepository repository;
     private final CommentRateLimiter rateLimiter;
     private final ClockPort clock;
+    private final MetricRecorder metrics;
 
-    public PostComment(CommentRepository repository, CommentRateLimiter rateLimiter, ClockPort clock) {
+    public PostComment(CommentRepository repository, CommentRateLimiter rateLimiter, ClockPort clock,
+            MetricRecorder metrics) {
         this.repository = repository;
         this.rateLimiter = rateLimiter;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /**
@@ -67,6 +72,7 @@ public class PostComment {
         ListingComment comment = new ListingComment(UUID.randomUUID(), listingId, actor.id(),
                 actor.displayName(), CommentInputs.body(rawBody), now, null, 0, null, null);
         repository.insert(comment);
+        metrics.increment(MetricName.COMMENTS_TOTAL);
         return Result.ok(CommentAssembler.view(comment, actor, now));
     }
 

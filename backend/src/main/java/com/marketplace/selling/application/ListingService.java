@@ -7,6 +7,8 @@ import com.marketplace.platform.domain.ErrorCode;
 import com.marketplace.platform.domain.FieldViolation;
 import com.marketplace.platform.domain.Money;
 import com.marketplace.platform.domain.Result;
+import com.marketplace.platform.observability.MetricName;
+import com.marketplace.platform.observability.MetricRecorder;
 import com.marketplace.selling.domain.AuctionRow;
 import com.marketplace.selling.domain.AuctionTerms;
 import com.marketplace.selling.domain.CategoryRef;
@@ -46,13 +48,15 @@ public class ListingService {
     private final MediaService mediaService;
     private final ClockPort clock;
     private final ObjectMapper objectMapper;
+    private final MetricRecorder metrics;
 
     public ListingService(ListingRepository repository, MediaService mediaService, ClockPort clock,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper, MetricRecorder metrics) {
         this.repository = repository;
         this.mediaService = mediaService;
         this.clock = clock;
         this.objectMapper = objectMapper;
+        this.metrics = metrics;
     }
 
     /**
@@ -233,6 +237,7 @@ public class ListingService {
         if (draft.saleMode() == SaleMode.AUCTION) {
             repository.setAuctionOpen(id, now, draft.auction().endsAt(), now);
         }
+        metrics.increment(MetricName.LISTINGS_PUBLISHED_TOTAL);
         return view(id);
     }
 
