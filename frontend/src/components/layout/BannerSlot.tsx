@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { bannersApi } from '../../features/banners/bannersApi';
-import type { BannerSlotName, PublicBanner } from '../../features/banners/bannerTypes';
+import {
+  BANNER_SLOT_LAYOUT,
+  type BannerSlotName,
+  type PublicBanner,
+} from '../../features/banners/bannerTypes';
 import { cn } from '../../lib/cn';
 
 export interface BannerSlotProps {
@@ -52,15 +56,18 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
     }
   }, [banners]);
 
-  const homeHero = slot === 'HOME_HERO';
-  const frameClass = homeHero ? 'max-w-[1200px] aspect-[3/1]' : 'aspect-[3/2]';
+  const layout = BANNER_SLOT_LAYOUT[slot];
 
   if (loading) {
     return (
       <div
         data-banner-slot={slot}
         aria-hidden="true"
-        className={cn('w-full animate-pulse rounded-md bg-surface-muted', frameClass, className)}
+        className={cn(
+          'w-full animate-pulse rounded-md bg-surface-muted',
+          layout.frameClass,
+          className,
+        )}
       />
     );
   }
@@ -72,7 +79,7 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
   return (
     <div
       data-banner-slot={slot}
-      className={cn('w-full space-y-3', homeHero && 'max-w-[1200px]', className)}
+      className={cn('w-full space-y-3', layout.containerClass, className)}
     >
       {banners.map((banner) => (
         <a
@@ -84,13 +91,10 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
           <img
             src={banner.imageUrl}
             alt={banner.altText}
-            width={1200}
-            height={homeHero ? 400 : 800}
-            loading={homeHero ? 'eager' : 'lazy'}
-            className={cn(
-              'w-full object-cover',
-              homeHero ? 'aspect-[3/1] max-h-[400px]' : 'aspect-[3/2]',
-            )}
+            width={layout.width}
+            height={layout.height}
+            loading={slot === 'HOME_HERO' ? 'eager' : 'lazy'}
+            className={cn('w-full object-cover', layout.frameClass)}
           />
         </a>
       ))}

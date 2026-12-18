@@ -159,8 +159,6 @@ export function CatalogPage() {
         </p>
       </header>
 
-      <BannerSlot slot="CATALOG_SIDE" className="max-w-sm" />
-
       <div className="flex items-center justify-between gap-3 tablet:hidden">
         <p className="text-sm text-text-muted">
           {data ? `${data.totalElements} ${data.totalElements === 1 ? 'listing' : 'listings'}` : 'Loading listings'}
@@ -175,7 +173,7 @@ export function CatalogPage() {
         </Button>
       </div>
 
-      <div className="grid gap-6 tablet:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="grid gap-6 tablet:grid-cols-[16rem_minmax(0,1fr)] wide:grid-cols-[16rem_minmax(0,1fr)_minmax(16rem,40rem)]">
         <aside className="hidden tablet:block" aria-label="Catalog filters">
           <div className="sticky top-24 rounded-md border border-border bg-surface p-4">{filters}</div>
         </aside>
@@ -220,7 +218,7 @@ export function CatalogPage() {
           ) : null}
 
           {loading ? (
-            <div className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3" aria-label="Loading listings">
+            <div className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3 wide:grid-cols-1" aria-label="Loading listings">
               {Array.from({ length: 6 }, (_, index) => (
                 <Skeleton key={index} className="h-80 w-full" />
               ))}
@@ -252,7 +250,7 @@ export function CatalogPage() {
             )
           ) : data ? (
             <>
-              <ul className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
+              <ul className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3 wide:grid-cols-1">
                 {data.content.map((card) => (
                   <li key={card.id}>
                     <ListingCard card={card} />
@@ -282,6 +280,15 @@ export function CatalogPage() {
             </>
           ) : null}
         </div>
+
+        <aside
+          aria-label="Catalog banner"
+          className="tablet:col-span-2 wide:col-span-1 wide:col-start-3 wide:row-start-1"
+        >
+          <div className="wide:sticky wide:top-24">
+            <BannerSlot slot="CATALOG_SIDE" />
+          </div>
+        </aside>
       </div>
 
       <Drawer

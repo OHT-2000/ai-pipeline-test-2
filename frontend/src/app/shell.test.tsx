@@ -57,9 +57,14 @@ describe('application shell (AC-016)', () => {
   });
 
   it('marks the current route in the primary navigation', async () => {
-    renderApp(['/catalog']);
+    renderApp(['/orders'], {
+      session: {
+        user: { id: 'u1', displayName: 'Buyer', roles: ['USER'] },
+        accessToken: 'token',
+      },
+    });
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(within(nav).getByRole('link', { name: 'Browse' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Orders' })).toHaveAttribute(
       'aria-current',
       'page',
     );

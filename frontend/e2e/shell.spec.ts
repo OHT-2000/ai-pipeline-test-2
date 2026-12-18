@@ -103,20 +103,20 @@ test.describe('anonymous shell at desktop and mobile widths', () => {
 
 test.describe('header actions by role (AC-013, AC-016)', () => {
   const variants: Array<{ role: string; links: string[]; hidden: string[] }> = [
-    { role: 'USER', links: ['Browse', 'Orders', 'Inquiries'], hidden: ['Sell', 'Moderation', 'Admin'] },
+    { role: 'USER', links: ['Orders', 'Inquiries'], hidden: ['Sell', 'Moderation', 'Admin'] },
     {
       role: 'SELLER',
-      links: ['Browse', 'Orders', 'Inquiries', 'Sell'],
+      links: ['Orders', 'Inquiries', 'Sell'],
       hidden: ['Moderation', 'Admin'],
     },
     {
       role: 'MODERATOR',
-      links: ['Browse', 'Orders', 'Inquiries', 'Sell', 'Moderation'],
+      links: ['Orders', 'Inquiries', 'Sell', 'Moderation'],
       hidden: ['Admin'],
     },
     {
       role: 'ADMIN',
-      links: ['Browse', 'Orders', 'Inquiries', 'Sell', 'Moderation', 'Admin'],
+      links: ['Orders', 'Inquiries', 'Sell', 'Moderation', 'Admin'],
       hidden: [],
     },
   ];
@@ -145,10 +145,10 @@ test.describe('header actions by role (AC-013, AC-016)', () => {
     });
   }
 
-  test('anonymous users see Browse, Log in and Register', async ({ page }) => {
+  test('anonymous users see Log in and Register without a Browse tab', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav.getByRole('link')).toHaveText(['Browse']);
+    await expect(nav.getByRole('link')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Register' })).toBeVisible();
     await expect(page.getByRole('button', { name: /switch to .* theme/i })).toBeVisible();
@@ -220,6 +220,13 @@ test('a mocked 503 shows the persistent retry banner and retry clears it (AC-017
 });
 
 test('mocked mapped and unmapped error codes render safely (AC-012)', async ({ page }) => {
+  await page.route('**/api/v1/catalog/listings**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 }),
+    }),
+  );
   await page.route('**/api/v1/probe*', async (route) => {
     const url = new URL(route.request().url());
     const kind = url.searchParams.get('kind');

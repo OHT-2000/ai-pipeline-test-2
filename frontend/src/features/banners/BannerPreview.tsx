@@ -1,5 +1,5 @@
 import { ImageIcon } from 'lucide-react';
-import { BANNER_SLOTS, type BannerSlotName } from './bannerTypes';
+import { BANNER_SLOTS, BANNER_SLOT_LAYOUT, type BannerSlotName } from './bannerTypes';
 import type { BannerFormValues } from './bannerSchema';
 import { cn } from '../../lib/cn';
 
@@ -23,6 +23,8 @@ export interface BannerPreviewProps {
 }
 
 export function BannerPreview({ values, previewUrl }: BannerPreviewProps) {
+  const layout = BANNER_SLOT_LAYOUT[values.slot];
+
   return (
     <aside aria-label="Banner preview" className="space-y-3 rounded-md border border-border bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
@@ -35,16 +37,13 @@ export function BannerPreview({ values, previewUrl }: BannerPreviewProps) {
         <img
           src={previewUrl}
           alt={values.altText.trim() || 'Banner image preview'}
-          className={cn(
-            'w-full rounded-sm border border-border object-cover',
-            values.slot === 'HOME_HERO' ? 'aspect-[3/1] max-h-[400px]' : 'aspect-[3/2]',
-          )}
+          className={cn('w-full rounded-sm border border-border object-cover', layout.frameClass)}
         />
       ) : (
         <div
           className={cn(
             'flex flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-border-control bg-surface-muted text-text-muted',
-            values.slot === 'HOME_HERO' ? 'aspect-[3/1] max-h-[400px]' : 'aspect-[3/2]',
+            layout.frameClass,
           )}
         >
           <ImageIcon aria-hidden="true" className="h-8 w-8" />

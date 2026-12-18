@@ -93,4 +93,28 @@ describe('public banner slot (AC-126)', () => {
     render(<BannerSlot slot="LISTING_DETAIL" />);
     await waitFor(() => expect(slots).toContain('LISTING_DETAIL'));
   });
+
+  it('caps the catalog and detail slots at their approved dimensions', async () => {
+    server.use(
+      http.get('/api/v1/banners', ({ request }) => {
+        const slot = new URL(request.url).searchParams.get('slot') as PublicBanner['slot'];
+        return HttpResponse.json([{ ...BANNER, id: `b-${slot}`, slot }]);
+      }),
+    );
+
+    const catalog = render(<BannerSlot slot="CATALOG_SIDE" />);
+    const catalogImage = await screen.findByRole('img', { name: 'Winter sale up to 50%' });
+    expect(catalogImage).toHaveAttribute('width', '640');
+    expect(catalogImage).toHaveAttribute('height', '480');
+    expect(catalogImage).toHaveClass('aspect-[4/3]');
+    expect(catalogImage.closest('[data-banner-slot]')).toHaveClass('max-w-[640px]');
+    catalog.unmount();
+
+    render(<BannerSlot slot="LISTING_DETAIL" />);
+    const detailImage = await screen.findByRole('img', { name: 'Winter sale up to 50%' });
+    expect(detailImage).toHaveAttribute('width', '300');
+    expect(detailImage).toHaveAttribute('height', '300');
+    expect(detailImage).toHaveClass('aspect-square');
+    expect(detailImage.closest('[data-banner-slot]')).toHaveClass('max-w-[300px]');
+  });
 });
