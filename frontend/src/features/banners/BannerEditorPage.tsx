@@ -389,7 +389,7 @@ export function BannerEditorPage() {
               label="Banner image"
               required
               error={errors.mediaId}
-              help="JPEG, PNG or WebP between 400×400 and 6000×6000 pixels."
+              help="JPEG, PNG or WebP between 400×400 and 6000×6000 pixels. Home hero images display at up to 1200×400 and are cropped to fit."
             >
               <BannerImageUploader
                 mediaId={values.mediaId}
@@ -397,7 +397,7 @@ export function BannerEditorPage() {
                 required
                 invalid={Boolean(errors.mediaId)}
                 describedBy={fieldDescriptionIds('banner-image', {
-                  help: 'JPEG, PNG or WebP between 400×400 and 6000×6000 pixels.',
+                  help: 'JPEG, PNG or WebP between 400×400 and 6000×6000 pixels. Home hero images display at up to 1200×400 and are cropped to fit.',
                   error: errors.mediaId,
                 })}
               />

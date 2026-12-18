@@ -37,6 +37,10 @@ describe('public banner slot (AC-126)', () => {
 
     const image = await screen.findByRole('img', { name: 'Winter sale up to 50%' });
     expect(image).toHaveAttribute('src', '/api/v1/media/m1/content');
+    expect(image).toHaveAttribute('width', '1200');
+    expect(image).toHaveAttribute('height', '400');
+    expect(image).toHaveClass('aspect-[3/1]');
+    expect(image.closest('[data-banner-slot]')).toHaveClass('max-w-[1200px]');
     const link = image.closest('a');
     expect(link).toHaveAttribute('href', '/api/v1/banners/b1/click');
     expect(link).toHaveAttribute('rel', 'noopener');

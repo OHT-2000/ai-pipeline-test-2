@@ -52,16 +52,15 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
     }
   }, [banners]);
 
+  const homeHero = slot === 'HOME_HERO';
+  const frameClass = homeHero ? 'max-w-[1200px] aspect-[3/1]' : 'aspect-[3/2]';
+
   if (loading) {
     return (
       <div
         data-banner-slot={slot}
         aria-hidden="true"
-        className={cn(
-          'w-full animate-pulse rounded-md bg-surface-muted',
-          slot === 'HOME_HERO' ? 'aspect-[16/9]' : 'aspect-[3/2]',
-          className,
-        )}
+        className={cn('w-full animate-pulse rounded-md bg-surface-muted', frameClass, className)}
       />
     );
   }
@@ -71,7 +70,10 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
   }
 
   return (
-    <div data-banner-slot={slot} className={cn('space-y-3', className)}>
+    <div
+      data-banner-slot={slot}
+      className={cn('w-full space-y-3', homeHero && 'max-w-[1200px]', className)}
+    >
       {banners.map((banner) => (
         <a
           key={banner.id}
@@ -82,12 +84,12 @@ export function BannerSlot({ slot, className }: BannerSlotProps) {
           <img
             src={banner.imageUrl}
             alt={banner.altText}
-            width={slot === 'HOME_HERO' ? 1280 : 1200}
-            height={slot === 'HOME_HERO' ? 720 : 800}
-            loading={slot === 'HOME_HERO' ? 'eager' : 'lazy'}
+            width={1200}
+            height={homeHero ? 400 : 800}
+            loading={homeHero ? 'eager' : 'lazy'}
             className={cn(
               'w-full object-cover',
-              slot === 'HOME_HERO' ? 'aspect-[16/9]' : 'aspect-[3/2]',
+              homeHero ? 'aspect-[3/1] max-h-[400px]' : 'aspect-[3/2]',
             )}
           />
         </a>
