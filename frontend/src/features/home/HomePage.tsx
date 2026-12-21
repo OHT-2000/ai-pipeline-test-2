@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { AppLink } from '../../components/ui/AppLink';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Input } from '../../components/ui/Input';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { BannerSlot } from '../../components/layout/BannerSlot';
 import { isApiError } from '../../lib/errors';
@@ -14,14 +15,15 @@ import { ListingCard } from '../catalog/ListingCard';
 
 const PAGE_SIZE = 100;
 
-async function fetchAllListings(): Promise<CatalogCard[]> {
-  const first = await catalogApi.search({ size: String(PAGE_SIZE) });
+async function fetchAllListings(query: string): Promise<CatalogCard[]> {
+  const search = { query: query || undefined, size: String(PAGE_SIZE) };
+  const first = await catalogApi.search(search);
   if (first.totalPages <= 1) {
     return first.content;
   }
   const remaining = await Promise.all(
     Array.from({ length: first.totalPages - 1 }, (_, index) =>
-      catalogApi.search({ size: String(PAGE_SIZE), page: String(index + 1) }),
+      catalogApi.search({ ...search, page: String(index + 1) }),
     ),
   );
   return first.content.concat(...remaining.map((page) => page.content));
@@ -30,16 +32,39 @@ async function fetchAllListings(): Promise<CatalogCard[]> {
 export function HomePage() {
   const location = useLocation();
   const { isAuthenticated, hasRole } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get('query') ?? '';
+  const [searchDraft, setSearchDraft] = useState(query);
   const [listings, setListings] = useState<CatalogCard[]>([]);
   const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState<unknown>(null);
   const [listingsReload, setListingsReload] = useState(0);
 
   useEffect(() => {
+    setSearchDraft(query);
+  }, [query]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (searchDraft === query) {
+        return;
+      }
+      const next = new URLSearchParams(searchParams);
+      if (searchDraft.trim()) {
+        next.set('query', searchDraft.trim());
+      } else {
+        next.delete('query');
+      }
+      setSearchParams(next, { replace: true });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, query, searchParams, setSearchParams]);
+
+  useEffect(() => {
     let cancelled = false;
     setListingsLoading(true);
     setListingsError(null);
-    fetchAllListings()
+    fetchAllListings(query)
       .then((result) => {
         if (!cancelled) {
           setListings(result);
@@ -59,7 +84,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [listingsReload]);
+  }, [query, listingsReload]);
 
   if (
     import.meta.env.VITE_AUTH_STUB === 'true' &&
@@ -73,6 +98,26 @@ export function HomePage() {
     'inline-flex min-h-control items-center rounded-sm bg-primary px-4 text-sm font-medium text-on-primary no-underline hover:bg-primary-hover';
   const secondaryClass =
     'inline-flex min-h-control items-center rounded-sm border border-border-control px-4 text-sm font-medium text-text no-underline hover:bg-surface-muted';
+
+  function applyQuery(value: string) {
+    const next = new URLSearchParams(searchParams);
+    if (value.trim()) {
+      next.set('query', value.trim());
+    } else {
+      next.delete('query');
+    }
+    setSearchParams(next, { replace: true });
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    applyQuery(searchDraft);
+  }
+
+  function clearSearch() {
+    setSearchDraft('');
+    applyQuery('');
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -108,73 +153,116 @@ export function HomePage() {
 
       <BannerSlot slot="HOME_HERO" />
 
-      <section aria-labelledby="all-listings-heading" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="all-listings-heading" className="text-2xl">
-              All listings
-            </h2>
-            {!listingsLoading && !listingsError ? (
-              <p className="text-sm text-text-muted" aria-live="polite">
-                {listings.length} {listings.length === 1 ? 'listing' : 'listings'}
-              </p>
-            ) : null}
-          </div>
-          <AppLink to="/catalog" className={secondaryClass}>
-            Browse with filters
-          </AppLink>
-        </div>
-
-        {listingsError ? (
-          <Alert
-            variant="danger"
-            title="Listings unavailable"
-            action={
-              <Button variant="secondary" onClick={() => setListingsReload((value) => value + 1)}>
-                Try again
-              </Button>
-            }
+      <div className="grid gap-6 tablet:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside aria-label="Search listings" className="space-y-3 tablet:sticky tablet:top-24 tablet:self-start">
+          <form
+            role="search"
+            aria-label="Search listings"
+            onSubmit={submitSearch}
+            className="space-y-3 rounded-md border border-border bg-surface p-4"
           >
-            {isApiError(listingsError) ? listingsError.message : 'The listings could not be loaded.'}
-          </Alert>
-        ) : listingsLoading ? (
-          <div className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3" aria-label="Loading listings">
-            {Array.from({ length: 6 }, (_, index) => (
-              <Skeleton key={index} className="h-80 w-full" />
-            ))}
+            <label htmlFor="home-search" className="text-sm font-medium text-text">
+              Search listings
+            </label>
+            <Input
+              id="home-search"
+              type="search"
+              value={searchDraft}
+              placeholder="Search title or description"
+              onChange={(event) => setSearchDraft(event.target.value)}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit">Search</Button>
+              {query ? (
+                <Button variant="secondary" onClick={clearSearch}>
+                  Clear
+                </Button>
+              ) : null}
+            </div>
+          </form>
+          <p className="text-sm text-text-muted">
+            <AppLink
+              to={query ? `/catalog?query=${encodeURIComponent(query)}` : '/catalog'}
+              className="font-medium"
+            >
+              Use all filters in the catalog
+            </AppLink>
+          </p>
+        </aside>
+
+        <section aria-labelledby="all-listings-heading" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="all-listings-heading" className="text-2xl">
+                {query ? 'Search results' : 'All listings'}
+              </h2>
+              {!listingsLoading && !listingsError ? (
+                <p className="text-sm text-text-muted" aria-live="polite">
+                  {listings.length} {listings.length === 1 ? 'listing' : 'listings'}
+                </p>
+              ) : null}
+            </div>
           </div>
-        ) : listings.length === 0 ? (
-          <EmptyState
-            title="No listings yet"
-            description="Listings appear here as soon as sellers publish them."
-            action={
-              isAuthenticated ? (
-                canSell ? (
-                  <AppLink to="/sell/new" className={primaryClass}>
-                    Create a listing
-                  </AppLink>
+
+          {listingsError ? (
+            <Alert
+              variant="danger"
+              title="Listings unavailable"
+              action={
+                <Button variant="secondary" onClick={() => setListingsReload((value) => value + 1)}>
+                  Try again
+                </Button>
+              }
+            >
+              {isApiError(listingsError) ? listingsError.message : 'The listings could not be loaded.'}
+            </Alert>
+          ) : listingsLoading ? (
+            <div className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3" aria-label="Loading listings">
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className="h-80 w-full" />
+              ))}
+            </div>
+          ) : listings.length === 0 ? (
+            <EmptyState
+              title={query ? 'No listings match your search' : 'No listings yet'}
+              description={
+                query
+                  ? 'Try a different search term or clear the search.'
+                  : 'Listings appear here as soon as sellers publish them.'
+              }
+              action={
+                query ? (
+                  <Button variant="secondary" onClick={clearSearch}>
+                    Clear search
+                  </Button>
+                ) : isAuthenticated ? (
+                  canSell ? (
+                    <AppLink to="/sell/new" className={primaryClass}>
+                      Create a listing
+                    </AppLink>
+                  ) : (
+                    <AppLink to="/catalog" className={primaryClass}>
+                      Browse the catalog
+                    </AppLink>
+                  )
                 ) : (
-                  <AppLink to="/catalog" className={primaryClass}>
-                    Browse the catalog
+                  <AppLink to="/register" className={primaryClass}>
+                    Be the first to sell
                   </AppLink>
                 )
-              ) : (
-                <AppLink to="/register" className={primaryClass}>
-                  Be the first to sell
-                </AppLink>
-              )
-            }
-          />
-        ) : (
-          <ul className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
-            {listings.map((card) => (
-              <li key={card.id}>
-                <ListingCard card={card} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              }
+            />
+          ) : (
+            <ul className="grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
+              {listings.map((card) => (
+                <li key={card.id}>
+                  <ListingCard card={card} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

@@ -10,7 +10,6 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/catalog', label: 'Browse' },
   { to: '/orders', label: 'Orders', authenticatedOnly: true, minimumRole: 'USER' },
   { to: '/inquiries', label: 'Inquiries', authenticatedOnly: true, minimumRole: 'USER' },
   { to: '/sell', label: 'Sell', authenticatedOnly: true, minimumRole: 'SELLER' },

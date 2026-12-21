@@ -238,7 +238,7 @@ export function ListingDetailPage() {
         ) : null}
       </div>
 
-      <div className="grid gap-6 desktop:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
+      <div className="grid gap-6 desktop:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)] wide:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)_300px]">
         <ImageGallery title={detail.title} images={detail.images} />
 
         <div className="space-y-4">
@@ -320,9 +320,16 @@ export function ListingDetailPage() {
             </p>
           ) : null}
         </div>
-      </div>
 
-      <BannerSlot slot="LISTING_DETAIL" className="max-w-xl" />
+        <aside
+          aria-label="Listing banner"
+          className="desktop:col-span-2 wide:col-span-1 wide:col-start-3 wide:row-start-1"
+        >
+          <div className="wide:sticky wide:top-24">
+            <BannerSlot slot="LISTING_DETAIL" />
+          </div>
+        </aside>
+      </div>
 
       <section aria-labelledby="description-heading" className="max-w-prose space-y-2">
         <h2 id="description-heading" className="text-2xl">
